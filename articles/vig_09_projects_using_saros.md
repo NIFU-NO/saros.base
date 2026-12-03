@@ -49,7 +49,7 @@ English gloss on first use.
 
 ## Critical Thinking in Sustainability Education (CriThiSE)
 
-<http://crithise.nifu.no>
+<https://crithise.nifu.no/>
 
 - A survey of pupils, 2022–2023.
 - A survey of teachers, 2022–2023.

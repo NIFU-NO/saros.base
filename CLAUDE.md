@@ -117,9 +117,9 @@ Issue numbers point at the case that established the rule.
 - **Preserve existing behaviour exactly, including bugs, and file the
   bug separately.**
 - **Amend an unreleased `NEWS.md` claim in place** rather than
-  superseding it with a later note — check the version first; `*.9001`
-  has not shipped. Otherwise one unreleased section ends up holding two
-  contradictory entries.
+  superseding it with a later note — check the version first; a
+  four-part version such as `2.0.0.9000` has not shipped. Otherwise one
+  unreleased section ends up holding two contradictory entries.
 
 ## Git
 

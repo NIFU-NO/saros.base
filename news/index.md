@@ -1,6 +1,6 @@
 # Changelog
 
-## saros.base 1.2.1.9001
+## saros.base 1.3.0
 
 ### Documentation
 
