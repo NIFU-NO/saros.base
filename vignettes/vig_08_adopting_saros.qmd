@@ -203,7 +203,7 @@ survey, as with any survey.
 **4. Is eight enough?** The final question is whether the threshold should be
 higher. This is a genuinely complex question about privacy and anonymization,
 and it has a literature. See for example
-[this thesis at the University of Oslo](https://www.duo.uio.no/handle/10852/69142)
+[this thesis at the University of Oslo](https://hdl.handle.net/10852/69142)
 and the
 [Statistical Disclosure Control practice guide](https://sdcpractice.readthedocs.io/en/latest/SDC_intro.html).
 The minimum will always depend on how finely the tables and figures break the

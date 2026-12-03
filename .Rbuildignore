@@ -28,3 +28,4 @@ coverage-report\.html$
 ^lib$
 ^CLAUDE\.md$
 ^HANDOFF\.md$
+\.stackdump$

@@ -1,4 +1,9 @@
 url: https://nifu-no.github.io/saros.base/
+# A released version (three components, e.g. 1.3.0) builds the site root; a
+# development version (four components, e.g. 2.0.0.9000) builds `/dev/`. The
+# root therefore keeps documenting the version CRAN carries.
+development:
+  mode: auto
 template:
   bootstrap: 5
   light-switch: yes

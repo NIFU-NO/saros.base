@@ -9,9 +9,9 @@
 # indexes `.Rd` topics rather than exports, so it stayed green too.
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, v1]
   pull_request:
-    branches: [main, master]
+    branches: [main, master, v1]
   workflow_dispatch:
 
 name: roxygen-drift.yaml
