@@ -25,8 +25,10 @@ remove_from_chapter_structure_if_no_type_match <-
           (is.na(.data$.variable_type_dep) & is.na(.data$.variable_type_dep)) |
             (.data$.variable_type_dep %in%
               dplyr::c_across(tidyselect::starts_with(".template_variable_type_dep")) &
-              .data$.variable_type_indep %in%
-                dplyr::c_across(tidyselect::starts_with(".template_variable_type_indep")))
+              indep_type_is_listed(
+                .data$.variable_type_indep,
+                dplyr::c_across(tidyselect::starts_with(".template_variable_type_indep"))
+              ))
       ) |>
       dplyr::ungroup()
 
@@ -72,3 +74,15 @@ remove_from_chapter_structure_if_no_type_match <-
     out <- dplyr::grouped_df(out, vars = dplyr::group_vars(chapter_structure))
     out
   }
+
+# Whether a chunk template is for an entry whose independent variable has the
+# type `type`. `listed` holds the independent types of the template, one to a
+# column, padded with NA up to the longest list of the set.
+#
+# An entry without an independent variable has NA as `type`. It belongs to a
+# template that lists no independent type, and not to one whose list is only
+# shorter than the longest of the set: `NA %in% c("fct", NA)` is TRUE, which
+# gave such an entry a template written for two variables (GH #309).
+indep_type_is_listed <- function(type, listed) {
+  if (is.na(type)) all(is.na(listed)) else type %in% listed
+}
