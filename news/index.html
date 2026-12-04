@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">saros.base</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,9 +51,19 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.2/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="1.3.2" id="sarosbase-132">saros.base 1.3.2<a class="anchor" aria-label="anchor" href="#sarosbase-132"></a></h2>
+<div class="section level3">
+<h3 id="bug-fixes-1-3-2">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-1-3-2"></a></h3>
+<ul><li>A mesos chapter drafted with the variant 2 or 4 chunk templates now renders when <code>saros::makeme()</code> hides one of the crowds (<a href="https://github.com/NIFU-NO/saros.base/issues/295" class="external-link">#295</a>). A project can set a threshold such as <code>hide_for_crowd_if_valid_n_below</code> to protect small groups. <code>makeme()</code> leaves out a crowd that falls under it, and when one crowd is left it returns that crowd’s figure or table on its own, not a list. The templates asked for both crowds and then treated the result as a list with one element per crowd. With the others hidden, the figures of variant 4 stopped the chapter in <code>saros::crowd_plots_as_tabset()</code>, the tables of both variants stopped it in <code>gt::gt()</code>, and the figures of variant 2 were left out without a message. With saros 1.6.2 the same happened when the target group was the one hidden. The templates now pass <code>simplify_output = FALSE</code>, so the result stays a list, and a hidden crowd gets no tab. When the others are hidden, the target is shown on its own. When the target is hidden, the others are left out as well, and the chapter shows neither: next to the results for all respondents, the others would give away the target’s hidden result by subtraction. saros 1.6.2 returns the others in that case, so the templates check for the target themselves. A chapter file that is already drafted keeps the old chunk until it is drafted again. Variant 3 asks for one crowd per chunk and has the next entry.</li>
+<li>A mesos chapter drafted with the variant 3 chunk templates now renders when a crowd is hidden by <code>hide_for_crowd_if_valid_n_below</code>, whether that is the target group or the others (<a href="https://github.com/NIFU-NO/saros.base/issues/295" class="external-link">#295</a>). For a hidden crowd <code>saros::makeme()</code> returns an empty data frame and no plot. The <code>cat_plot_html</code> template of variant 3 handed that to <code>saros::n_range2()</code>, which takes only a plot, and Quarto stopped the chapter. Each of its plot blocks now checks that it got a plot before it uses it. A hidden crowd keeps its tab, with an empty figure and without the line of N and links; a crowd that is shown looks as before. When the target is hidden, the figures and tables of the others are left out as well, for the reason given in the entry above, and their tabs stay empty. A chapter file that is already drafted keeps the old chunks until it is drafted again.</li>
+<li>
+<code><a href="../reference/refine_chapter_overview.html">refine_chapter_overview()</a></code> no longer gives a variable without an independent variable a chunk template written for two variables (<a href="https://github.com/NIFU-NO/saros.base/issues/309" class="external-link">#309</a>). The lists of types in <code>.template_variable_type_indep</code> are split into one column per type, and a list shorter than the longest of the set was padded with <code>NA</code>, which is also the type of an independent variable that is not there. So the variable matched every template with a shorter list. With the default set of variant 1 and the list of its bivariate <code>cat_plot_html</code> shortened from <code>fct;ord</code> to <code>fct</code>, <code><a href="../reference/draft_report.html">draft_report()</a></code> stopped with <code>Template is invalid</code> and a hint about curly braces: the template names <code>.n_cats_indep</code>, which a chapter without an independent variable does not have. A template that lists independent types is now used only for an entry whose independent variable has one of them, and <code>NA</code> marks a template for variables on their own. The five default sets are not affected. <strong>A project whose own templates have lists of different lengths, such as <code>fct</code> in one and <code>fct;ord</code> in another, may now get one chunk less for a variable without an independent variable</strong>, where the template with the shorter list had taken it as well. The message “Hiding … entries due to no type match” is the only sign of it. To keep the chunk, give the template a second row with <code>NA</code> in <code>.template_variable_type_indep</code>.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.3.1" id="sarosbase-131">saros.base 1.3.1<a class="anchor" aria-label="anchor" href="#sarosbase-131"></a></h2>
 <div class="section level3">
