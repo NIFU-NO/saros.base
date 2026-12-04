@@ -136,3 +136,117 @@ testthat::test_that("every chunk template has balanced div fences", {
     }
   }
 })
+
+################################################################################
+# Regression tests for GH #281.
+#
+# Variant 1's and variant 5's univariate `cat_table_html` built `nrange` as
+# `stri_c('N = ', saros::n_range(...))` and then wrote a literal `N=` in front
+# of the inline expression that prints it, so each such caption read
+# "N=N = 50". Their bivariate siblings, and every other template that carries
+# the label in code, write the inline expression bare.
+#
+# A scan of the store, as for #214 and #246 above. What a caption finally says
+# is known only once `saros` has run, and `saros` is not a dependency of this
+# package, so nothing here can evaluate the chunk. The scan asks the narrower
+# question that settles it: is the N label written in *both* places a caption
+# can get it from -- the code that builds the value, and the text in front of
+# it? Either place alone is a legitimate design; only the pair is the defect.
+
+# A literal N label directly in front of an inline R expression, in the three
+# spellings an inline expression takes in the store: `r x` inside child text,
+# `{{r}} x` in a template body, and `{r} x` once glue has rendered that.
+literal_n_label_pattern <- "N\\s*=\\s*`(?:r|[{][{]r[}][}]|[{]r[}])\\s"
+# The label assembled in code instead: 'N = ' as a string constant, with or
+# without the backslashes its quotes carry inside knit_child() text.
+coded_n_label_pattern <- "\\\\?'N\\s*=\\s*\\\\?'"
+
+n_label_is_doubled <- function(template) {
+  grepl(literal_n_label_pattern, template, perl = TRUE) &&
+    grepl(coded_n_label_pattern, template, perl = TRUE)
+}
+
+testthat::test_that("the N-label detectors recognise the reported defect", {
+  # Guards the guard. The first string is the reported caption line.
+  testthat::expect_true(grepl(literal_n_label_pattern, "_Gender_. N=`{{r}} x`.", perl = TRUE))
+  testthat::expect_true(grepl(literal_n_label_pattern, "_Gender_. N=`{r} x`.", perl = TRUE))
+  testthat::expect_true(grepl(literal_n_label_pattern, "'N = `r x`',", perl = TRUE))
+  # The repaired line, and a caption with no inline expression at all.
+  testthat::expect_false(grepl(literal_n_label_pattern, "_Gender_. `{{r}} x`.", perl = TRUE))
+  testthat::expect_false(grepl(literal_n_label_pattern, "_Gender_. N=50.", perl = TRUE))
+
+  # Both spellings of the coded label: in a template body, and escaped inside
+  # the quoted child text of variants 2 and 4.
+  testthat::expect_true(grepl(
+    coded_n_label_pattern,
+    "nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    perl = TRUE
+  ))
+  testthat::expect_true(grepl(
+    coded_n_label_pattern,
+    "'nrange <- stringi::stri_c(\\'N = \\', saros::n_range2(plots[[.x]]))',",
+    perl = TRUE
+  ))
+  # Variant 3 leaves the label out of the code altogether.
+  testthat::expect_false(grepl(
+    coded_n_label_pattern,
+    "nrange <- saros::n_range(data = data_x, dep = c(a_1))",
+    perl = TRUE
+  ))
+
+  # The pair is the defect; each half alone is not.
+  reported <- "nrange <- stringi::stri_c('N = ', 50)\n_Gender_. N=`{{r}} x`."
+  testthat::expect_true(n_label_is_doubled(reported))
+  testthat::expect_false(n_label_is_doubled("nrange <- stringi::stri_c('N = ', 50)\n_Gender_. `{{r}} x`."))
+  testthat::expect_false(n_label_is_doubled("nrange <- 50\n_Gender_. N=`{{r}} x`."))
+})
+
+testthat::test_that("no chunk template labels N twice in one caption", {
+  variants <- chunk_template_variants()
+  testthat::expect_gt(length(variants), 0)
+
+  for (variant in variants) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+
+    for (i in seq_len(nrow(templates))) {
+      testthat::expect_false(
+        n_label_is_doubled(templates$.template[i]),
+        info = paste0(
+          "variant ", variant, ", template '", templates$.template_name[i],
+          "', indep = ",
+          ifelse(
+            is.na(templates$.template_variable_type_indep[i]),
+            "NA", templates$.template_variable_type_indep[i]
+          )
+        )
+      )
+    }
+  }
+})
+
+testthat::test_that("the N-label scan has coded labels to look at", {
+  # Anti-vacuity. Once the defect is fixed no template has a literal label in
+  # front of an inline expression, so the scan above would pass just the same
+  # if the *coded* detector had stopped matching anything. It must keep finding
+  # the templates that build the label in code: the two that were broken, and
+  # enough others that a pattern narrowed to one spelling would fall short.
+  coded <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    coded <- coded + sum(grepl(coded_n_label_pattern, templates$.template, perl = TRUE))
+  }
+  testthat::expect_gt(coded, 10L)
+
+  for (variant in c(1L, 5L)) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    was_broken <- templates$.template[
+      templates$.template_name == "cat_table_html" &
+        is.na(templates$.template_variable_type_indep)
+    ]
+    testthat::expect_length(was_broken, 1L)
+    testthat::expect_true(
+      grepl(coded_n_label_pattern, was_broken, perl = TRUE),
+      info = paste("variant", variant)
+    )
+  }
+})

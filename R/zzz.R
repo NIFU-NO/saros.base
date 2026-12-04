@@ -214,7 +214,7 @@ x <- I(paste0(c(nrange, link), collapse=', '))
 gt::gt({.obj_name})
 ```
 
-_{.variable_label_prefix_dep}_. N=`{{r}} x`.
+_{.variable_label_prefix_dep}_. `{{r}} x`.
 
 :::
 
@@ -1145,7 +1145,7 @@ x <- I(paste0(c(nrange, link), collapse=', '))
 gt::gt(tbl)
 ```
 
-_{.variable_label_prefix_dep}_. N=`{{r}} x`.
+_{.variable_label_prefix_dep}_. `{{r}} x`.
 
 :::
 

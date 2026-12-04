@@ -153,6 +153,51 @@ testthat::test_that("a whole chapter file is stable", {
   testthat::expect_snapshot(print_file(path, "1_Bakgrunn.qmd"))
 })
 
+testthat::test_that("an emitted table caption carries the N label once", {
+  # Guards #281 on the text users render, for the two variants that had it. The
+  # chunk builds "N = <n>" itself, and the caption then put a literal `N=` in
+  # front of the inline expression printing it: "N=N = 50".
+  #
+  # Paired with the whole-chapter snapshot above, which shows this caption for
+  # variant 1 only and can be accepted carelessly. The template store is
+  # scanned whole in test-chunk_templates.R; this pins the same property where
+  # it surfaced.
+  for (variant in c(1L, 5L)) {
+    path <- draft_into(
+      one_chapter_overview,
+      title = "Eksempelrapport",
+      chunk_templates = saros.base::get_chunk_template_defaults(variant)
+    )
+    chapter <- readLines(fs::path(path, "1_Bakgrunn.qmd"), warn = FALSE)
+    label <- paste("variant", variant)
+
+    # Positive control: the fixture reaches the univariate table template, and
+    # that template still builds the label in code. Without both, the caption
+    # below has nothing to double.
+    open <- grep("^::: \\{#tbl-", chapter)
+    testthat::expect_length(open, 1L)
+    if (length(open) != 1L) next
+    # The table's own div, up to its closing fence, so that neither the control
+    # nor the caption can be supplied by something further down the chapter.
+    # The template nests no div inside it. `trimws()` because draft_report()
+    # emits the fence with trailing whitespace.
+    close <- which(trimws(chapter) == ":::")
+    close <- close[close > open]
+    testthat::expect_gt(length(close), 0L)
+    if (length(close) == 0L) next
+    block <- chapter[open:close[1]]
+    testthat::expect_true(
+      any(grepl("stri_c('N = '", block, fixed = TRUE)),
+      info = label
+    )
+
+    caption <- grep("`{r} x`", block, fixed = TRUE, value = TRUE)
+    testthat::expect_length(caption, 1L)
+    testthat::expect_match(caption, "^_Gender_", info = label)
+    testthat::expect_false(any(grepl("N\\s*=\\s*`", caption)), info = label)
+  }
+})
+
 testthat::test_that("chapter structure -- headings, anchors and float ids", {
   # Guards #207 (one `#` heading per file, not two), #213 (anchors are a hash
   # of the heading's position, not RNG digits) and the heading text itself.
