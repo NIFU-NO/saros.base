@@ -213,6 +213,7 @@
       		simplify_output = FALSE, 
       		mesos_var = params$mesos_var, 
       		mesos_group = params$mesos_group)
+      if (!any(c(saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target, 'target') %in% names(plots))) plots <- list()
       
       if(!all(vapply(plots, is.null, logical(1)))) {
       
@@ -263,6 +264,7 @@
       		simplify_output = FALSE, 
       		mesos_var = params$mesos_var, 
       		mesos_group = params$mesos_group)
+      if (!any(c(saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target, 'target') %in% names(tbls))) tbls <- list()
       if(!all(vapply(tbls, is.null, logical(1)))) {
       
       lapply(names(tbls), function(.x) {
