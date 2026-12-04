@@ -992,27 +992,12 @@ _{.variable_label_prefix_dep}_.
 ::: {{#tbl-{.chunk_name}}}
 
 ```{{r}}
-#| output: asis
-tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
-if(!all(vapply(tbls, is.null, logical(1)))) {{
-
-  lapply(names(tbls), function(.x) {{
-    knitr::knit_child(text = c(
-        '',
-        '',
-      '##### `r .x`',
-      '',
-      '```{{r}}',
-      'library(gt)',
-      'gt::gt(tbls[[.x]])',
-      '```',
-      ''
-      ), envir = environment(), quiet = TRUE)
-  }}) |> unlist() |> cat(sep = '\\n')
-}}
+library(gt)
+tbl <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
+gt::gt(tbl)
 ```
 
-_{.variable_label_prefix_dep}_.
+_{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
 
 :::
 

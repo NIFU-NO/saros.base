@@ -351,3 +351,140 @@ testthat::test_that("every caption ends its sentence", {
     }
   }
 })
+
+################################################################################
+# Regression tests for GH #296.
+#
+# `saros::makeme()` returns the table or plot itself when it is asked for one
+# crowd, and a list with one element per crowd when it is asked for several.
+# Variant 4's `chr_table` asked for the target group alone and then looped over
+# the result as variant 4's `cat_table_html` loops over its two crowds. The
+# loop ran over the column names of a data frame and `gt::gt()` was handed a
+# character vector, which stops the chapter under Quarto.
+#
+# The scan runs wherever the suite runs. That the chapter renders is tested in
+# test-generated_qmd_renders.R, which needs Quarto and saros.
+
+# The text of a call, from the opening bracket at `open` to its closing one.
+call_text <- function(template, open) {
+  chars <- strsplit(substring(template, open), "", fixed = TRUE)[[1]]
+  close <- which(cumsum((chars == "(") - (chars == ")")) == 0L)[1]
+  if (is.na(close)) stop("A makeme() call in a template does not close.")
+  paste(chars[seq_len(close)], collapse = "")
+}
+
+# One row per `makeme()` call that names a crowd: the object the result is
+# assigned to, whether the call can return a list of crowds, and which of the
+# two ways the template then uses the object. Calls without `crowd` are those
+# of variants 1 and 5, which describe the whole data set.
+crowd_calls <- function(template) {
+  rows <- list()
+  starts <- gregexpr("makeme(", template, fixed = TRUE)[[1]]
+  for (start in starts[starts > 0L]) {
+    call <- call_text(template, start + nchar("makeme"))
+    crowd <- regmatches(call, regexpr("crowd\\s*=\\s*(c\\([^)]*\\)|['\"][^'\"]*['\"])", call))
+    if (length(crowd) == 0L) next
+
+    before <- substring(template, 1L, start - 1L)
+    object <- regmatches(
+      before,
+      regexpr("[A-Za-z_.{}]+(?=\\s*<-\\s*(saros::)?$)", before, perl = TRUE)
+    )
+    if (length(object) == 0L) object <- NA_character_
+    uses <- function(...) grepl(paste0(...), template, fixed = TRUE)
+
+    rows[[length(rows) + 1L]] <- data.frame(
+      object = object,
+      returns_list =
+        lengths(regmatches(crowd, gregexpr("['\"][^'\"]+['\"]", crowd))) > 1L ||
+          grepl("simplify_output\\s*=\\s*FALSE", call),
+      used_as_list =
+        uses("names(", object, ")") || uses(object, "[[") ||
+          uses("crowd_plots_as_tabset(", object),
+      used_as_one =
+        uses("gt::gt(", object, ")") || uses("girafe(ggobj = ", object, ")")
+    )
+  }
+  if (length(rows) == 0L) {
+    return(data.frame(
+      object = character(), returns_list = logical(),
+      used_as_list = logical(), used_as_one = logical()
+    ))
+  }
+  do.call(rbind, rows)
+}
+
+testthat::test_that("the crowd-call reader sees the reported template", {
+  # Guards the guard, with the call and the loop from the issue, the two
+  # repairs the issue names, and the forms the other templates use.
+  makeme_call <- function(crowd, more = "") {
+    paste0(
+      "tbls <- \n\tsaros::makeme(data = data_x, \n\tdep = c(y), \n\t",
+      "type = 'chr_table_html', \n\tcrowd=", crowd, more,
+      ",\n\tmesos_group = params$mesos_group)\n"
+    )
+  }
+  loop <- "lapply(names(tbls), function(.x) {{\n  'gt::gt(tbls[[.x]])',\n}})"
+  one_table <- "gt::gt(tbls)"
+
+  reported <- crowd_calls(paste0(makeme_call("c('target')"), loop))
+  testthat::expect_identical(nrow(reported), 1L)
+  testthat::expect_identical(reported$object, "tbls")
+  testthat::expect_false(reported$returns_list)
+  testthat::expect_true(reported$used_as_list)
+  testthat::expect_false(reported$used_as_one)
+
+  as_one_table <- crowd_calls(paste0(makeme_call("c('target')"), one_table))
+  testthat::expect_false(as_one_table$returns_list)
+  testthat::expect_false(as_one_table$used_as_list)
+  testthat::expect_true(as_one_table$used_as_one)
+
+  kept_as_list <- crowd_calls(paste0(
+    makeme_call("c('target')", ",\n\tsimplify_output = FALSE"), loop
+  ))
+  testthat::expect_true(kept_as_list$returns_list)
+
+  # Variant 3 names its one crowd without `c()`.
+  testthat::expect_false(crowd_calls(paste0(makeme_call("'target'"), one_table))$returns_list)
+  testthat::expect_true(crowd_calls(paste0(makeme_call("c('target', 'others')"), loop))$returns_list)
+
+  no_crowd <- "x <- \n\tsaros::makeme(data = data_x, \n\tdep = c(y), \n\ttype = 'chr_table_html')\ngt::gt(x)"
+  testthat::expect_identical(nrow(crowd_calls(no_crowd)), 0L)
+})
+
+testthat::test_that("a template loops over the crowds of a makeme() result exactly when it is a list", {
+  lists <- 0L
+  single_objects <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      template <- templates$.template[i]
+      calls <- crowd_calls(template)
+      label <- template_label(templates, i, variant)
+
+      # Anti-vacuity: a `crowd` argument the reader does not turn into a row,
+      # or a result it cannot follow, would pass without being looked at.
+      testthat::expect_identical(
+        nrow(calls), sum(gregexpr("crowd\\s*=", template)[[1]] > 0L),
+        info = label
+      )
+      testthat::expect_false(anyNA(calls$object), info = label)
+
+      for (j in seq_len(nrow(calls))) {
+        testthat::expect_true(
+          xor(calls$used_as_list[j], calls$used_as_one[j]),
+          info = label
+        )
+        testthat::expect_identical(
+          calls$used_as_list[j], calls$returns_list[j],
+          info = label
+        )
+      }
+      lists <- lists + sum(calls$returns_list)
+      single_objects <- single_objects + sum(!calls$returns_list)
+    }
+  }
+  # Both kinds are in the store, so neither side of the comparison is idle.
+  testthat::expect_gt(lists, 0L)
+  testthat::expect_gt(single_objects, 0L)
+})
