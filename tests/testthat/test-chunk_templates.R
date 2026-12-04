@@ -303,7 +303,12 @@ testthat::test_that("every chunk template has exactly one caption", {
   for (variant in chunk_template_variants()) {
     templates <- saros.base::get_chunk_template_defaults(variant)
     for (i in seq_len(nrow(templates))) {
-      testthat::expect_length(caption_lines(templates$.template[i]), 1L)
+      # `expect_length()` takes no `info`, so the count is compared instead and
+      # a failure says which template it was.
+      testthat::expect_identical(
+        length(caption_lines(templates$.template[i])), 1L,
+        info = template_label(templates, i, variant)
+      )
     }
   }
 })
