@@ -297,8 +297,7 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
   # stopped it in `gt::gt()`, and the figures of variant 2 were left out
   # without a message.
   #
-  # Variant 3 is not here. It asks for one crowd per chunk, and its
-  # `cat_plot_html` still stops on a hidden crowd, which #295 keeps open.
+  # Variant 3 asks for one crowd per chunk and has the next test.
   skip_unless_renderable()
 
   # The target is the larger group, so a threshold between the two sizes
@@ -314,9 +313,12 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
   )
 
   # Positive control on the fixture: with this threshold one crowd is left,
-  # and without it there are two.
+  # and without it there are two. saros is not in DESCRIPTION, and
+  # `R CMD check` warns about a `saros::` call in test code, so the function
+  # is fetched by name.
+  makeme <- getExportedValue("saros", "makeme")
   crowds_left <- function(...) {
-    names(saros::makeme(
+    names(makeme(
       data = ex, dep = b_1, type = "cat_table_html",
       crowd = c("target", "others"), simplify_output = FALSE,
       mesos_var = "size", mesos_group = "Large", ...
@@ -382,4 +384,64 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
       info = label
     )
   }
+})
+
+testthat::test_that("a variant 3 chapter renders when the target group is hidden", {
+  # Guards #295. A crowd below `hide_for_crowd_if_valid_n_below` comes back
+  # from `saros::makeme()` as an empty data frame. Variant 3's `cat_plot_html`
+  # handed that to `saros::n_range2()`, which takes only a plot, and the
+  # chapter stopped.
+  #
+  # Variant 3 only. What variants 2 and 4 show for a hidden target depends on
+  # the saros version: nothing with saros 1.6.3 and later, which hides the
+  # others along with the target, and the others alone with saros 1.6.2. That
+  # cannot be asserted for whichever saros happens to be installed. The test
+  # above renders them with the others hidden, which is the same in both.
+  skip_unless_renderable()
+
+  # Positive control on the data: the threshold lies between the two crowds,
+  # so the target is hidden and the others are not.
+  threshold <- 100L
+  ex <- saros.base::ex_survey
+  valid <- !is.na(ex$b_1)
+  testthat::expect_lt(sum(valid & ex$f_uni == mesos_group), threshold)
+  testthat::expect_gte(sum(valid & ex$f_uni != mesos_group), threshold)
+
+  # A project sets the threshold once, before its chapters. Here it goes in
+  # a chunk of its own after the YAML.
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(
+    path, 3,
+    setup = paste0(
+      "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+      threshold, "), fn_name = 'makeme', quiet = TRUE)"
+    )
+  )
+  qmd <- readLines(chapter, warn = FALSE)
+
+  # Positive control on the fixture: the chapter has plot blocks for both
+  # crowds, so there is a hidden plot to survive and a shown one to find.
+  target_plots <- sum(grepl("^::: [{]#fig-.*-target[}]", qmd))
+  others_plots <- sum(grepl("^::: [{]#fig-.*-others[}]", qmd))
+  testthat::expect_gt(target_plots, 0L)
+  testthat::expect_gt(others_plots, 0L)
+
+  rendered <- tryCatch(
+    {
+      withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+      "rendered"
+    },
+    error = function(e) conditionMessage(e)
+  )
+  testthat::expect_identical(rendered, "rendered")
+  html_file <- fs::path(path, "1_Ch1.html")
+  testthat::expect_true(fs::file_exists(html_file))
+  testthat::skip_if_not(fs::file_exists(html_file), "The chapter did not render.")
+
+  # The others' plots are drawn and the target's are not: one widget for each
+  # block of the others, where a chapter with nothing hidden has one for
+  # every block.
+  html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+  widgets <- lengths(regmatches(html, gregexpr("girafe html-widget", html, fixed = TRUE)))
+  testthat::expect_identical(widgets, others_plots)
 })

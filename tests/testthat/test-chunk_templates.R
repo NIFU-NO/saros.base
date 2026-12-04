@@ -527,3 +527,101 @@ testthat::test_that("a template loops over the crowds of a makeme() result exact
   testthat::expect_gt(single_objects, 0L)
   testthat::expect_gt(several_crowds, 0L)
 })
+
+################################################################################
+# Regression tests for GH #295.
+#
+# A crowd hidden by `hide_for_crowd_if_valid_n_below` comes back from
+# `saros::makeme()` as an empty data frame and not as a plot. Variant 3 asks
+# for one crowd at a time and handed the result to `saros::n_range2()`, which
+# takes nothing but a plot, so the chapter of a target group below the
+# threshold stopped under Quarto.
+#
+# What `makeme()` returns can only be seen by running saros, which CI does not
+# have. The test that renders such a chapter is in
+# test-generated_qmd_renders.R. The scan here pins the mechanism wherever the
+# suite runs: a line that needs the plot of one crowd stands inside a check
+# that there is a plot.
+
+# For each line of `template` that contains `needle`: is it inside an open
+# `if (inherits(<object>, 'ggplot')) {{` block? The block is closed by a line
+# that holds `}}` and nothing else.
+inside_plot_check <- function(template, object, needle) {
+  lines <- strsplit(template, "\n", fixed = TRUE)[[1]]
+  opens <- which(grepl(
+    paste0("if (inherits(", object, ", 'ggplot')) {{"), lines,
+    fixed = TRUE
+  ))
+  closes <- which(trimws(lines) == "}}")
+  vapply(
+    which(grepl(needle, lines, fixed = TRUE)),
+    function(at) {
+      open <- opens[opens < at]
+      length(open) > 0L && !any(closes > max(open) & closes < at)
+    },
+    logical(1)
+  )
+}
+
+testthat::test_that("the plot-check reader sees the reported block", {
+  # Guards the guard, with the block from the issue, its repair, and a check
+  # that is closed before the plot is used.
+  reported <- paste(
+    "plot <- saros::makeme(crowd='target')",
+    "nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    "saros::girafe(ggobj = plot)",
+    sep = "\n"
+  )
+  repaired <- paste(
+    "plot <- saros::makeme(crowd='target')",
+    "x <- ''",
+    "if (inherits(plot, 'ggplot')) {{",
+    "  nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    "  saros::girafe(ggobj = plot)",
+    "}}",
+    sep = "\n"
+  )
+  closed_too_early <- paste(
+    "if (inherits(plot, 'ggplot')) {{",
+    "  nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    "}}",
+    "saros::girafe(ggobj = plot)",
+    sep = "\n"
+  )
+  draw <- "girafe(ggobj = plot)"
+  count <- "n_range2(plot)"
+
+  testthat::expect_identical(inside_plot_check(reported, "plot", draw), FALSE)
+  testthat::expect_identical(inside_plot_check(reported, "plot", count), FALSE)
+  testthat::expect_identical(inside_plot_check(repaired, "plot", draw), TRUE)
+  testthat::expect_identical(inside_plot_check(repaired, "plot", count), TRUE)
+  testthat::expect_identical(inside_plot_check(closed_too_early, "plot", draw), FALSE)
+  testthat::expect_identical(inside_plot_check(closed_too_early, "plot", count), TRUE)
+  # A check on another object does not count.
+  testthat::expect_identical(inside_plot_check(repaired, "plots", draw), FALSE)
+})
+
+testthat::test_that("a template checks that it got a plot before it uses the plot of one crowd", {
+  checked <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      template <- templates$.template[i]
+      calls <- crowd_calls(template)
+      label <- template_label(templates, i, variant)
+
+      # The result of a call for one crowd is the plot itself, or the empty
+      # data frame of a hidden crowd. A list of crowds is looped over, and a
+      # hidden crowd is not in it.
+      for (object in unique(calls$object[!calls$kept_as_list])) {
+        for (needle in paste0(c("girafe(ggobj = ", "n_range2("), object, ")")) {
+          inside <- inside_plot_check(template, object, needle)
+          testthat::expect_true(all(inside), info = paste0(label, ": ", needle))
+          checked <- checked + length(inside)
+        }
+      }
+    }
+  }
+  # Positive control: variant 3 draws four such plots and counts N for each.
+  testthat::expect_gte(checked, 8L)
+})
