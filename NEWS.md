@@ -1,3 +1,8 @@
+# saros.base 1.3.1
+
+## Bug fixes
+- A mesos chapter drafted with the variant 4 chunk templates now renders when it holds an open-text variable (#296). The `chr_table` template of variant 4 asked `saros::makeme()` for the target group alone, which returns one table, and then looped over the result as if it were a list with one table per crowd. `gt::gt()` was handed a column of text, and Quarto stopped the chapter with `no applicable method for 'group_vars' applied to an object of class "character"`. The template had not rendered in any version: up to 1.2.0 it stopped earlier, with `object 'tbls' not found` (#269). It now passes the table to `gt::gt()` directly and ends its caption with the name of the group, as the `chr_table` templates of variants 2 and 3 do. A chapter file that is already drafted keeps the old chunk until it is drafted again.
+
 # saros.base 1.3.0
 
 ## Documentation
