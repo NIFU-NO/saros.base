@@ -816,7 +816,7 @@ testthat::test_that("the Hiding message names what is gone, and only that (#310)
   testthat::expect_length(hiding, 1L)
   testthat::expect_match(
     hiding,
-    "Hiding 2 entries that no chunk template matches by type: `c_1 (dbl) × x1_sex (fct) and c_1 (dbl)`.",
+    "Hiding 2 entries that no chunk template matches by type: `c_1 (dbl) \u00D7 x1_sex (fct) and c_1 (dbl)`.",
     fixed = TRUE
   )
   # b_1 and b_2 are drafted, and x1_sex with b_2, so none of them is named on

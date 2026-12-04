@@ -86,7 +86,7 @@ indep_type_is_listed <- function(type, listed) {
 }
 
 # The entry of each row of a chapter structure, as the messages name it: the
-# dependent variable with its type, and the independent one after a `×` when
+# dependent variable with its type, and the independent one after a multiplication sign (\u00D7) when
 # there is one, as the other "Hiding" messages write a pair.
 type_match_entries <- function(chapter_structure) {
   with_type <- function(role) {
@@ -98,7 +98,7 @@ type_match_entries <- function(chapter_structure) {
   entries <- with_type("dep")
   if (all(c(".variable_name_indep", ".variable_type_indep") %in% colnames(chapter_structure))) {
     by <- !is.na(chapter_structure$.variable_name_indep)
-    entries[by] <- paste0(entries[by], " × ", with_type("indep")[by])
+    entries[by] <- paste0(entries[by], " \u00D7 ", with_type("indep")[by])
   }
   entries[is.na(chapter_structure$.variable_name_dep)] <- NA_character_
   entries
