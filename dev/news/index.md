@@ -7,11 +7,62 @@ continues on the `v1` branch, which receives bug fixes only.
 
 ### Breaking changes
 
-- None yet. Every change that makes a call, default or configuration
-  written for 1.x behave differently is listed here as it lands.
+Every change that makes a call, default or configuration written for 1.x
+behave differently is listed here as it lands.
+
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  no longer generates the same passwords after
+  [`set.seed()`](https://rdrr.io/r/base/Random.html)
+  ([\#284](https://github.com/NIFU-NO/saros.base/issues/284)). A script
+  that set a seed to get the same generated passwords on every run now
+  gets new ones each time. Passwords already stored in the main password
+  file are read from there as before, so existing users keep theirs.
+- The per-folder `.htaccess` files written by
+  `setup_access_restrictions(type = "apache")` no longer end with
+  `AddHandler server-parsed .html`
+  ([\#286](https://github.com/NIFU-NO/saros.base/issues/286)). A site
+  that uses server-side includes in its restricted folders must now turn
+  them on itself.
 
 ### Bug fixes
 
+- Generated passwords now come from the operating system’s cryptographic
+  random number generator
+  ([\#284](https://github.com/NIFU-NO/saros.base/issues/284)). With
+  `password_input = "8"`, `"10"`, `"12"` or `"16"`,
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  drew the characters with
+  [`sample()`](https://rdrr.io/r/base/sample.html), that is, from R’s
+  own generator. After
+  [`set.seed()`](https://rdrr.io/r/base/Random.html), which analysis and
+  report scripts routinely call, every run produced the same passwords,
+  and anyone who knew the seed and the order of the users could recreate
+  them. Generating passwords also advanced the session’s random stream,
+  so later random draws depended on whether passwords had been generated
+  first. The characters are now drawn with
+  [`openssl::rand_bytes()`](https://rdrr.io/pkg/openssl/man/rand_bytes.html),
+  each of the 62 letters and digits equally likely, and R’s random
+  stream is left as it was. `openssl` is a new entry in `Imports`; it
+  was already installed with `bcrypt`, which depends on it. **Passwords
+  generated before this fix are not changed by it.** If they were
+  generated in a script that sets a seed, consider them guessable:
+  delete those lines from the main password file and run
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  again to have new ones generated.
+- The per-folder `.htaccess` no longer turns on server-side includes
+  ([\#286](https://github.com/NIFU-NO/saros.base/issues/286)). Each file
+  written by `setup_access_restrictions(type = "apache")` ended with
+  `AddHandler server-parsed .html`, which hands every `.html` file in
+  the restricted folder to Apache’s `mod_include`. A static Quarto site
+  has no use for that. Where the server allows includes in those
+  folders, any `<!--#...-->` sequence that reaches a page is then
+  processed by the web server, and a variable label is written into
+  headings and captions unescaped. The file now holds the four access
+  directives and nothing else. No reason for the line is recorded; it
+  came with the code when it moved here from saros.utils. **Files
+  already on a server keep the line** until
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  is run again and the result uploaded, or the line is deleted there.
 - Table captions no longer read `N=N = 50`
   ([\#281](https://github.com/NIFU-NO/saros.base/issues/281)). In the
   default chunk templates of variants 1 and 5, the `cat_table_html`

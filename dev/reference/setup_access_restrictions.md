@@ -74,7 +74,10 @@ setup_access_restrictions(
 
   String, either "prompt" which asks the user for input. Alternatively,
   a number stored as string for a generated random password of said
-  length: "8", "10", "12", "16"
+  length: "8", "10", "12", "16". Generated passwords come from the
+  operating system's cryptographic random number generator, so they do
+  not depend on [`set.seed()`](https://rdrr.io/r/base/Random.html) and
+  differ on every run.
 
 - type:
 

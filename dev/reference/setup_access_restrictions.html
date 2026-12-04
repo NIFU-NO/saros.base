@@ -132,7 +132,9 @@ to local_main_password_path. See also password_input.</p></dd>
 <dt id="arg-password-input">password_input<a class="anchor" aria-label="anchor" href="#arg-password-input"></a></dt>
 <dd><p>String, either "prompt" which asks the user for input.
 Alternatively, a number stored as string for a generated random password of
-said length: "8", "10", "12", "16"</p></dd>
+said length: "8", "10", "12", "16". Generated passwords come from the
+operating system's cryptographic random number generator, so they do
+not depend on <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> and differ on every run.</p></dd>
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
