@@ -44,12 +44,7 @@ refer_main_password_file <- function(x = ".main_htpasswd_private",
             as.integer(password_input) < 1) {
             cli::cli_abort("Password input must be a positive integer stored as string.")
           }
-          passwd <- sample(
-            x = c(letters, LETTERS, 0:9),
-            size = as.integer(password_input),
-            replace = TRUE
-          )
-          passwd <- stringi::stri_c(passwd, collapse = "", ignore_null = TRUE)
+          passwd <- random_password(n = as.integer(password_input))
         }
 
         append_main_password_file(

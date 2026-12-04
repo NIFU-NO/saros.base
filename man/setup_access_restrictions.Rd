@@ -49,7 +49,9 @@ to local_main_password_path. See also password_input.}
 
 \item{password_input}{String, either "prompt" which asks the user for input.
 Alternatively, a number stored as string for a generated random password of
-said length: "8", "10", "12", "16"}
+said length: "8", "10", "12", "16". Generated passwords come from the
+operating system's cryptographic random number generator, so they do
+not depend on \code{set.seed()} and differ on every run.}
 
 \item{type}{Character vector. "netlify" will create _headers file used for Netlify.
 "apache" will create .htaccess and .htpasswd files used for general FTP-servers.}
