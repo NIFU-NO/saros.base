@@ -5,6 +5,9 @@ Development version of the 2.x line. It is not on CRAN. The 1.x line continues o
 ## Breaking changes
 - None yet. Every change that makes a call, default or configuration written for 1.x behave differently is listed here as it lands.
 
+## Bug fixes
+- Table captions no longer read `N=N = 50` (#281). In the default chunk templates of variants 1 and 5, the `cat_table_html` template without an independent variable built the caption text as `N = 50` in the chunk and then wrote a literal `N=` in front of it. The caption now reads `N = 50`, as it already did for the same table with an independent variable and for every figure. **This changes the caption of those tables in a report drafted anew**; a chapter file that is already drafted keeps the old line until it is drafted again, or until the `N=` in front of `` `{r} x` `` is deleted by hand.
+
 # saros.base 1.3.0
 
 ## Documentation

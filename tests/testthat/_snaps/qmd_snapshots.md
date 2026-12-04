@@ -111,7 +111,7 @@
       gt::gt(x1_sex_cat_table_html)
       ```
       
-      _Gender_. N=`{r} x`.
+      _Gender_. `{r} x`.
       
       :::
       
