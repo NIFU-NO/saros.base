@@ -126,6 +126,12 @@ calls_n_range_with_crowd <- function(text) {
 # A chunk of its own, for the reason `chapter_parameters_chunk()` is one:
 # `chapter_setup_packages = NULL` must not take it away.
 #
+# It is the first chunk of the chapter, ahead of the one that attaches saros,
+# and it also answers for a saros that is not installed at all. R's own
+# "there is no package called 'saros'" leads to `install.packages("saros")`,
+# which gives 1.6.2 from CRAN, which this check then refuses: two rounds where
+# one message can name the saros that is needed.
+#
 # The hint for saros.base names the `v1` branch and no tag. A chapter file
 # lives longer than any 1.x release, and the branch is where the latest one is.
 chapter_saros_check_chunk <- function(chapter_foldername_clean,
@@ -137,11 +143,16 @@ chapter_saros_check_chunk <- function(chapter_foldername_clean,
     "```{r}\n",
     "#| label: 'Check of saros for ", chapter_foldername_clean, "'\n",
     "#| include: false\n",
-    'if (!"n_range" %in% getNamespaceExports("saros") ||\n',
+    'if (!requireNamespace("saros", quietly = TRUE) ||\n',
+    '  !"n_range" %in% getNamespaceExports("saros") ||\n',
     '  !"crowd" %in% names(formals(saros::n_range))) {\n',
     "  stop(\n",
     '    "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )`.\\n",\n',
-    '    "The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\\n",\n',
+    '    if (requireNamespace("saros", quietly = TRUE)) {\n',
+    '      paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\\n")\n',
+    "    } else {\n",
+    '      "saros is not installed, or does not load.\\n"\n',
+    "    },\n",
     '    "Install the development version of saros: pak::pak(\\"NIFU-NO/saros\\")\\n",\n',
     '    "Or draft the report again with the 1.x line of saros.base: pak::pak(\\"NIFU-NO/saros.base@v1\\")",\n',
     "    call. = FALSE\n",

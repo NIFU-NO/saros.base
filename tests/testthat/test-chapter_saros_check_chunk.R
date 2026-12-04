@@ -51,21 +51,35 @@ check_code <- function(lines) {
 
 # Runs the code of the check with stand-ins for saros: `n_range` is what
 # `saros::n_range` gives, and saros exports the names in `exports`.
-run_check <- function(code, n_range, exports = "n_range") {
+#
+# With `installed = FALSE` saros is not there at all: `requireNamespace()`
+# says so, and everything else that asks for it stops the way R does.
+run_check <- function(code, n_range, exports = "n_range", installed = TRUE) {
+  no_saros <- function() stop("there is no package called 'saros'", call. = FALSE)
   env <- new.env(parent = baseenv())
+  env$requireNamespace <- function(package, ...) {
+    if (identical(package, "saros")) installed else base::requireNamespace(package, ...)
+  }
   env$`::` <- function(pkg, name) {
     pkg <- as.character(substitute(pkg))
     name <- as.character(substitute(name))
-    if (identical(pkg, "saros") && identical(name, "n_range")) {
-      return(n_range)
+    if (identical(pkg, "saros")) {
+      if (!installed) no_saros()
+      if (identical(name, "n_range")) {
+        return(n_range)
+      }
     }
     if (identical(pkg, "utils") && identical(name, "packageVersion")) {
-      return(function(pkg) package_version("1.6.2"))
+      return(function(pkg) if (installed) package_version("1.6.2") else no_saros())
     }
     getExportedValue(pkg, name)
   }
   env$getNamespaceExports <- function(ns) {
-    if (identical(ns, "saros")) exports else base::getNamespaceExports(ns)
+    if (!identical(ns, "saros")) {
+      return(base::getNamespaceExports(ns))
+    }
+    if (!installed) no_saros()
+    exports
   }
   eval(parse(text = code), envir = env)
 }
@@ -136,20 +150,23 @@ testthat::test_that("the mesos variants get the check, and the others do not", {
   testthat::expect_identical(variants[has_check], 2:4)
 })
 
-testthat::test_that("the check stands before the first chunk of the chapter's own", {
+testthat::test_that("the check is the first chunk of the chapter", {
   path <- withr::local_tempdir()
   chapter <- draft_one_chapter(path, variant = 2)
   check <- grep("#| label: 'Check of saros for ", chapter, fixed = TRUE)
   testthat::expect_length(check, 1L)
   testthat::expect_identical(chapter[check - 1L], "```{r}")
+  testthat::expect_identical(min(grep("^```[{]r", chapter)), check - 1L)
+  # Ahead of the chunk that attaches saros, so that a missing saros meets the
+  # hint and not the error of `library(saros)`. Positive control: that chunk
+  # is there. The line is matched whole, since the templates of variant 2
+  # also hold `library(saros)` inside the code they hand to knit_child().
+  attaches <- which(chapter == "library(saros)")
+  testthat::expect_length(attaches, 1L)
+  testthat::expect_lt(check, attaches)
   first_use <- grep("saros::(makeme|n_range)\\(", chapter)
   testthat::expect_gt(length(first_use), 0L)
   testthat::expect_lt(check, min(first_use))
-  # Next to the two other chunks every chapter opens with.
-  setup <- grep("#| label: 'Setup for ", chapter, fixed = TRUE)
-  parameters <- grep("#| label: 'Parameters for ", chapter, fixed = TRUE)
-  import <- grep("#| label: 'Import data for ", chapter, fixed = TRUE)
-  testthat::expect_true(setup < parameters && parameters < check && check < import)
 })
 
 testthat::test_that("a mesos chapter that counts no N for a crowd gets no check", {
@@ -195,6 +212,24 @@ testthat::test_that("the check stops with an install hint when n_range() takes n
     run_check(code, n_range = NULL, exports = "makeme")
   )
   testthat::expect_match(conditionMessage(err), "n_range(crowd = )", fixed = TRUE)
+})
+
+testthat::test_that("the check gives the same hint when saros is not installed", {
+  # R's own "there is no package called 'saros'" leads to install.packages(),
+  # which gives saros 1.6.2 from CRAN, which this chapter then refuses.
+  path <- withr::local_tempdir()
+  code <- check_code(draft_one_chapter(path, variant = 2))
+  testthat::expect_false(is.null(code))
+
+  err <- testthat::expect_error(
+    run_check(code, n_range = NULL, installed = FALSE)
+  )
+  said <- conditionMessage(err)
+  testthat::expect_no_match(said, "there is no package called", fixed = TRUE)
+  testthat::expect_match(said, "saros is not installed", fixed = TRUE)
+  testthat::expect_match(said, "n_range(crowd = )", fixed = TRUE)
+  testthat::expect_match(said, "pak::pak(\"NIFU-NO/saros\")", fixed = TRUE)
+  testthat::expect_match(said, "pak::pak(\"NIFU-NO/saros.base@v1\")", fixed = TRUE)
 })
 
 testthat::test_that("the check is silent when n_range() takes a crowd", {
