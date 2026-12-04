@@ -37,7 +37,7 @@ The only functions you will probably use, in the order listed
 ## Auxiliary functions to obtain defaults
 
 - [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
-  : Get Global Options for Chunk Templates
+  : Get a Set of Default Chunk Templates
 
 - [`get_organize_by_opts()`](https://nifu-no.github.io/saros.base/dev/reference/get_organize_by_opts.md)
   : Get Core Chapter Structure Column Names

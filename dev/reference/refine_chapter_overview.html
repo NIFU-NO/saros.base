@@ -119,10 +119,10 @@ chapter_structure 'dep', etc columns.</p></dd>
 <dt id="arg-chunk-templates">chunk_templates<a class="anchor" aria-label="anchor" href="#arg-chunk-templates"></a></dt>
 <dd><p><em>Chunk templates</em></p>
 <p><code>obj:&lt;data.frame&gt;|obj:&lt;tbl_df&gt;|NULL</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
-<p>Must contain columns <code>name</code> (user-specified unique name for the template),
-<code>template</code> (the chunk template as <code>{glue}</code>-specification, <code>variable_type_dep</code>
-and optionally <code>variable_type_indep</code>. The latter two are list-columns of
-prototype vectors specifying which data the template will be applied to.
+<p>Must contain the columns <code>.template_name</code>, <code>.template</code>,
+<code>.template_variable_type_dep</code> and <code>.template_variable_type_indep</code>. See
+<code><a href="get_chunk_template_defaults.html">get_chunk_template_defaults()</a></code> for what each of them holds, and for the
+five sets that come with the package. <code>NULL</code> means the first of those.
 Can optionally contain columns whose names match the default options for
 the function. These will then override the default function-wide options
 for the specific template.</p></dd>

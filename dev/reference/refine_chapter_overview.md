@@ -68,13 +68,14 @@ refine_chapter_overview(
 
   `obj:<data.frame>|obj:<tbl_df>|NULL` // *default:* `NULL` (`optional`)
 
-  Must contain columns `name` (user-specified unique name for the
-  template), `template` (the chunk template as `{glue}`-specification,
-  `variable_type_dep` and optionally `variable_type_indep`. The latter
-  two are list-columns of prototype vectors specifying which data the
-  template will be applied to. Can optionally contain columns whose
-  names match the default options for the function. These will then
-  override the default function-wide options for the specific template.
+  Must contain the columns `.template_name`, `.template`,
+  `.template_variable_type_dep` and `.template_variable_type_indep`. See
+  [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
+  for what each of them holds, and for the five sets that come with the
+  package. `NULL` means the first of those. Can optionally contain
+  columns whose names match the default options for the function. These
+  will then override the default function-wide options for the specific
+  template.
 
 - label_separator:
 

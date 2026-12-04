@@ -1,6 +1,13 @@
-# Get Global Options for Chunk Templates
+# Get a Set of Default Chunk Templates
 
-Get Global Options for Chunk Templates
+A chunk template is the text that
+[`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+writes into a chapter file for one output, such as a figure or a table:
+a code chunk that calls `saros::makeme()`, and the caption below it.
+saros.base comes with five sets of templates, called variants. This
+function returns one of them, to look at, to change, or to pass to
+[`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
+as `chunk_templates`.
 
 ## Usage
 
@@ -12,16 +19,146 @@ get_chunk_template_defaults(variant = 1)
 
 - variant:
 
-  Positive integer.
+  *Which set to return*
+
+  `scalar<integer>` // *default:* `1` (`optional`)
+
+  A whole number from 1 to 5. See the section Variants.
 
 ## Value
 
-List with options in R
+A data frame with one row per template and the columns `.template_name`,
+`.template_variable_type_dep`, `.template_variable_type_indep` and
+`.template`.
+
+## Columns
+
+A set has one row per template and four columns. A set of your own needs
+all four.
+
+- `.template_name`:
+
+  A name for the template, such as `cat_plot_html`. It becomes part of
+  the chunk labels and object names in the report. Two rows can share a
+  name when they differ in the variable types they are for.
+
+- `.template_variable_type_dep`:
+
+  The types of dependent variable the template is for, separated by
+  semicolons: `fct;ord` for unordered and ordered factors, `int;dbl` for
+  numbers, `chr` for free text.
+
+- `.template_variable_type_indep`:
+
+  The same for the independent variable. `NA` marks a template for
+  dependent variables on their own.
+
+- `.template`:
+
+  The text to write, as a
+  [`glue::glue()`](https://glue.tidyverse.org/reference/glue.html)
+  template. A name in single braces, such as `{.variable_name_dep}`, is
+  replaced with that column of the chapter structure. Double braces give
+  a literal brace, so `{{r}}` is written as `{r}`.
+
+A variable is used with every template that names its type. A variable
+whose type no template names is left out of the report, and
+[`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
+says so in a message.
+
+## Templates
+
+- `cat_plot_html`:
+
+  A bar chart, for factors.
+
+- `int_plot_html`:
+
+  A violin plot with a box plot inside, for numbers.
+
+- `int_table_html`:
+
+  A table of summary statistics, such as N, mean, median and spread, for
+  numbers.
+
+- `cat_table_html`:
+
+  A table of the percentage in each category, and N, for factors.
+
+- `chr_table`:
+
+  A table that lists the answers, for free text.
+
+`cat_plot_html`, `int_plot_html` and `cat_table_html` exist both with
+and without an independent variable, which is always a factor.
+`int_table_html` and `chr_table` exist only without one. Each template
+calls `saros::makeme()` with the `type` of the same name, except
+`chr_table`, whose type is `chr_table_html`.
+
+## Variants
+
+- 1:
+
+  For a report on the whole data set, and the default. Each chunk makes
+  one figure or table, and works out its own caption text: the N and the
+  download links.
+
+- 2:
+
+  For a mesos report. Each chunk makes the output for the target group
+  and for the others, and shows the two as tabs.
+
+- 3:
+
+  For a mesos report. The target group and the others have a chunk each,
+  in a tabset, with a page break between them.
+
+- 4:
+
+  For a mesos report. Figures are laid out by
+  `saros::crowd_plots_as_tabset()`, and a bar chart is followed by a
+  sentence from `saros::txt_from_cat_mesos_plots()`. Tables are as in
+  variant 2.
+
+- 5:
+
+  For a report on the whole data set. As variant 1 with shorter chunks:
+  the caption text of a figure comes from
+  `saros::get_fig_title_suffix_from_ggplot()`.
+
+A mesos report compares one group, the target, with everyone else.
+Variants 2, 3 and 4 take the group from `params$mesos_var` and
+`params$mesos_group`, so a chapter drafted with them needs those two
+parameters to render. Their `chr_table` shows the answers of the target
+group only.
+
+The variants do not all have the same templates for numbers:
+
+|                                              |     |     |     |     |     |
+|----------------------------------------------|-----|-----|-----|-----|-----|
+| Template                                     | 1   | 2   | 3   | 4   | 5   |
+| `int_plot_html` with an independent variable | yes | yes | no  | yes | yes |
+| `int_plot_html` without                      | no  | yes | no  | yes | yes |
+| `int_table_html`                             | yes | no  | no  | no  | no  |
+
+Every variant has `cat_plot_html` and `cat_table_html`, both with and
+without an independent variable, and `chr_table`.
+
+## See also
+
+[`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md),
+which takes a set as `chunk_templates`.
 
 ## Examples
 
 ``` r
-get_chunk_template_defaults()
+# The default set, without the long template text
+templates <- get_chunk_template_defaults()
+templates[, c(
+  ".template_name",
+  ".template_variable_type_dep",
+  ".template_variable_type_indep"
+)]
 #>   .template_name .template_variable_type_dep .template_variable_type_indep
 #> 1  cat_plot_html                     fct;ord                       fct;ord
 #> 2  cat_plot_html                     fct;ord                          <NA>
@@ -30,12 +167,40 @@ get_chunk_template_defaults()
 #> 5 cat_table_html                     fct;ord                       fct;ord
 #> 6 cat_table_html                     fct;ord                          <NA>
 #> 7      chr_table                         chr                          <NA>
-#>                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       .template
-#> 1 \n::: {{#fig-{.chunk_name}}}\n\n```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_cats_y={.max_chars_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, n_x={.n_indep}, n_cats_x={.n_cats_indep}, max_chars_cats_x={.max_chars_cats_indep}, max_chars_labels_x={.max_chars_labels_indep})}}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype = 'cat_plot_html')\nnrange <- stringi::stri_c('N = ', saros::n_range2({.obj_name}))\nlink <- saros::make_link(data = {.obj_name}$data)\nlink_plot <- saros::make_link(data = {.obj_name}, \n\t\tfile_suffix = '.png', link_prefix='[PNG](', \n\t\tsave_fn = saros::ggsaver)\nx <- I(paste0(c(nrange, link, link_plot), collapse=', '))\nsaros::girafe(ggobj = {.obj_name})\n```\n\n_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} x`.\n\n:::\n\n\n
-#> 2                                                                                                                                                                                                                           \n::: {{#fig-{.chunk_name}}}\n\n```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, max_chars_cats_y={.max_chars_cats_dep})}}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\ttype = 'cat_plot_html')\nnrange <- stringi::stri_c('N = ', saros::n_range2({.obj_name}))\nlink <- saros::make_link(data = {.obj_name}$data)\nlink_plot <- saros::make_link(data = {.obj_name}, \n\t\tfile_suffix = '.png', link_prefix='[PNG](', \n\t\tsave_fn = saros::ggsaver)\nx <- I(paste0(c(nrange, link, link_plot), collapse=', '))\nsaros::girafe(ggobj = {.obj_name})\n```\n\n_{.variable_label_prefix_dep}_. `{{r}} x`.\n\n:::\n\n
-#> 3                                                                                                                                                                                                                                                                                                                                                                                 \n::: {{#fig-{.chunk_name}}}\n\n```{{r}}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype = 'int_plot_html')\nlink <- saros::make_link(data = {.obj_name}$data)\nlink_plot <- saros::make_link(data = {.obj_name}, \n\t\tfile_suffix = '.png', link_prefix='[PNG](', \n\t\tsave_fn = saros::ggsaver)\nx <- I(paste0(c(link, link_plot), collapse=', '))\nsaros::girafe(ggobj = {.obj_name})\n```\n\n_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} x`.\n\n:::\n\n
-#> 4                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  \n::: {{#tbl-{.chunk_name}}}\n\n```{{r}}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\ttype = 'int_table_html')\nlink <- saros::make_link(data = {.obj_name})\nx <- I(link)\ngt::gt({.obj_name})\n```\n\n_{.variable_label_prefix_dep}_. `{{r}} x`.\n\n:::\n\n\n
-#> 5                                                                                                                                                                                                                                                                                                                                                                           \n::: {{#tbl-{.chunk_name}}}\n\n```{{r}}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}),  \n\t\tindep = c({.variable_name_indep}), \n\t\ttype = 'cat_table_html')\nnrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\tindep = c({.variable_name_indep})))\nlink <- saros::make_link(data={.obj_name})\nx <- I(paste0(c(nrange, link), collapse=', '))\ngt::gt({.obj_name})\n```\n\n_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} x`.\n\n:::\n\n\n
-#> 6                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       \n::: {{#tbl-{.chunk_name}}}\n\n```{{r}}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\ttype = 'cat_table_html')\nnrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep})))\nlink <- saros::make_link(data={.obj_name})\nx <- I(paste0(c(nrange, link), collapse=', '))\ngt::gt({.obj_name})\n```\n\n_{.variable_label_prefix_dep}_. `{{r}} x`.\n\n:::\n\n\n
-#> 7                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   \n::: {{#tbl-{.chunk_name}}}\n\n```{{r}}\n{.obj_name} <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html')\ngt::gt({.obj_name})\n```\n\n_{.variable_label_prefix_dep}_.\n\n:::\n\n\n
+
+# The text of one template
+cat(templates$.template[1])
+#> 
+#> ::: {{#fig-{.chunk_name}}}
+#> 
+#> ```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_cats_y={.max_chars_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, n_x={.n_indep}, n_cats_x={.n_cats_indep}, max_chars_cats_x={.max_chars_cats_indep}, max_chars_labels_x={.max_chars_labels_indep})}}
+#> {.obj_name} <- 
+#>  data_{.chapter_foldername} |>
+#>      saros::makeme(dep = c({.variable_name_dep}), 
+#>      indep = c({.variable_name_indep}), 
+#>      type = 'cat_plot_html')
+#> nrange <- stringi::stri_c('N = ', saros::n_range2({.obj_name}))
+#> link <- saros::make_link(data = {.obj_name}$data)
+#> link_plot <- saros::make_link(data = {.obj_name}, 
+#>      file_suffix = '.png', link_prefix='[PNG](', 
+#>      save_fn = saros::ggsaver)
+#> x <- I(paste0(c(nrange, link, link_plot), collapse=', '))
+#> saros::girafe(ggobj = {.obj_name})
+#> ```
+#> 
+#> _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} x`.
+#> 
+#> :::
+#> 
+#> 
+
+# A set for mesos reports
+get_chunk_template_defaults(variant = 2)$.template_name
+#> [1] "cat_plot_html"  "cat_plot_html"  "int_plot_html"  "int_plot_html" 
+#> [5] "cat_table_html" "cat_table_html" "chr_table"     
+
+# A set of your own: only the figures of the default set
+figures_only <- templates[grepl("plot", templates$.template_name), ]
+figures_only$.template_name
+#> [1] "cat_plot_html" "cat_plot_html" "int_plot_html"
 ```

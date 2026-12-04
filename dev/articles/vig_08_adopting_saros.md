@@ -102,8 +102,8 @@ Which of these a variant contains differs:
 | Variant | Rows | Notes |
 |----|----|----|
 | 1 | 7 | The default. The only variant with `int_table_html`; has no univariate `int_plot_html` |
-| 2 | 7 | As variant 1, but with univariate `int_plot_html` instead of `int_table_html` |
-| 3 | 5 | Categorical and free text only — no numeric templates at all |
+| 2 | 7 | For mesos reports: the target group and the others as tabs. Has a univariate `int_plot_html` where variant 1 has `int_table_html` |
+| 3 | 5 | For mesos reports: the target group and the others in a chunk each. Categorical and free text only — no numeric templates at all |
 | 4 | 7 | For mesos reports, using `crowd_plots_as_tabset()` and `txt_from_cat_mesos_plots()` |
 | 5 | 7 | Simplified, for single-crowd reports without a mesos structure |
 

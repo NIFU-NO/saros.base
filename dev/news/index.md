@@ -23,6 +23,25 @@ continues on the `v1` branch, which receives bug fixes only.
   that is already drafted keeps the old line until it is drafted again,
   or until the `N=` in front of `` `{r} x` `` is deleted by hand.
 
+### Documentation
+
+- [`?get_chunk_template_defaults`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
+  now says what the function returns
+  ([\#279](https://github.com/NIFU-NO/saros.base/issues/279)). The page
+  describes the four columns of a set of chunk templates, what each of
+  the five templates makes, and the five variants: which are for a
+  report on the whole data set (1 and 5), which are for mesos reports
+  (2, 3 and 4), and which templates for numeric variables each has.
+  Until now it said only that `variant` is a positive integer and that
+  the result is a “List with options”, where it is a data frame. Two
+  related pages are corrected with it.
+  `refine_chapter_overview(chunk_templates = )` listed the columns as
+  `name`, `template`, `variable_type_dep` and `variable_type_indep`,
+  which are not the names the function requires; it now gives the four
+  real names and points to the new page. `vig_08_adopting_saros`
+  described variants 2 and 3 without saying that they are for mesos
+  reports.
+
 ## saros.base 1.3.0
 
 ### Documentation
