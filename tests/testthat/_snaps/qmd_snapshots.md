@@ -262,6 +262,8 @@
       		mesos_var = params$mesos_var, 
       		mesos_group = params$mesos_group)
       if(!all(vapply(tbls, is.null, logical(1)))) {
+      crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
+      names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
       
       lapply(names(tbls), function(.x) {
         knitr::knit_child(text = c(
@@ -273,7 +275,10 @@
           'library(gt)',
           'library(saros)',
           'nrange <- stringi::stri_c(\'N = \', saros::n_range(data = data_1_Bakgrunn, 
-      		dep = c(x1_sex)))',
+      		dep = c(x1_sex), 
+      		mesos_var = params$mesos_var, 
+      		mesos_group = params$mesos_group, 
+      		crowd = crowd_of[[.x]]))',
           'link <- saros::make_link(data = tbls[[.x]])',
           'x <- I(paste0(c(nrange, link), collapse=\', \'))',
           'gt::gt(tbls[[.x]])',
