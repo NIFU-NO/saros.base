@@ -390,17 +390,23 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
   }
 })
 
-testthat::test_that("a variant 3 chapter renders when the target group is hidden", {
+testthat::test_that("a mesos chapter renders, and shows nothing of the others, when the target group is hidden", {
   # Guards #295. A crowd below `hide_for_crowd_if_valid_n_below` comes back
-  # from `saros::makeme()` as an empty data frame. Variant 3's `cat_plot_html`
-  # handed that to `saros::n_range2()`, which takes only a plot, and the
-  # chapter stopped.
+  # from `saros::makeme()` as an empty data frame, or is missing from the
+  # list when both crowds are asked for. Variant 3's `cat_plot_html` handed
+  # the empty data frame to `saros::n_range2()`, which takes only a plot, and
+  # the chapter stopped.
   #
-  # Variant 3 only. What variants 2 and 4 show for a hidden target depends on
-  # the saros version: nothing with saros 1.6.3 and later, which hides the
-  # others along with the target, and the others alone with saros 1.6.2. That
-  # cannot be asserted for whichever saros happens to be installed. The test
-  # above renders them with the others hidden, which is the same in both.
+  # Once the chapters rendered, saros 1.6.2, which filters each crowd on its
+  # own, had all three variants show the figures and tables of the others
+  # next to a hidden target. Next to the results for all respondents, those
+  # give the target's hidden result away by subtraction. The templates now
+  # leave out the others when the target is hidden.
+  #
+  # Which saros makes this test fail without that check: for variants 2 and
+  # 4, only saros 1.6.2; later versions leave out the others themselves when
+  # both crowds are asked for in one call. Variant 3 asks for one crowd per
+  # call and fails under either.
   skip_unless_renderable()
 
   # Positive control on the data: the threshold lies between the two crowds,
@@ -411,41 +417,86 @@ testthat::test_that("a variant 3 chapter renders when the target group is hidden
   testthat::expect_lt(sum(valid & ex$f_uni == mesos_group), threshold)
   testthat::expect_gte(sum(valid & ex$f_uni != mesos_group), threshold)
 
-  # A project sets the threshold once, before its chapters. Here it goes in
-  # a chunk of its own after the YAML.
-  path <- withr::local_tempdir()
-  chapter <- draft_mesos(
-    path, 3,
-    setup = paste0(
-      "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
-      threshold, "), fn_name = 'makeme', quiet = TRUE)"
+  # Positive control on saros: asked for alone, the others have a figure to
+  # leave out. saros is not in DESCRIPTION, and `R CMD check` warns about a
+  # `saros::` call in test code, so the function is fetched by name.
+  makeme <- getExportedValue("saros", "makeme")
+  testthat::expect_s3_class(
+    makeme(
+      data = ex, dep = b_1, type = "cat_plot_html", crowd = "others",
+      mesos_var = "f_uni", mesos_group = mesos_group,
+      hide_for_crowd_if_valid_n_below = threshold
+    ),
+    "ggplot"
+  )
+
+  # The categories of `b_1` are what a figure or table of the others would
+  # put on the page. Positive control: no open answer contains one, and
+  # variants 2 and 4 list the target's open answers whatever the threshold.
+  categories <- levels(ex$b_1)
+  testthat::expect_length(categories, 3L)
+  testthat::expect_false(any(vapply(
+    categories,
+    function(x) any(grepl(x, ex$open_comments, fixed = TRUE)),
+    logical(1)
+  )))
+
+  n_matches <- function(pattern, x, ...) {
+    sum(gregexpr(pattern, x, ...)[[1]] > 0L)
+  }
+
+  for (variant in c(2, 3, 4)) {
+    label <- paste("variant", variant)
+    # A project sets the threshold once, before its chapters. Here it goes in
+    # a chunk of its own after the YAML.
+    path <- withr::local_tempdir()
+    chapter <- draft_mesos(
+      path, variant,
+      setup = paste0(
+        "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+        threshold, "), fn_name = 'makeme', quiet = TRUE)"
+      )
     )
-  )
-  qmd <- readLines(chapter, warn = FALSE)
+    qmd <- paste(readLines(chapter, warn = FALSE), collapse = "\n")
 
-  # Positive control on the fixture: the chapter has plot blocks for both
-  # crowds, so there is a hidden plot to survive and a shown one to find.
-  target_plots <- sum(grepl("^::: [{]#fig-.*-target[}]", qmd))
-  others_plots <- sum(grepl("^::: [{]#fig-.*-others[}]", qmd))
-  testthat::expect_gt(target_plots, 0L)
-  testthat::expect_gt(others_plots, 0L)
+    # Positive control on the fixture: the chapter asks for the others, in
+    # six calls for both crowds in variants 2 and 4, and in four chunks of
+    # their own in variant 3.
+    testthat::expect_identical(
+      n_matches("crowd ?= ?(c\\('target', 'others'\\)|'others')", qmd),
+      if (variant == 3) 4L else 6L,
+      info = label
+    )
 
-  rendered <- tryCatch(
-    {
-      withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
-      "rendered"
-    },
-    error = function(e) conditionMessage(e)
-  )
-  testthat::expect_identical(rendered, "rendered")
-  html_file <- fs::path(path, "1_Ch1.html")
-  testthat::expect_true(fs::file_exists(html_file))
-  testthat::skip_if_not(fs::file_exists(html_file), "The chapter did not render.")
+    rendered <- tryCatch(
+      {
+        withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = label)
+    html_file <- fs::path(path, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = label)
+    if (!fs::file_exists(html_file)) next
+    html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
 
-  # The others' plots are drawn and the target's are not: one widget for each
-  # block of the others, where a chapter with nothing hidden has one for
-  # every block.
-  html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
-  widgets <- lengths(regmatches(html, gregexpr("girafe html-widget", html, fixed = TRUE)))
-  testthat::expect_identical(widgets, others_plots)
+    # No figure and no category: neither crowd is shown.
+    testthat::expect_identical(
+      n_matches("class=\"girafe html-widget", html, fixed = TRUE), 0L,
+      info = label
+    )
+    testthat::expect_identical(
+      categories[vapply(categories, grepl, logical(1), x = html, fixed = TRUE)],
+      character(),
+      info = label
+    )
+    # Variants 2 and 4 give a crowd a tab only when it is shown. Variant 3
+    # keeps its four pairs of tabs, empty.
+    testthat::expect_identical(
+      n_matches("role=\"tab\"[^>]*>Others</a>", html),
+      if (variant == 3) 4L else 0L,
+      info = label
+    )
+  }
 })
