@@ -373,6 +373,17 @@ call_text <- function(template, open) {
   paste(chars[seq_len(close)], collapse = "")
 }
 
+# How many `n_range()` calls in `template` name a crowd. They do since #280,
+# and are tested further down. `n_range2(` does not contain `n_range(`.
+crowd_args_to_n_range <- function(template) {
+  starts <- gregexpr("n_range(", template, fixed = TRUE)[[1]]
+  sum(vapply(
+    starts[starts > 0L],
+    function(start) grepl("crowd\\s*=", call_text(template, start + nchar("n_range"))),
+    logical(1)
+  ))
+}
+
 # One row per `makeme()` call that names a crowd: the object the result is
 # assigned to, whether the call can return a list of crowds, and which of the
 # two ways the template then uses the object. Calls without `crowd` are those
@@ -464,8 +475,11 @@ testthat::test_that("a template loops over the crowds of a makeme() result exact
 
       # Anti-vacuity: a `crowd` argument the reader does not turn into a row,
       # or a result it cannot follow, would pass without being looked at.
+      # Every `crowd` in the template is one of a `makeme()` call or one of an
+      # `n_range()` call.
       testthat::expect_identical(
-        nrow(calls), sum(gregexpr("crowd\\s*=", template)[[1]] > 0L),
+        nrow(calls) + crowd_args_to_n_range(template),
+        sum(gregexpr("crowd\\s*=", template)[[1]] > 0L),
         info = label
       )
       testthat::expect_false(anyNA(calls$object), info = label)
@@ -585,4 +599,174 @@ testthat::test_that("a template checks that it got a plot before it uses the plo
   }
   # Positive control: variant 3 draws four such plots and counts N for each.
   testthat::expect_gte(checked, 8L)
+})
+
+################################################################################
+# Regression tests for GH #280.
+#
+# The `cat_table_html` templates of the mesos variants print one table per
+# crowd, with a line that gives N under each. They counted that N with
+# `saros::n_range(data = , dep = )` on the whole chapter data, so the table of
+# a target group of 66 and the table of the 234 others both said 300.
+#
+# What the line finally says is known only once saros has run. The test that
+# reads it off a rendered chapter is in test-generated_qmd_renders.R. The scan
+# here runs wherever the suite runs, and pins what each count is asked for:
+# the crowd of the table it stands under.
+
+# One row per `n_range()` call in `template`: the crowd it is asked to count,
+# as written (NA when it names none), whether it is told which group the
+# report is for, and the crowds of the `makeme()` call before it, which made
+# the table the count is printed under. `n_table_crowds` is 0 when that call
+# names no crowd, and `table_crowd` is the crowd when it names exactly one.
+n_counts <- function(template) {
+  crowd_arg <- "crowd\\s*=\\s*(c\\([^)]*\\)|[^,)]+)"
+  makeme_at <- gregexpr("makeme(", template, fixed = TRUE)[[1]]
+  makeme_at <- makeme_at[makeme_at > 0L]
+
+  rows <- list()
+  starts <- gregexpr("n_range(", template, fixed = TRUE)[[1]]
+  for (start in starts[starts > 0L]) {
+    call <- call_text(template, start + nchar("n_range"))
+    crowd <- regmatches(call, regexpr(crowd_arg, call))
+    crowd <- if (length(crowd) == 0L) {
+      NA_character_
+    } else {
+      trimws(sub("^crowd\\s*=\\s*", "", crowd))
+    }
+
+    table_crowds <- character()
+    before <- makeme_at[makeme_at < start]
+    if (length(before) > 0L) {
+      made <- call_text(template, max(before) + nchar("makeme"))
+      named <- regmatches(made, regexpr(crowd_arg, made))
+      if (length(named) > 0L) {
+        table_crowds <- regmatches(
+          named,
+          gregexpr("(?<=['\"])[a-z]+(?=['\"])", named, perl = TRUE)
+        )[[1]]
+      }
+    }
+
+    rows[[length(rows) + 1L]] <- data.frame(
+      crowd = crowd,
+      of_group =
+        grepl("mesos_var = params$mesos_var", call, fixed = TRUE) &&
+          grepl("mesos_group = params$mesos_group", call, fixed = TRUE),
+      n_table_crowds = length(table_crowds),
+      table_crowd = if (length(table_crowds) == 1L) table_crowds else NA_character_
+    )
+  }
+  if (length(rows) == 0L) {
+    return(data.frame(
+      crowd = character(), of_group = logical(),
+      n_table_crowds = integer(), table_crowd = character()
+    ))
+  }
+  do.call(rbind, rows)
+}
+
+testthat::test_that("the N-count reader sees the reported caption", {
+  # Guards the guard, with the count from the issue, the two forms of its
+  # repair, and the calls it must not confuse them with.
+  table_of <- function(crowd) {
+    paste0(
+      "tbls <- \n\tsaros::makeme(data = data_x, \n\t\tdep = c(y), \n\t\t",
+      "type='cat_table_html', \n\t\tcrowd=", crowd,
+      ", \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)\n"
+    )
+  }
+  count_of <- function(more = "") {
+    paste0("nrange <- saros::n_range(data = data_x, \n\t\tdep = c(y)", more, ")\n")
+  }
+  group <- ", \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group"
+
+  reported <- n_counts(paste0(table_of("c('target', 'others')"), count_of()))
+  testthat::expect_identical(nrow(reported), 1L)
+  testthat::expect_true(is.na(reported$crowd))
+  testthat::expect_false(reported$of_group)
+  testthat::expect_identical(reported$n_table_crowds, 2L)
+
+  one_crowd <- n_counts(paste0(
+    table_of("'others'"),
+    count_of(paste0(group, ", \n\t\tcrowd = 'others'"))
+  ))
+  testthat::expect_identical(one_crowd$crowd, "'others'")
+  testthat::expect_true(one_crowd$of_group)
+  testthat::expect_identical(one_crowd$n_table_crowds, 1L)
+  testthat::expect_identical(one_crowd$table_crowd, "others")
+
+  looped <- n_counts(paste0(
+    table_of("c('target', 'others')"),
+    count_of(paste0(group, ", \n\t\tcrowd = crowd_of[[.x]]"))
+  ))
+  testthat::expect_identical(looped$crowd, "crowd_of[[.x]]")
+  testthat::expect_identical(looped$n_table_crowds, 2L)
+
+  # The group alone is not the crowd.
+  testthat::expect_true(is.na(n_counts(paste0(table_of("'others'"), count_of(group)))$crowd))
+
+  # Two tables in one template: each count belongs to the table before it.
+  two <- n_counts(paste0(
+    table_of("'target'"), count_of(paste0(group, ", \n\t\tcrowd = 'target'")),
+    table_of("'others'"), count_of(paste0(group, ", \n\t\tcrowd = 'target'"))
+  ))
+  testthat::expect_identical(two$table_crowd, c("target", "others"))
+  testthat::expect_identical(two$crowd, c("'target'", "'target'"))
+
+  whole <- n_counts(paste0(
+    "tbl <- \n\tsaros::makeme(data = data_x, \n\tdep = c(y), \n\ttype = 'cat_table_html')\n",
+    count_of()
+  ))
+  testthat::expect_identical(whole$n_table_crowds, 0L)
+  testthat::expect_true(is.na(whole$crowd))
+
+  # `n_range2()` reads N off a plot. It is another function.
+  testthat::expect_identical(nrow(n_counts("nrange <- saros::n_range2(plot)")), 0L)
+})
+
+testthat::test_that("a caption counts N for the crowd of the table it stands under", {
+  one_crowd <- 0L
+  looped <- 0L
+  whole <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      counts <- n_counts(templates$.template[i])
+      label <- template_label(templates, i, variant)
+
+      for (j in seq_len(nrow(counts))) {
+        if (counts$n_table_crowds[j] == 0L) {
+          # A report on the whole data set has no crowd to choose. Its count
+          # must not start to need the `crowd` argument, which saros 1.6.2
+          # does not have.
+          testthat::expect_true(is.na(counts$crowd[j]), info = label)
+          whole <- whole + 1L
+          next
+        }
+        testthat::expect_true(counts$of_group[j], info = label)
+        if (counts$n_table_crowds[j] == 1L) {
+          testthat::expect_identical(
+            counts$crowd[j], paste0("'", counts$table_crowd[j], "'"),
+            info = label
+          )
+          one_crowd <- one_crowd + 1L
+        } else {
+          # One chunk prints every crowd, in a loop over `.x`. A crowd that
+          # does not follow `.x` gives all of them the same N.
+          testthat::expect_true(
+            grepl("[[.x]]", counts$crowd[j], fixed = TRUE),
+            info = label
+          )
+          looped <- looped + 1L
+        }
+      }
+    }
+  }
+  # Positive control: all three kinds are in the store. Variant 3 has four
+  # tables of one crowd, variants 2 and 4 have two loops each, and variants 1
+  # and 5 have two tables each for the whole data set.
+  testthat::expect_identical(one_crowd, 4L)
+  testthat::expect_identical(looped, 4L)
+  testthat::expect_identical(whole, 4L)
 })
