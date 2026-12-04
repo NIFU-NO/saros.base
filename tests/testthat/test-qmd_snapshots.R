@@ -177,7 +177,15 @@ testthat::test_that("an emitted table caption carries the N label once", {
     open <- grep("^::: \\{#tbl-", chapter)
     testthat::expect_length(open, 1L)
     if (length(open) != 1L) next
-    block <- chapter[open:length(chapter)]
+    # The table's own div, up to its closing fence, so that neither the control
+    # nor the caption can be supplied by something further down the chapter.
+    # The template nests no div inside it. `trimws()` because draft_report()
+    # emits the fence with trailing whitespace.
+    close <- which(trimws(chapter) == ":::")
+    close <- close[close > open]
+    testthat::expect_gt(length(close), 0L)
+    if (length(close) == 0L) next
+    block <- chapter[open:close[1]]
     testthat::expect_true(
       any(grepl("stri_c('N = '", block, fixed = TRUE)),
       info = label
