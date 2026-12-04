@@ -79,6 +79,11 @@
 #' 4, a crowd that the `hide_for_crowd_if_*` rules of `saros::makeme()` leave
 #' with nothing to show gets no tab.
 #'
+#' Under each table of a categorical variable, the three count N for the group
+#' the table shows, with `saros::n_range(crowd = )`. saros 1.6.2 and older do
+#' not have that argument and stop such a chapter with an "unused argument"
+#' error, so a mesos report drafted with this version needs a newer saros.
+#'
 #' The variants do not all have the same templates for numbers:
 #'
 #' | Template | 1 | 2 | 3 | 4 | 5 |

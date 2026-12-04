@@ -28,6 +28,21 @@ skip_unless_renderable <- function() {
   testthat::skip_if(is.null(path) || !nzchar(path), "Quarto CLI not found")
 }
 
+# The table templates of the mesos variants call `saros::n_range(crowd = )`
+# since #280. A saros without that argument stops their chapters with "unused
+# argument", which says something about the installed saros and nothing about
+# the templates. Call this after `skip_unless_renderable()`.
+#
+# The function is fetched by name: saros is not in DESCRIPTION, and R CMD check
+# warns about a `saros::` call in the tests ("import not declared").
+skip_unless_saros_counts_crowds <- function() {
+  testthat::skip_if_not(
+    "n_range" %in% getNamespaceExports("saros") &&
+      "crowd" %in% names(formals(getExportedValue("saros", "n_range"))),
+    "The installed saros has no `n_range(crowd = )`, which the mesos templates need"
+  )
+}
+
 # One chapter, one bivariate battery: enough to reach a plot template, the
 # `fig.height=` chunk header and a `make_link()`/`ggsaver` call, without paying
 # for the whole example report on every run.
@@ -216,6 +231,7 @@ testthat::test_that("a mesos chapter renders with every template of its variant"
   # template had not rendered in any version, and nothing rendered a mesos
   # variant, so nothing said so.
   skip_unless_renderable()
+  skip_unless_saros_counts_crowds()
 
   # The answers to the open question, and who gave them.
   ex <- saros.base::ex_survey
@@ -299,6 +315,7 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
   #
   # Variant 3 asks for one crowd per chunk and has the next test.
   skip_unless_renderable()
+  skip_unless_saros_counts_crowds()
 
   # The target is the larger group, so a threshold between the two sizes
   # hides the others and keeps the target. With the smaller group as the
@@ -329,6 +346,16 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
     crowds_left(hide_for_crowd_if_valid_n_below = threshold), "Target"
   )
 
+  # Positive control on the data: everyone in the target answered each
+  # variable, so every line that gives N for the target reads the same, and
+  # that number is not the N of the others or of everyone.
+  in_target <- ex$size == "Large"
+  n_target <- sum(in_target)
+  for (variable in c("b_1", "c_1", "x1_sex")) {
+    testthat::expect_identical(sum(!is.na(ex[[variable]]) & in_target), n_target)
+  }
+  testthat::expect_false(n_target %in% c(sum(!in_target), nrow(ex)))
+
   n_matches <- function(pattern, x, ...) {
     sum(gregexpr(pattern, x, ...)[[1]] > 0L)
   }
@@ -353,7 +380,9 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
 
     rendered <- tryCatch(
       {
-        withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+        withr::with_dir(path, quarto::quarto_render(
+          input = "1_Ch1.qmd", quiet = TRUE, metadata = list("keep-md" = TRUE)
+        ))
         "rendered"
       },
       error = function(e) conditionMessage(e)
@@ -362,6 +391,24 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
     html_file <- fs::path(path, "1_Ch1.html")
     testthat::expect_true(fs::file_exists(html_file), info = label)
     if (!fs::file_exists(html_file)) next
+
+    # The lines that give N are those of the target. The tables find the
+    # crowd of a tab by its label (#280), and with one crowd left there is
+    # one label to find it by. In the markdown Quarto keeps with `keep-md`
+    # such a line stands on its own. Variant 2 has four, for the figures and
+    # tables of the factor, and variant 4 two more, for the figures of the
+    # number.
+    md_file <- fs::path(path, "1_Ch1.html.md")
+    testthat::expect_true(fs::file_exists(md_file), info = label)
+    if (fs::file_exists(md_file)) {
+      n_lines <- grep("^N = ", readLines(md_file, warn = FALSE), value = TRUE)
+      testthat::expect_gte(length(n_lines), 4L)
+      testthat::expect_identical(
+        sub("^N = ([0-9]+).*$", "\\1", n_lines),
+        rep(as.character(n_target), length(n_lines)),
+        info = label
+      )
+    }
 
     # Each of the six tabsets has a tab for the target and none for the
     # others, and the tabs hold the four figures and the two tables. The
@@ -398,6 +445,7 @@ testthat::test_that("a variant 3 chapter renders when the target group is hidden
   # cannot be asserted for whichever saros happens to be installed. The test
   # above renders them with the others hidden, which is the same in both.
   skip_unless_renderable()
+  skip_unless_saros_counts_crowds()
 
   # Positive control on the data: the threshold lies between the two crowds,
   # so the target is hidden and the others are not.
@@ -444,4 +492,140 @@ testthat::test_that("a variant 3 chapter renders when the target group is hidden
   html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
   widgets <- lengths(regmatches(html, gregexpr("girafe html-widget", html, fixed = TRUE)))
   testthat::expect_identical(widgets, others_plots)
+})
+
+testthat::test_that("a mesos table caption gives the N of its own crowd", {
+  # Guards #280. The `cat_table_html` templates of the mesos variants counted
+  # N on the whole chapter data, so the table of the target group and the
+  # table of the others both said 300.
+  #
+  # The instrument is the markdown Quarto keeps with `keep-md`, where a tab
+  # heading and the line under its table are plain lines. In the HTML the two
+  # are far apart in markup, and a scan of the template cannot say what saros
+  # counts.
+  #
+  # The chapter has the table templates only, so every line that gives N is
+  # one of theirs. The crowds get labels that differ from their names: the
+  # tabs of variants 2 and 4 are named by the label, and a caption that found
+  # its crowd by a label written into the template would not find it here.
+  skip_unless_renderable()
+  skip_unless_saros_counts_crowds()
+
+  ex <- saros.base::ex_survey
+  in_group <- ex$f_uni == mesos_group
+  answered <- list(
+    alone = !is.na(ex$b_1),
+    by_sex = !is.na(ex$b_1) & !is.na(ex$x1_sex)
+  )
+  # Positive control on the data: the group, the others and everyone are
+  # three different numbers, so no caption is right by coincidence.
+  for (rows in answered) {
+    testthat::expect_identical(
+      anyDuplicated(c(sum(rows & in_group), sum(rows & !in_group), sum(rows))),
+      0L
+    )
+  }
+
+  labels <- c(target = "Own group", others = "Everyone else")
+  crowd_of_heading <- c(
+    stats::setNames(names(labels), labels),
+    Target = "target", Others = "others"
+  )
+
+  for (variant in c(2, 3, 4)) {
+    label <- paste("variant", variant)
+    path <- withr::local_tempdir()
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    chapter_structure <- suppressMessages(suppressWarnings(
+      saros.base::refine_chapter_overview(
+        chapter_overview = data.frame(chapter = "Ch1", dep = "b_1", indep = "x1_sex"),
+        data = ex,
+        label_separator = " - ",
+        progress = FALSE,
+        chunk_templates = templates[templates$.template_name == "cat_table_html", ]
+      )
+    ))
+    suppressMessages(suppressWarnings(saros.base::draft_report(
+      data = ex,
+      chapter_structure = chapter_structure,
+      path = path,
+      auxiliary_variables = "f_uni"
+    )))
+    chapter <- fs::path(path, "1_Ch1.qmd")
+    qmd <- readLines(chapter, warn = FALSE)
+    stopifnot(identical(qmd[1], "---"))
+    qmd <- append(
+      qmd,
+      c(
+        "```{r}",
+        "#| include: false",
+        paste0(
+          "saros::global_settings_set(new = list(translations = list(",
+          "crowd_target = '", labels[["target"]], "', ",
+          "crowd_others = '", labels[["others"]], "')), ",
+          "fn_name = 'makeme', quiet = TRUE)"
+        ),
+        "```"
+      ),
+      after = which(qmd == "---")[2]
+    )
+    qmd <- append(
+      qmd,
+      c("params:", "  mesos_var: f_uni", paste0("  mesos_group: ", mesos_group)),
+      after = 1
+    )
+    writeLines(qmd, chapter)
+
+    rendered <- tryCatch(
+      {
+        withr::with_dir(path, quarto::quarto_render(
+          input = "1_Ch1.qmd", quiet = TRUE, metadata = list("keep-md" = TRUE)
+        ))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = label)
+    md_file <- fs::path(path, "1_Ch1.html.md")
+    testthat::expect_true(fs::file_exists(md_file), info = label)
+    if (!fs::file_exists(md_file)) next
+
+    # Every line that gives N, with the table block and the tab it is in.
+    captions <- list()
+    block <- NA_character_
+    heading <- NA_character_
+    for (line in readLines(md_file, warn = FALSE)) {
+      if (grepl("^:::+ *[{]#tbl-", line)) {
+        block <- sub("^:::+ *[{]#([^} ]*).*$", "\\1", line)
+      } else if (startsWith(line, "##### ")) {
+        heading <- sub("^##### ", "", line)
+      } else if (grepl("^(N = )?[0-9]+, \\[", line)) {
+        captions[[length(captions) + 1L]] <- data.frame(
+          by_sex = grepl("x1-sex", block, fixed = TRUE),
+          heading = heading,
+          n = as.integer(sub("^(N = )?([0-9]+), .*$", "\\2", line))
+        )
+      }
+    }
+    # Positive control on the output: a table with and one without the
+    # independent variable, each for two crowds.
+    testthat::expect_length(captions, 4L)
+    if (length(captions) == 0L) next
+    captions <- do.call(rbind, captions)
+    testthat::expect_identical(sum(captions$by_sex), 2L, info = label)
+    if (variant != 3) {
+      # Variant 3 writes its tab headings into the template.
+      testthat::expect_true(all(captions$heading %in% labels), info = label)
+    }
+
+    for (i in seq_len(nrow(captions))) {
+      crowd <- crowd_of_heading[[captions$heading[i]]]
+      rows <- if (captions$by_sex[i]) answered$by_sex else answered$alone
+      testthat::expect_identical(
+        captions$n[i],
+        sum(rows & (in_group == (crowd == "target"))),
+        info = paste0(label, ", ", crowd, if (captions$by_sex[i]) " by x1_sex")
+      )
+    }
+  }
 })

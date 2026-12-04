@@ -465,6 +465,8 @@ _{.variable_label_prefix_dep}_.
 #| panel: tabset
 tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
+crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
+names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
 
 lapply(names(tbls), function(.x) {{
   knitr::knit_child(text = c(
@@ -475,7 +477,7 @@ lapply(names(tbls), function(.x) {{
     '```{{r}}',
     'library(gt)',
     'library(saros)',
-    'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep})))',
+    'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
     'link <- saros::make_link(data = tbls[[.x]])',
     'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
     'gt::gt(tbls[[.x]])',
@@ -507,6 +509,8 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 #| panel: tabset
 tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
+crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
+names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
 
 lapply(names(tbls), function(.x) {{
   knitr::knit_child(text = c(
@@ -517,7 +521,7 @@ lapply(names(tbls), function(.x) {{
     '```{{r}}',
     'library(gt)',
     'library(saros)',
-    'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep})))',
+    'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
     'link <- saros::make_link(data = tbls[[.x]])',
     'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
     'gt::gt(tbls[[.x]])',
@@ -702,7 +706,7 @@ _{.variable_label_prefix_dep}_.
 library(saros)
 library(gt)
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}))
+nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target')
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -722,7 +726,7 @@ gt::gt(table)
 library(saros)
 library(gt)
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}))
+nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others')
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -756,7 +760,7 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 library(saros)
 library(gt)
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}))
+nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target')
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -774,7 +778,7 @@ gt::gt(table)
 
 ```{{r}}
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}))
+nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others')
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -923,6 +927,8 @@ _{.variable_label_prefix_dep}_.
 #| panel: tabset
 tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
+crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
+names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
 
 lapply(names(tbls), function(.x) {{
   knitr::knit_child(text = c(
@@ -933,7 +939,7 @@ lapply(names(tbls), function(.x) {{
     '```{{r}}',
     'library(gt)',
     'library(saros)',
-    'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep})))',
+    'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
     'link <- saros::make_link(data = tbls[[.x]])',
     'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
     'gt::gt(tbls[[.x]])',
@@ -965,6 +971,8 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 #| panel: tabset
 tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
+crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
+names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
 
   lapply(names(tbls), function(.x) {{
     knitr::knit_child(text = c(
@@ -975,7 +983,7 @@ if(!all(vapply(tbls, is.null, logical(1)))) {{
       '```{{r}}',
       'library(gt)',
       'library(saros)',
-      'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep})))',
+      'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
       'link <- saros::make_link(data = tbls[[.x]])',
       'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
       'gt::gt(tbls[[.x]])',

@@ -1,7 +1,7 @@
 Type: Package
 Package: saros.base
 Title: Base Tools for Semi-Automatic Reporting of Ordinary Surveys
-Version: 2.0.0.9000
+Version: 2.0.0.9001
 Authors@R: c(
     person(given = "Stephan", 
            family = "Daus", 
