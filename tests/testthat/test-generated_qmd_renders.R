@@ -32,9 +32,13 @@ skip_unless_renderable <- function() {
 # since #280. A saros without that argument stops their chapters with "unused
 # argument", which says something about the installed saros and nothing about
 # the templates. Call this after `skip_unless_renderable()`.
+#
+# The function is fetched by name: saros is not in DESCRIPTION, and R CMD check
+# warns about a `saros::` call in the tests ("import not declared").
 skip_unless_saros_counts_crowds <- function() {
   testthat::skip_if_not(
-    "crowd" %in% names(formals(saros::n_range)),
+    "n_range" %in% getNamespaceExports("saros") &&
+      "crowd" %in% names(formals(getExportedValue("saros", "n_range"))),
     "The installed saros has no `n_range(crowd = )`, which the mesos templates need"
   )
 }
