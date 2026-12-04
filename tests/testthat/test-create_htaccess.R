@@ -357,3 +357,81 @@ testthat::test_that("create_main_htaccess_file does not duplicate security heade
   # Should only appear once (from original)
   testthat::expect_equal(hsts_count, 1)
 })
+
+################################################################################
+# Regression tests for GH #286.
+#
+# Every per-folder `.htaccess` ended with `AddHandler server-parsed .html`,
+# which hands each .html file in the restricted folder to Apache's server-side
+# includes (mod_include). A static Quarto site has no use for them, and where
+# the server permits includes, any `<!--#...-->` sequence that reaches a page
+# becomes a directive the web server acts on. Variable labels reach the pages
+# unescaped.
+#
+# Stated as an allowlist, not as "no `AddHandler` line". Apache has several
+# ways to switch on server-side processing (`AddHandler`, `SetHandler`,
+# `AddOutputFilter INCLUDES`, `Options +Includes`, `XBitHack`), and a scan for
+# one spelling passes just the same when another is written. The per-folder
+# file exists to restrict access, so the four directives that do that are the
+# whole of what it may contain.
+
+access_directives <- c("AuthName", "AuthUserFile", "AuthType", "Require")
+
+# The directive each non-empty line of an .htaccess starts with.
+htaccess_directives <- function(lines) {
+  lines <- trimws(lines)
+  lines <- lines[nzchar(lines) & !startsWith(lines, "#")]
+  vapply(strsplit(lines, "[[:space:]]+"), `[[`, character(1), 1L)
+}
+
+# The .htaccess written for one restricted folder, through the exported
+# function.
+restricted_folder_htaccess <- function(envir = parent.frame()) {
+  root <- withr::local_tempdir(.local_envir = envir)
+  site <- file.path(root, "_site")
+  dir.create(file.path(site, "Reports", "Mesos", "school_a"), recursive = TRUE)
+  main_pw <- file.path(root, "main_pw")
+  saros.base:::write_htpasswd_file(
+    x = data.frame(username = "school_a", password = "pass1"),
+    file = main_pw,
+    header = TRUE
+  )
+  suppressMessages(saros.base::setup_access_restrictions(
+    remote_basepath = "/var/www",
+    local_basepath = site,
+    rel_path_base_to_parent_of_user_restricted_folder = "Reports/Mesos",
+    local_main_password_path = main_pw,
+    universal_usernames = character(),
+    log_rounds = 4,
+    append_users = FALSE,
+    type = "apache"
+  ))
+  readLines(file.path(site, "Reports", "Mesos", "school_a", ".htaccess"))
+}
+
+testthat::test_that("the directive reader sees the reported line", {
+  # Guards the guard: the line from the issue must come out as a directive of
+  # its own, and comments and blank lines must not.
+  testthat::expect_identical(
+    htaccess_directives(c(
+      "AuthType Basic", "", "# a comment", "  Require valid-user",
+      "AddHandler server-parsed .html"
+    )),
+    c("AuthType", "Require", "AddHandler")
+  )
+})
+
+testthat::test_that("the per-folder .htaccess holds the access directives and nothing else", {
+  lines <- restricted_folder_htaccess()
+  directives <- htaccess_directives(lines)
+
+  # Positive control: the file was written and read, and still restricts
+  # access. An empty file would satisfy the allowlist below.
+  testthat::expect_true(all(access_directives %in% directives))
+  testthat::expect_true(any(grepl("school_a", lines, fixed = TRUE)))
+
+  testthat::expect_identical(setdiff(directives, access_directives), character())
+
+  # The reported line by name, so a failure says what came back.
+  testthat::expect_false(any(grepl("server-parsed", lines, fixed = TRUE)))
+})
