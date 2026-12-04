@@ -2,19 +2,128 @@
 % Please edit documentation in R/get_chunk_template_defaults.R
 \name{get_chunk_template_defaults}
 \alias{get_chunk_template_defaults}
-\title{Get Global Options for Chunk Templates}
+\title{Get a Set of Default Chunk Templates}
 \usage{
 get_chunk_template_defaults(variant = 1)
 }
 \arguments{
-\item{variant}{Positive integer.}
+\item{variant}{\emph{Which set to return}
+
+\verb{scalar<integer>} // \emph{default:} \code{1} (\code{optional})
+
+A whole number from 1 to 5. See the section Variants.}
 }
 \value{
-List with options in R
+A data frame with one row per template and the columns
+\code{.template_name}, \code{.template_variable_type_dep},
+\code{.template_variable_type_indep} and \code{.template}.
 }
 \description{
-Get Global Options for Chunk Templates
+A chunk template is the text that \code{\link[=draft_report]{draft_report()}} writes into a chapter
+file for one output, such as a figure or a table: a code chunk that calls
+\code{saros::makeme()}, and the caption below it. saros.base comes with five sets
+of templates, called variants. This function returns one of them, to look
+at, to change, or to pass to \code{\link[=refine_chapter_overview]{refine_chapter_overview()}} as
+\code{chunk_templates}.
 }
+\section{Columns}{
+A set has one row per template and four columns. A set of your own needs
+all four.
+
+\describe{
+\item{\code{.template_name}}{A name for the template, such as \code{cat_plot_html}.
+It becomes part of the chunk labels and object names in the report. Two
+rows can share a name when they differ in the variable types they are
+for.}
+\item{\code{.template_variable_type_dep}}{The types of dependent variable the
+template is for, separated by semicolons: \verb{fct;ord} for unordered and
+ordered factors, \verb{int;dbl} for numbers, \code{chr} for free text.}
+\item{\code{.template_variable_type_indep}}{The same for the independent
+variable. \code{NA} marks a template for dependent variables on their own.}
+\item{\code{.template}}{The text to write, as a \code{\link[glue:glue]{glue::glue()}} template. A name
+in single braces, such as \code{{.variable_name_dep}}, is replaced with that
+column of the chapter structure. Double braces give a literal brace, so
+\code{{{r}}} is written as \code{{r}}.}
+}
+
+A variable is used with every template that names its type. A variable whose
+type no template names is left out of the report, and
+\code{\link[=refine_chapter_overview]{refine_chapter_overview()}} says so in a message.
+}
+
+\section{Templates}{
+\describe{
+\item{\code{cat_plot_html}}{A bar chart, for factors.}
+\item{\code{int_plot_html}}{A violin plot with a box plot inside, for numbers.}
+\item{\code{int_table_html}}{A table of summary statistics, such as N, mean,
+median and spread, for numbers.}
+\item{\code{cat_table_html}}{A table of the percentage in each category, and N,
+for factors.}
+\item{\code{chr_table}}{A table that lists the answers, for free text.}
+}
+
+\code{cat_plot_html}, \code{int_plot_html} and \code{cat_table_html} exist both with and
+without an independent variable, which is always a factor. \code{int_table_html}
+and \code{chr_table} exist only without one. Each template calls
+\code{saros::makeme()} with the \code{type} of the same name, except \code{chr_table},
+whose type is \code{chr_table_html}.
+}
+
+\section{Variants}{
+\describe{
+\item{1}{For a report on the whole data set, and the default. Each chunk
+makes one figure or table, and works out its own caption text: the N and
+the download links.}
+\item{2}{For a mesos report. Each chunk makes the output for the target
+group and for the others, and shows the two as tabs.}
+\item{3}{For a mesos report. The target group and the others have a chunk
+each, in a tabset, with a page break between them.}
+\item{4}{For a mesos report. Figures are laid out by
+\code{saros::crowd_plots_as_tabset()}, and a bar chart is followed by a
+sentence from \code{saros::txt_from_cat_mesos_plots()}. Tables are as in
+variant 2.}
+\item{5}{For a report on the whole data set. As variant 1 with shorter
+chunks: the caption text of a figure comes from
+\code{saros::get_fig_title_suffix_from_ggplot()}.}
+}
+
+A mesos report compares one group, the target, with everyone else. Variants
+2, 3 and 4 take the group from \code{params$mesos_var} and \code{params$mesos_group},
+so a chapter drafted with them needs those two parameters to render. Their
+\code{chr_table} shows the answers of the target group only.
+
+The variants do not all have the same templates for numbers:\tabular{llllll}{
+   Template \tab 1 \tab 2 \tab 3 \tab 4 \tab 5 \cr
+   \code{int_plot_html} with an independent variable \tab yes \tab yes \tab no \tab yes \tab yes \cr
+   \code{int_plot_html} without \tab no \tab yes \tab no \tab yes \tab yes \cr
+   \code{int_table_html} \tab yes \tab no \tab no \tab no \tab no \cr
+}
+
+
+Every variant has \code{cat_plot_html} and \code{cat_table_html}, both with and
+without an independent variable, and \code{chr_table}.
+}
+
 \examples{
-get_chunk_template_defaults()
+# The default set, without the long template text
+templates <- get_chunk_template_defaults()
+templates[, c(
+  ".template_name",
+  ".template_variable_type_dep",
+  ".template_variable_type_indep"
+)]
+
+# The text of one template
+cat(templates$.template[1])
+
+# A set for mesos reports
+get_chunk_template_defaults(variant = 2)$.template_name
+
+# A set of your own: only the figures of the default set
+figures_only <- templates[grepl("plot", templates$.template_name), ]
+figures_only$.template_name
+}
+\seealso{
+\code{\link[=refine_chapter_overview]{refine_chapter_overview()}}, which takes a set as
+\code{chunk_templates}.
 }
