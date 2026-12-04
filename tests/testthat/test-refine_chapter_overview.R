@@ -700,11 +700,139 @@ testthat::test_that("there is no such warning while a variable is left to draft 
   testthat::expect_identical(unique(as.character(out$.variable_name_dep)), "c_1")
 
   # One variable of two is lost. The chapter is drafted without it, which the
-  # "Hiding" message is left to say (see the issue).
+  # "Hiding" message is left to say (#310, below).
   out <- NULL
   testthat::expect_no_warning(
     out <- refine_ex_survey(data.frame(chapter = "Ch1", dep = "b_1, c_1"), variant = 3),
     message = nothing_left_to_draft
   )
   testthat::expect_identical(unique(as.character(out$.variable_name_dep)), "b_1")
+})
+
+################################################################################
+# GH #310. When every variable of a chapter lacked a chunk template, the
+# chapter was left out of the report and only the "Hiding ... entries due to no
+# type match" message said anything. It counted pairs of a variable and a
+# template, and named every variable in them, so a variable still in the
+# report and one that was gone read the same.
+#
+# The cases use variant 3 again: `b_1` is a factor, for which it has
+# templates, and `c_1` and `c_2` are numeric, for which it has none. The test
+# of #299 above checks both.
+
+lost_chapter <- "of the chapter overview (is|are) left out"
+
+# The messages and warnings of one call, with the wrapping of cli undone.
+conditions_of <- function(chapter_overview, variant = 3) {
+  messages <- character()
+  warnings <- character()
+  out <- withCallingHandlers(
+    saros.base::refine_chapter_overview(
+      chapter_overview = chapter_overview,
+      data = saros.base::ex_survey,
+      chunk_templates = saros.base::get_chunk_template_defaults(variant),
+      progress = FALSE
+    ),
+    message = function(m) {
+      messages <<- c(messages, on_one_line(m))
+      invokeRestart("muffleMessage")
+    },
+    warning = function(w) {
+      warnings <<- c(warnings, on_one_line(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  list(out = out, messages = messages, warnings = warnings)
+}
+
+testthat::test_that("a chapter that no chunk template matches gives a warning that names it and its variable (#310)", {
+  got <- conditions_of(data.frame(chapter = c("Ch1", "Ch2"), dep = c("b_1", "c_1")))
+  # Positive control: the other chapter is drafted, so this is not #299.
+  testthat::expect_identical(unique(as.character(got$out$chapter)), "Ch1")
+
+  lost <- grep(lost_chapter, got$warnings, value = TRUE)
+  testthat::expect_length(lost, 1L)
+  testthat::expect_match(lost, "The chapter \"Ch2\" of the chapter overview is left out", fixed = TRUE)
+  testthat::expect_match(
+    lost,
+    "\"Ch2\": No chunk template matches the type of the dependent variable `c_1 (dbl)`.",
+    fixed = TRUE
+  )
+  # The chapter that is drafted is not named, and neither is its variable.
+  testthat::expect_no_match(lost, "Ch1", fixed = TRUE)
+  testthat::expect_no_match(lost, "b_1", fixed = TRUE)
+  # And the warning of #299 does not come with it.
+  testthat::expect_false(any(grepl(nothing_left_to_draft, got$warnings, fixed = TRUE)))
+})
+
+testthat::test_that("the warning names every chapter that is lost, each with its own variables (#310)", {
+  got <- conditions_of(data.frame(
+    chapter = c("Ch1", "Ch2", "Ch3"),
+    dep = c("b_1", "c_1", "c_1, c_2"),
+    indep = c(NA, NA, "x1_sex")
+  ))
+  testthat::expect_identical(unique(as.character(got$out$chapter)), "Ch1")
+  lost <- grep(lost_chapter, got$warnings, value = TRUE)
+  testthat::expect_length(lost, 1L)
+  testthat::expect_match(lost, "The chapters \"Ch2\" and \"Ch3\" of the chapter overview are left out", fixed = TRUE)
+  testthat::expect_match(
+    lost,
+    "\"Ch2\": No chunk template matches the type of the dependent variable `c_1 (dbl)`. ",
+    fixed = TRUE
+  )
+  testthat::expect_match(
+    lost,
+    "\"Ch3\": No chunk template matches the type of the dependent variables `c_1 (dbl)` and `c_2 (dbl)`, alone or by the independent variable `x1_sex (fct)`.",
+    fixed = TRUE
+  )
+})
+
+testthat::test_that("there is no such warning while each chapter keeps a variable, or when none is left (#310)", {
+  # Ch2 loses c_1 and keeps b_2.
+  got <- conditions_of(data.frame(
+    chapter = c("Ch1", "Ch2"), dep = c("b_1", "c_1, b_2"), indep = c(NA, "x1_sex")
+  ))
+  testthat::expect_identical(unique(as.character(got$out$chapter)), c("Ch1", "Ch2"))
+  testthat::expect_false(any(grepl(lost_chapter, got$warnings)))
+
+  # A variant with templates for both: nothing is lost.
+  got <- conditions_of(data.frame(chapter = c("Ch1", "Ch2"), dep = c("b_1", "c_1")), variant = 1)
+  testthat::expect_identical(unique(as.character(got$out$chapter)), c("Ch1", "Ch2"))
+  testthat::expect_identical(got$warnings, character())
+
+  # Nothing left at all: the warning of #299 says so, and this one does not
+  # repeat it.
+  got <- conditions_of(data.frame(chapter = "Ch1", dep = "c_1"))
+  testthat::expect_identical(nrow(got$out), 0L)
+  testthat::expect_length(got$warnings, 1L)
+  testthat::expect_match(got$warnings, nothing_left_to_draft, fixed = TRUE)
+})
+
+testthat::test_that("the Hiding message names what is gone, and only that (#310)", {
+  got <- conditions_of(data.frame(
+    chapter = c("Ch1", "Ch2"), dep = c("b_1", "c_1, b_2"), indep = c(NA, "x1_sex")
+  ))
+  hiding <- grep("^Hiding .* no chunk template matches", got$messages, value = TRUE)
+  testthat::expect_length(hiding, 1L)
+  testthat::expect_match(
+    hiding,
+    "Hiding 2 entries that no chunk template matches by type: `c_1 (dbl) \u00D7 x1_sex (fct) and c_1 (dbl)`.",
+    fixed = TRUE
+  )
+  # b_1 and b_2 are drafted, and x1_sex with b_2, so none of them is named on
+  # its own.
+  testthat::expect_no_match(hiding, "b_1|b_2|`x1_sex")
+
+  # The pairs that merely did not match are counted, and no variable is named.
+  skipping <- grep("^Skipping ", got$messages, value = TRUE)
+  testthat::expect_length(skipping, 1L)
+  testthat::expect_match(skipping, "^Skipping [0-9]+ pairs of an entry and a chunk template whose types do not match\\.")
+  testthat::expect_no_match(skipping, "b_1|b_2|c_1|x1_sex")
+
+  # The count: b_1 alone matches two of the five templates of variant 3, and
+  # is drafted with those.
+  got <- conditions_of(data.frame(chapter = "Ch1", dep = "b_1"))
+  testthat::expect_identical(nrow(got$out), 2L)
+  testthat::expect_identical(grep("^Hiding .* no chunk template matches", got$messages), integer())
+  testthat::expect_match(grep("^Skipping ", got$messages, value = TRUE), "^Skipping 3 pairs ")
 })

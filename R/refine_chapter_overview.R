@@ -434,13 +434,15 @@ refine_chapter_overview <-
           chapter_structure = out,
           chunk_templates = chunk_templates
         )
-      # Kept to name the variables, should none of them be left (GH #299).
-      # Only the columns that takes, with one row for each variable or pair
-      # of variables. The structure itself has a row for every template as
-      # well, and would otherwise stay in memory until the function returns.
+      # Kept to name the variables, should none of them be left (GH #299), or
+      # none of a chapter's (GH #310). Only the columns that takes, with one
+      # row for each variable or pair of variables in each chapter. The
+      # structure itself has a row for every template as well, and would
+      # otherwise stay in memory until the function returns.
       before_type_match <- unique(as.data.frame(out)[
         intersect(
           c(
+            "chapter",
             ".variable_name_dep", ".variable_type_dep",
             ".variable_name_indep", ".variable_type_indep"
           ),
@@ -452,6 +454,9 @@ refine_chapter_overview <-
       if (nrow(out) == 0) {
         warn_no_chunk_template_matched(before_type_match)
         return(out)
+      }
+      if ("chapter" %in% colnames(before_type_match)) {
+        warn_chapters_without_chunk_template(before_type_match, out)
       }
 
       out <-
