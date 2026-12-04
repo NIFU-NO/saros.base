@@ -186,6 +186,9 @@ so a chapter drafted with them needs those two parameters to render. Their
 <code>chr_table</code> shows the answers of the target group only. In variants 2 and
 4, a crowd that the <code>hide_for_crowd_if_*</code> rules of <code>saros::makeme()</code> leave
 with nothing to show gets no tab.</p>
+<p>The tabs carry the crowd labels of saros, which are <code>Target</code> and <code>Others</code>
+unless the report has set its own earlier in the chapter:
+<code>saros::global_settings_set(new = list(translations = list(crowd_target = "Own group", crowd_others = "Everyone else")), fn_name = "makeme")</code>.</p>
 <p>Under each table of a categorical variable, the three count N for the group
 the table shows, with <code>saros::n_range(crowd = )</code>. saros 1.6.2 and older do
 not have that argument, so a mesos report drafted with this version needs a

@@ -195,6 +195,23 @@ behave differently is listed here as it lands.
   now checks whether the structure is empty before it checks the
   columns. A chapter that loses some of its variables this way, but not
   all, is drafted without them and without a warning, as before.
+- The tabs of a mesos chapter drafted with the variant 3 chunk templates
+  are now named by the crowd labels of saros
+  ([\#304](https://github.com/NIFU-NO/saros.base/issues/304)). The four
+  templates with one tab per crowd wrote the headings `Target` and
+  `Others` into the chapter as text. A project that set labels of its
+  own, with
+  `saros::global_settings_set(new = list(translations = list(crowd_target = "...", crowd_others = "...")), fn_name = "makeme")`,
+  got them on the tabs of variants 2 and 4 and the two English words on
+  the tabs of variant 3. The headings now read the labels when the
+  chapter is rendered. A report that sets no labels shows `Target` and
+  `Others`, as before.
+- In a mesos chapter drafted with the variant 3 chunk templates, the
+  line under a table of a categorical variable now begins with `N =`
+  ([\#305](https://github.com/NIFU-NO/saros.base/issues/305)). It read
+  `66, download figure data`, where the line under each figure of the
+  same chapter, and under the tables of variants 2 and 4, reads
+  `N = 66, download figure data`.
 
 ### Documentation
 
