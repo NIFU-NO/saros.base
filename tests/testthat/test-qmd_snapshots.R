@@ -198,6 +198,47 @@ testthat::test_that("an emitted table caption carries the N label once", {
   }
 })
 
+testthat::test_that("an emitted bivariate caption names the independent variable", {
+  # Guards #291 on the text users render. With `b_1` by `x1_sex`, each variant
+  # writes a figure and a table that have an independent variable, and their
+  # captions must say "by _gender_". Variant 3's table said "by _How much do
+  # you like living in_", the dependent variable again, and variant 2's said
+  # nothing after the first label.
+  #
+  # The template store is scanned whole in test-chunk_templates.R. This is the
+  # same property on a drafted chapter, for every variant, since nothing else
+  # here drafts the mesos variants with an independent variable in full.
+  bivariate_overview <- data.frame(chapter = "Trivsel", dep = "b_1", indep = "x1_sex")
+
+  for (variant in chunk_template_variants()) {
+    path <- draft_into(
+      bivariate_overview,
+      title = "Eksempelrapport",
+      chunk_templates = saros.base::get_chunk_template_defaults(variant)
+    )
+    chapter <- readLines(fs::path(path, "1_Trivsel.qmd"), warn = FALSE)
+    label <- paste("variant", variant)
+
+    # Positive control: the chapter has the figure and the table by gender.
+    # Variant 3 writes a target and an others block for each.
+    testthat::expect_true(
+      any(grepl("^::: \\{#fig-b-1-x1-sex-", chapter)) &&
+        any(grepl("^::: \\{#tbl-b-1-x1-sex-", chapter)),
+      info = label
+    )
+
+    captions <- grep("^_How much do you like living in_", chapter, value = TRUE)
+    testthat::expect_identical(
+      sum(grepl("^_How much do you like living in_ by _gender_", captions)), 2L,
+      info = label
+    )
+    testthat::expect_false(
+      any(grepl("by _How much do you like living in_", captions, fixed = TRUE)),
+      info = label
+    )
+  }
+})
+
 testthat::test_that("chapter structure -- headings, anchors and float ids", {
   # Guards #207 (one `#` heading per file, not two), #213 (anchors are a hash
   # of the heading's position, not RNG digits) and the heading text itself.

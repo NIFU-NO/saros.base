@@ -488,7 +488,7 @@ lapply(names(tbls), function(.x) {{
 }}
 ```
 
-_{.variable_label_prefix_dep}_.
+_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
 :::
 
@@ -722,7 +722,7 @@ gt::gt(table)
 
 :::
 
-_{.variable_label_prefix_dep}_ by _{.variable_label_prefix_dep}_.
+_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
 
 :::
@@ -774,7 +774,7 @@ gt::gt(table)
 
 :::
 
-_{.variable_label_prefix_dep}_
+_{.variable_label_prefix_dep}_.
 
 :::
 

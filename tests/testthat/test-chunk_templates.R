@@ -250,3 +250,99 @@ testthat::test_that("the N-label scan has coded labels to look at", {
     )
   }
 })
+
+################################################################################
+# Regression tests for GH #291.
+#
+# A template with an independent variable ends its caption with "by" and the
+# label of that variable. Two `cat_table_html` templates did not. Variant 3
+# repeated the dependent variable, "X by X". Variant 2 left the independent one
+# out, so the table by gender had the caption of the table without it. Both
+# read as a sibling with one placeholder mistyped or dropped: variant 4's table
+# is variant 2's with the placeholder in place.
+#
+# The store is scanned whole, as above, because only a fixture with an
+# independent variable reaches these templates at all.
+
+# The caption of a template: the line of emphasised text that opens with the
+# label of the dependent variable.
+caption_lines <- function(template) {
+  lines <- strsplit(template, "\n", fixed = TRUE)[[1]]
+  grep("^_[{][.]variable_label_prefix_dep[}]_", lines, value = TRUE)
+}
+
+# "by _<independent label>_", whatever the placeholder does to the label.
+names_indep_pattern <- " by _[{][^}]*[.]variable_label_prefix_indep[^}]*[}]_"
+
+template_label <- function(templates, i, variant) {
+  paste0(
+    "variant ", variant, ", template '", templates$.template_name[i],
+    "', indep = ",
+    ifelse(
+      is.na(templates$.template_variable_type_indep[i]),
+      "NA", templates$.template_variable_type_indep[i]
+    )
+  )
+}
+
+testthat::test_that("the caption reader sees the two reported captions", {
+  # Guards the guard, with the two lines from the issue and their repair.
+  repeated_dep <- "_{.variable_label_prefix_dep}_ by _{.variable_label_prefix_dep}_."
+  no_indep <- "_{.variable_label_prefix_dep}_."
+  repaired <- "_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_."
+
+  testthat::expect_identical(caption_lines(paste0("```\ncode\n```\n\n", repaired, "\n")), repaired)
+  testthat::expect_false(grepl(names_indep_pattern, repeated_dep))
+  testthat::expect_false(grepl(names_indep_pattern, no_indep))
+  testthat::expect_true(grepl(names_indep_pattern, repaired))
+})
+
+testthat::test_that("every chunk template has exactly one caption", {
+  # Anti-vacuity for the two tests below: a template whose caption the reader
+  # does not find would pass them without being looked at.
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      testthat::expect_length(caption_lines(templates$.template[i]), 1L)
+    }
+  }
+})
+
+testthat::test_that("a caption names the independent variable when there is one, and only then", {
+  bivariate <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      caption <- caption_lines(templates$.template[i])
+      has_indep <- !is.na(templates$.template_variable_type_indep[i])
+      bivariate <- bivariate + has_indep
+
+      testthat::expect_identical(
+        any(grepl(names_indep_pattern, caption)), has_indep,
+        info = template_label(templates, i, variant)
+      )
+      # The placeholder of the dependent variable once: "X by X" has it twice.
+      testthat::expect_identical(
+        lengths(regmatches(caption, gregexpr(".variable_label_prefix_dep", caption, fixed = TRUE))),
+        1L,
+        info = template_label(templates, i, variant)
+      )
+    }
+  }
+  # Both kinds are present, so neither branch of the first expectation is idle.
+  testthat::expect_gt(bivariate, 10L)
+})
+
+testthat::test_that("every caption ends its sentence", {
+  # Variant 3's `cat_table_html` without an independent variable was the one
+  # caption with no full stop.
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      testthat::expect_match(
+        caption_lines(templates$.template[i]), "[.]\\s*$",
+        info = template_label(templates, i, variant)
+      )
+    }
+  }
+})
