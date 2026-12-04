@@ -179,6 +179,25 @@
       ---
       # Bakgrunn
       ```{r}
+      #| label: 'Check of saros for 1_Bakgrunn'
+      #| include: false
+      if (!requireNamespace("saros", quietly = TRUE) ||
+        !"n_range" %in% getNamespaceExports("saros") ||
+        !"crowd" %in% names(formals(saros::n_range))) {
+        stop(
+          "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )`.\n",
+          if (requireNamespace("saros", quietly = TRUE)) {
+            paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\n")
+          } else {
+            "saros is not installed, or does not load.\n"
+          },
+          "Install the development version of saros: pak::pak(\"NIFU-NO/saros\")\n",
+          "Or draft the report again with the 1.x line of saros.base: pak::pak(\"NIFU-NO/saros.base@v1\")",
+          call. = FALSE
+        )
+      }
+      ```
+      ```{r}
       #| label: 'Setup for 1_Bakgrunn'
       #| include: false
       library(saros)

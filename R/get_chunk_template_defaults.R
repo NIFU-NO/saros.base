@@ -81,8 +81,9 @@
 #'
 #' Under each table of a categorical variable, the three count N for the group
 #' the table shows, with `saros::n_range(crowd = )`. saros 1.6.2 and older do
-#' not have that argument and stop such a chapter with an "unused argument"
-#' error, so a mesos report drafted with this version needs a newer saros.
+#' not have that argument, so a mesos report drafted with this version needs a
+#' newer saros. A chapter that makes such a call opens with a check: with a
+#' saros that lacks the argument it stops there and says what to install.
 #'
 #' The variants do not all have the same templates for numbers:
 #'
