@@ -1,5 +1,73 @@
 # Changelog
 
+## saros.base 1.3.1
+
+### Security
+
+Both fixes change what
+[`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+does, so read them before upgrading a project that uses it.
+
+- Generated passwords now come from the operating system’s cryptographic
+  random number generator
+  ([\#284](https://github.com/NIFU-NO/saros.base/issues/284)). With
+  `password_input = "8"`, `"10"`, `"12"` or `"16"`,
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  drew the characters with
+  [`sample()`](https://rdrr.io/r/base/sample.html), that is, from R’s
+  own generator. After
+  [`set.seed()`](https://rdrr.io/r/base/Random.html), which analysis and
+  report scripts routinely call, every run produced the same passwords,
+  and anyone who knew the seed and the order of the users could recreate
+  them. Generating passwords also advanced the session’s random stream,
+  so later random draws depended on whether passwords had been generated
+  first. The characters are now drawn with
+  [`openssl::rand_bytes()`](https://rdrr.io/pkg/openssl/man/rand_bytes.html),
+  each of the 62 letters and digits equally likely, and R’s random
+  stream is left as it was. `openssl` is a new entry in `Imports`; it
+  was already installed with `bcrypt`, which depends on it. **A script
+  that set a seed to get the same generated passwords on every run now
+  gets new ones each time.** Passwords already stored in the main
+  password file are read from there as before, so existing users keep
+  theirs. **Passwords generated before this fix are not changed by it.**
+  If they were generated in a script that sets a seed, consider them
+  guessable: delete those lines from the main password file and run
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  again to have new ones generated.
+- The per-folder `.htaccess` no longer turns on server-side includes
+  ([\#286](https://github.com/NIFU-NO/saros.base/issues/286)). Each file
+  written by `setup_access_restrictions(type = "apache")` ended with
+  `AddHandler server-parsed .html`, which hands every `.html` file in
+  the restricted folder to Apache’s `mod_include`. A static Quarto site
+  has no use for that. Where the server allows includes in those
+  folders, any `<!--#...-->` sequence that reaches a page is then
+  processed by the web server, and a variable label is written into
+  headings and captions unescaped. The file now holds the four access
+  directives and nothing else. No reason for the line is recorded; it
+  came with the code when it moved here from saros.utils. **A site that
+  uses server-side includes in its restricted folders must now turn them
+  on itself.** **Files already on a server keep the line** until
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  is run again and the result uploaded, or the line is deleted there.
+
+### Bug fixes
+
+- A mesos chapter drafted with the variant 4 chunk templates now renders
+  when it holds an open-text variable
+  ([\#296](https://github.com/NIFU-NO/saros.base/issues/296)). The
+  `chr_table` template of variant 4 asked `saros::makeme()` for the
+  target group alone, which returns one table, and then looped over the
+  result as if it were a list with one table per crowd. `gt::gt()` was
+  handed a column of text, and Quarto stopped the chapter with
+  `no applicable method for 'group_vars' applied to an object of class "character"`.
+  The template had not rendered in any version: up to 1.2.0 it stopped
+  earlier, with `object 'tbls' not found`
+  ([\#269](https://github.com/NIFU-NO/saros.base/issues/269)). It now
+  passes the table to `gt::gt()` directly and ends its caption with the
+  name of the group, as the `chr_table` templates of variants 2 and 3
+  do. A chapter file that is already drafted keeps the old chunk until
+  it is drafted again.
+
 ## saros.base 1.3.0
 
 ### Documentation
@@ -1363,17 +1431,18 @@
 - The roxygen2 pin moved from 7.3.3 to 8.0.0, in `DESCRIPTION` and in
   the `roxygen-drift` workflow, which must agree or the job aborts
   before it checks anything. **No generated documentation changed**:
-  `roxygen2::roxygenise()` under 8.0.0 reproduces the checked-in `man/`
-  and `NAMESPACE` byte for byte, so the entire upgrade is the pin plus a
-  field rename — 8.0.0 records its version as `Config/roxygen2/version`
-  where 7.x used `RoxygenNote`, and appends it at the end of the file
-  rather than writing it in place. The workflow needed nothing beyond
-  the pin, because it already read whichever of the two fields is
-  present and already excluded `DESCRIPTION` from its diff. The pin
-  remains deliberately not `latest`: 8.1.0 reflows multiple
-  `importFrom()` entries from one package into a multi-line call, so it
-  would disagree with the checked-in `NAMESPACE` without either version
-  being wrong, which is the reason the job pins at all
+  [`roxygen2::roxygenise()`](https://roxygen2.r-lib.org/reference/roxygenize.html)
+  under 8.0.0 reproduces the checked-in `man/` and `NAMESPACE` byte for
+  byte, so the entire upgrade is the pin plus a field rename — 8.0.0
+  records its version as `Config/roxygen2/version` where 7.x used
+  `RoxygenNote`, and appends it at the end of the file rather than
+  writing it in place. The workflow needed nothing beyond the pin,
+  because it already read whichever of the two fields is present and
+  already excluded `DESCRIPTION` from its diff. The pin remains
+  deliberately not `latest`: 8.1.0 reflows multiple `importFrom()`
+  entries from one package into a multi-line call, so it would disagree
+  with the checked-in `NAMESPACE` without either version being wrong,
+  which is the reason the job pins at all
   ([\#219](https://github.com/NIFU-NO/saros.base/issues/219)). This
   retires the last of the recurring working-tree artifacts
   [\#257](https://github.com/NIFU-NO/saros.base/issues/257) addressed —
@@ -1391,7 +1460,8 @@
   `forcats` — all already in `Imports` — so it has always been installed
   alongside saros.base, and no installation could have lacked it.
 - CI now fails when `man/` or `NAMESPACE` differ from what
-  `roxygen2::roxygenise()` produces from the roxygen comments in `R/`
+  [`roxygen2::roxygenise()`](https://roxygen2.r-lib.org/reference/roxygenize.html)
+  produces from the roxygen comments in `R/`
   ([\#219](https://github.com/NIFU-NO/saros.base/issues/219)). This is
   the drift that hid
   [`delete_freeze()`](https://nifu-no.github.io/saros.base/reference/delete_freeze.md):
