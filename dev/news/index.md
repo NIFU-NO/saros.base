@@ -38,6 +38,17 @@ behave differently is listed here as it lands.
   reports drafted with variants 1 and 5. To keep drafting mesos reports
   for saros 1.6.2, stay on the 1.x line:
   `pak::pak("NIFU-NO/saros.base@v1")` installs its latest version.
+- A chunk template that lists types in `.template_variable_type_indep`
+  is no longer used for a variable that has no independent variable
+  ([\#309](https://github.com/NIFU-NO/saros.base/issues/309)). It was,
+  in a set of own templates whose lists differ in length, such as `fct`
+  in one template and `fct;ord` in another: the template with the
+  shorter list also took the variables on their own. A project that
+  counted on that now gets one chunk less for such a variable, and the
+  message “Hiding … entries due to no type match” is the only sign of
+  it. To keep the chunk, give the template a second row with `NA` in
+  `.template_variable_type_indep`. The five default sets are not
+  affected.
 
 ### New features
 
@@ -212,6 +223,24 @@ behave differently is listed here as it lands.
   `66, download figure data`, where the line under each figure of the
   same chapter, and under the tables of variants 2 and 4, reads
   `N = 66, download figure data`.
+- [`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
+  no longer gives a variable without an independent variable a chunk
+  template written for two variables
+  ([\#309](https://github.com/NIFU-NO/saros.base/issues/309)). The lists
+  of types in `.template_variable_type_indep` are split into one column
+  per type, and a list shorter than the longest of the set was padded
+  with `NA`, which is also the type of an independent variable that is
+  not there. So the variable matched every template with a shorter list.
+  With the default set of variant 1 and the list of its bivariate
+  `cat_plot_html` shortened from `fct;ord` to `fct`,
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  stopped with `Template is invalid` and a hint about curly braces: the
+  template names `.n_cats_indep`, which a chapter without an independent
+  variable does not have. A template that lists independent types is now
+  used only for an entry whose independent variable has one of them, and
+  `NA` marks a template for variables on their own, as
+  [`?get_chunk_template_defaults`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
+  says.
 
 ### Documentation
 
