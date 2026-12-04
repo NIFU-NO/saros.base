@@ -77,6 +77,11 @@
 #' so a chapter drafted with them needs those two parameters to render. Their
 #' `chr_table` shows the answers of the target group only.
 #'
+#' Under each table of a categorical variable, the three count N for the group
+#' the table shows, with `saros::n_range(crowd = )`. saros 1.6.2 and older do
+#' not have that argument and stop such a chapter with an "unused argument"
+#' error, so a mesos report drafted with this version needs a newer saros.
+#'
 #' The variants do not all have the same templates for numbers:
 #'
 #' | Template | 1 | 2 | 3 | 4 | 5 |

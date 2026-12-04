@@ -92,6 +92,11 @@ A mesos report compares one group, the target, with everyone else. Variants
 so a chapter drafted with them needs those two parameters to render. Their
 \code{chr_table} shows the answers of the target group only.
 
+Under each table of a categorical variable, the three count N for the group
+the table shows, with \code{saros::n_range(crowd = )}. saros 1.6.2 and older do
+not have that argument and stop such a chapter with an "unused argument"
+error, so a mesos report drafted with this version needs a newer saros.
+
 The variants do not all have the same templates for numbers:\tabular{llllll}{
    Template \tab 1 \tab 2 \tab 3 \tab 4 \tab 5 \cr
    \code{int_plot_html} with an independent variable \tab yes \tab yes \tab no \tab yes \tab yes \cr
