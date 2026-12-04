@@ -8,6 +8,9 @@ Development version of the 2.x line. It is not on CRAN. The 1.x line continues o
 ## Bug fixes
 - Table captions no longer read `N=N = 50` (#281). In the default chunk templates of variants 1 and 5, the `cat_table_html` template without an independent variable built the caption text as `N = 50` in the chunk and then wrote a literal `N=` in front of it. The caption now reads `N = 50`, as it already did for the same table with an independent variable and for every figure. **This changes the caption of those tables in a report drafted anew**; a chapter file that is already drafted keeps the old line until it is drafted again, or until the `N=` in front of `` `{r} x` `` is deleted by hand.
 
+## Documentation
+- `?get_chunk_template_defaults` now says what the function returns (#279). The page describes the four columns of a set of chunk templates, what each of the five templates makes, and the five variants: which are for a report on the whole data set (1 and 5), which are for mesos reports (2, 3 and 4), and which templates for numeric variables each has. Until now it said only that `variant` is a positive integer and that the result is a "List with options", where it is a data frame. Two related pages are corrected with it. `refine_chapter_overview(chunk_templates = )` listed the columns as `name`, `template`, `variable_type_dep` and `variable_type_indep`, which are not the names the function requires; it now gives the four real names and points to the new page. `vig_08_adopting_saros` described variants 2 and 3 without saying that they are for mesos reports.
+
 # saros.base 1.3.0
 
 ## Documentation

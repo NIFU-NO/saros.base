@@ -59,10 +59,10 @@ chapter_structure 'dep', etc columns.}
 
 \verb{obj:<data.frame>|obj:<tbl_df>|NULL} // \emph{default:} \code{NULL} (\code{optional})
 
-Must contain columns \code{name} (user-specified unique name for the template),
-\code{template} (the chunk template as \code{{glue}}-specification, \code{variable_type_dep}
-and optionally \code{variable_type_indep}. The latter two are list-columns of
-prototype vectors specifying which data the template will be applied to.
+Must contain the columns \code{.template_name}, \code{.template},
+\code{.template_variable_type_dep} and \code{.template_variable_type_indep}. See
+\code{\link[=get_chunk_template_defaults]{get_chunk_template_defaults()}} for what each of them holds, and for the
+five sets that come with the package. \code{NULL} means the first of those.
 Can optionally contain columns whose names match the default options for
 the function. These will then override the default function-wide options
 for the specific template.}
