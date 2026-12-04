@@ -291,6 +291,44 @@ testthat::test_that("no template uses a bare `data`", {
   testthat::expect_identical(unique(offenders), character())
 })
 
+# The names a template subscripts with `[[` or `$`, as variables.
+#
+# The first lookbehind excludes `pkg::name$...`, where the object belongs to a
+# namespace rather than to the template -- `knitr::opts_template$set()` is the
+# case in point. It also excludes a name that follows a `$`: in
+# `f()$translations$crowd_target` (the tab headings of variant 3 since #304),
+# `translations` is a member of what `f()` returns and no variable at all.
+# Without that, the middle of every `$` chain was reported as never assigned.
+subscripted_variables <- function(template) {
+  unique(unlist(regmatches(
+    template,
+    gregexpr(
+      "(?<![:$])(?<![A-Za-z0-9._])[A-Za-z._][A-Za-z0-9._]*(?=\\[\\[|\\$)",
+      template,
+      perl = TRUE
+    )
+  )))
+}
+
+testthat::test_that("the subscript reader tells a variable from a member", {
+  # Guards the guard. The fault of #267, which the scan below exists for:
+  # `tbl` is assigned and `tbls` is read.
+  testthat::expect_identical(
+    subscripted_variables("tbl <- saros::makeme(data = d)\ngt::gt(tbls[[.x]])"),
+    "tbls"
+  )
+  testthat::expect_identical(subscripted_variables("x <- 1\nplots$a"), "plots")
+  # The first name of a chain is a variable; the members after it are not.
+  testthat::expect_identical(subscripted_variables("out$first$second[[1]]"), "out")
+  # A chain that starts at a call has no variable in it.
+  testthat::expect_identical(
+    subscripted_variables("saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target"),
+    character()
+  )
+  # The object of a namespace is not the template's to assign.
+  testthat::expect_identical(subscripted_variables("knitr::opts_template$set(a = 1)"), character())
+})
+
 testthat::test_that("no template subscripts a variable it never assigns", {
   # The variable-agnostic form of the `link`/`link_plot` check added in #267.
   # That one was scoped to two literal names, which is why it did not see
@@ -315,22 +353,14 @@ testthat::test_that("no template subscripts a variable it never assigns", {
   supplied_externally <- c("parameters", "params")
 
   offenders <- character()
+  seen <- character()
   for (variant in default_variants()) {
     templates <- saros.base::get_chunk_template_defaults(variant)
     for (i in seq_len(nrow(templates))) {
       tpl <- as.character(templates$.template[i])
       if (is.na(tpl)) next
-      # The lookbehind excludes `pkg::name$...`, where the object belongs to a
-      # namespace rather than to the template -- `knitr::opts_template$set()`
-      # is the case in point.
-      subscripted <- unique(unlist(regmatches(
-        tpl,
-        gregexpr(
-          "(?<!:)(?<![A-Za-z0-9._])[A-Za-z._][A-Za-z0-9._]*(?=\\[\\[|\\$)",
-          tpl,
-          perl = TRUE
-        )
-      )))
+      subscripted <- subscripted_variables(tpl)
+      seen <- union(seen, subscripted)
       for (var in subscripted) {
         if (var %in% supplied_externally) next
         if (grepl("^data_", var)) next
@@ -348,6 +378,9 @@ testthat::test_that("no template subscripts a variable it never assigns", {
     }
   }
   testthat::expect_identical(offenders, character())
+  # Positive control: the reader finds the variables the templates do assign
+  # and subscript, so an empty list of offenders is not an empty scan.
+  testthat::expect_true(all(c("plots", "tbls", "crowd_of") %in% seen))
 })
 
 testthat::test_that("the allowlist is doing work, not hiding an empty check", {
