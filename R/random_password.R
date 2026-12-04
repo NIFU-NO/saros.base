@@ -22,6 +22,11 @@ password_chars_from_bytes <- function(bytes, chars) {
 }
 
 random_password <- function(n, chars = c(letters, LETTERS, 0:9)) {
+  # Without this, `n = 0` returns "" and `n = 2.5` a password of two
+  # characters, both silently. The only caller passes 8, 10, 12 or 16.
+  if (!is.numeric(n) || length(n) != 1L || !is.finite(n) || n < 1 || n != round(n)) {
+    cli::cli_abort("{.arg n} must be a single whole number of at least 1, not {.code {deparse1(n)}}.")
+  }
   # Beyond 256 characters no byte is kept and the loop below would not end.
   if (length(chars) < 1L || length(chars) > 256L) {
     cli::cli_abort("{.arg chars} must hold between 1 and 256 characters, not {length(chars)}.")

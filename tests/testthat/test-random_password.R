@@ -106,6 +106,24 @@ testthat::test_that("random_password() returns n characters from the given set",
   )
 })
 
+testthat::test_that("random_password() refuses a length it cannot honour", {
+  # Found in review of #292. Without a check, `n = 0` returned "" and `n = 2.5`
+  # a password of two characters, both without a word; the rest failed with
+  # errors from base R that do not mention `n`. None of these is reachable
+  # through `setup_access_restrictions()`, whose `password_input` is one of four
+  # fixed lengths, but a helper that hands out an empty password must not exist.
+  for (n in list(0, -1, NA, NA_integer_, 2.5, c(8, 12), "12", NULL, Inf)) {
+    testthat::expect_error(
+      saros.base:::random_password(n),
+      "whole number",
+      info = paste("n =", deparse(n))
+    )
+  }
+
+  # A whole number stored as a double is accepted.
+  testthat::expect_match(saros.base:::random_password(8), "^[A-Za-z0-9]{8}$")
+})
+
 testthat::test_that("bytes map to characters without modulo bias", {
   # Fed every byte value once, each character must come out equally often. A
   # plain `byte %% 62` gives the first eight characters five byte values each
