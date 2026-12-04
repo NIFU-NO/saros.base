@@ -49,10 +49,18 @@ validate_chunk_templates <-
 # Text of every `insert_text(...)` call in `template`, with parentheses balanced
 # so that a nested call in an argument does not truncate the match.
 extract_insert_text_calls <- function(template) {
+  extract_calls(template, fn = "insert_text")
+}
+
+# Text of every call in `template` of the function that the regular expression
+# `fn` matches, from the start of that match to the closing parenthesis of the
+# call. Parentheses are balanced, so that a nested call in an argument does not
+# truncate the match.
+extract_calls <- function(template, fn) {
   if (length(template) != 1L || is.na(template)) {
     return(character())
   }
-  starts <- gregexpr("insert_text[[:space:]]*\\(", template)[[1]]
+  starts <- gregexpr(stringi::stri_c(fn, "[[:space:]]*\\("), template)[[1]]
   if (starts[1] == -1L) {
     return(character())
   }

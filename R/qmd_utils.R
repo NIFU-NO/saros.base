@@ -84,6 +84,74 @@ chapter_parameters_chunk <- function(chapter_foldername_clean,
   )
 }
 
+# Does `text` hold a call of `n_range()` that names a crowd? (GH #308)
+#
+# The crowd has to be among the arguments of that call. A chunk of a mesos
+# template also passes `crowd = ` to `makeme()`, next to a call of `n_range()`
+# that may have none, so the calls are cut out with their parentheses balanced
+# before they are searched. The character class in front keeps `n_range2()` and
+# a project's own `my_n_range()` out; `saros::n_range()` is in, since a colon
+# is not in the class.
+calls_n_range_with_crowd <- function(text) {
+  text <- text[!is.na(text)]
+  if (length(text) == 0L) {
+    return(FALSE)
+  }
+  calls <- extract_calls(
+    stringi::stri_c(text, collapse = "\n"),
+    fn = "(^|[^[:alnum:]_.])n_range"
+  )
+  # An argument named `crowd`: not `data$crowd`, and not a comparison.
+  any(grepl("[^[:alnum:]_.$]crowd[[:space:]]*=[^=]", calls))
+}
+
+# The chunk that stops a chapter when the installed saros is too old for it,
+# and says what to install (GH #308).
+#
+# Since #280 the tables of the mesos templates call `saros::n_range(crowd = )`.
+# saros 1.6.2 from CRAN lacks the argument, and neither package lists the other
+# in DESCRIPTION, so nothing checks the pair at install time. Such a chapter
+# stopped at its first table with `unused argument (crowd = ...)`, which says
+# neither that saros is too old nor how to get one that is not.
+#
+# It asks for the argument and not for a version number. 1.6.3 is carried by
+# development builds of saros that have the argument and by older ones that do
+# not, so no comparison of versions is exact.
+#
+# Only a chapter whose own contents make such a call gets the chunk. A report
+# drafted with variants 1 or 5 still renders with saros 1.6.2 and is left
+# alone, and a project's own templates are covered by what they call, not by
+# which variant they started from.
+#
+# A chunk of its own, for the reason `chapter_parameters_chunk()` is one:
+# `chapter_setup_packages = NULL` must not take it away.
+#
+# The hint for saros.base names the `v1` branch and no tag. A chapter file
+# lives longer than any 1.x release, and the branch is where the latest one is.
+chapter_saros_check_chunk <- function(chapter_foldername_clean,
+                                      chapter_contents) {
+  if (!calls_n_range_with_crowd(chapter_contents)) {
+    return(NULL)
+  }
+  stringi::stri_c(
+    "```{r}\n",
+    "#| label: 'Check of saros for ", chapter_foldername_clean, "'\n",
+    "#| include: false\n",
+    'if (!"n_range" %in% getNamespaceExports("saros") ||\n',
+    '  !"crowd" %in% names(formals(saros::n_range))) {\n',
+    "  stop(\n",
+    '    "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )`.\\n",\n',
+    '    "The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\\n",\n',
+    '    "Install the development version of saros: pak::pak(\\"NIFU-NO/saros\\")\\n",\n',
+    '    "Or draft the report again with the 1.x line of saros.base: pak::pak(\\"NIFU-NO/saros.base@v1\\")",\n',
+    "    call. = FALSE\n",
+    "  )\n",
+    "}\n",
+    "```",
+    ignore_null = TRUE
+  )
+}
+
 # Helper: Process template section file with optional glue templating
 process_template_section <- function(filepath, chapter_structure = NULL, arg_name) {
   if (is.null(filepath) || !rlang::is_string(filepath)) {

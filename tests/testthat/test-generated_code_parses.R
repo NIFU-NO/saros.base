@@ -133,6 +133,7 @@ template_chunks <- function(lines) {
   chunks <- r_chunks(lines)
   boilerplate <- vapply(chunks, function(ch) {
     any(grepl("#| label: 'Setup for ", ch, fixed = TRUE)) ||
+      any(grepl("#| label: 'Check of saros for ", ch, fixed = TRUE)) ||
       any(grepl("#| label: 'Import data for ", ch, fixed = TRUE))
   }, logical(1))
   chunks[!boilerplate]

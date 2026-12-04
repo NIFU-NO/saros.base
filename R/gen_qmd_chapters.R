@@ -170,6 +170,7 @@ gen_qmd_chapters <-
             stringi::stri_c("# ", chapter), # Should use generalized function to get also reference, prefix and suffix
             chapter_setup_chunk(chapter_foldername_clean, packages = chapter_setup_packages),
             chapter_parameters_chunk(chapter_foldername_clean, enabled = chapter_setup_parameters),
+            chapter_saros_check_chunk(chapter_foldername_clean, chapter_contents = chapter_contents),
             load_dataset,
             qmd_start_section,
             chapter_contents,
