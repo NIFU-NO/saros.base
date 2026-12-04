@@ -42,7 +42,8 @@ Imports:
     tibble,
 	zip,
     rstudioapi,
-    bcrypt
+    bcrypt,
+    openssl
 Suggests:
     covr,
     haven,
