@@ -111,9 +111,9 @@ testthat::test_that("a variant 5 chapter renders", {
   # `data_<chapter>`, never `data` -- so it resolved to `utils::data`, the
   # function, and the chunk died with "`x` must be a vector, not a function".
   #
-  # Variant 5 is the only variant besides 1 that can be render-tested at all.
+  # Variant 5 is the only variant besides 1 that renders without `params`.
   # Variants 2, 3 and 4 are the mesos variants and need a fixture supplying
-  # `params` and `parameters` (see #270).
+  # it; they are rendered at the end of this file.
   skip_unless_renderable()
 
   path <- withr::local_tempdir()
@@ -142,4 +142,131 @@ testthat::test_that("a variant 5 chapter renders", {
   # template produced output.
   html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE), collapse = "\n")
   testthat::expect_match(html, "tbl-", fixed = TRUE)
+})
+
+################################################################################
+# The mesos variants (2, 3 and 4).
+#
+# Their templates read `params$mesos_var` and `params$mesos_group`. The
+# chapter's own YAML is the one place from which `params` is known to reach R
+# (#275), so the fixture writes them there. That makes this a test of the
+# templates given `params`. How a mesos project hands `params` to a chapter is
+# the open question of #275 and is not tested here.
+#
+# The mesos variable is not a chapter variable, so `auxiliary_variables` has to
+# keep it in the chapter's data.
+
+mesos_group <- "Uni of A"
+
+# One chapter with a factor, a numeric and an open-text variable, each with
+# and without an independent variable where the variant has a template for it.
+draft_mesos <- function(path, variant) {
+  chapter_structure <- suppressMessages(suppressWarnings(
+    saros.base::refine_chapter_overview(
+      chapter_overview = data.frame(
+        chapter = "Ch1", dep = "b_1, c_1, open_comments", indep = "x1_sex"
+      ),
+      data = saros.base::ex_survey,
+      label_separator = " - ",
+      progress = FALSE,
+      chunk_templates = saros.base::get_chunk_template_defaults(variant)
+    )
+  ))
+  suppressMessages(suppressWarnings(saros.base::draft_report(
+    data = saros.base::ex_survey,
+    chapter_structure = chapter_structure,
+    path = path,
+    auxiliary_variables = "f_uni"
+  )))
+  chapter <- fs::path(path, "1_Ch1.qmd")
+  qmd <- readLines(chapter, warn = FALSE)
+  stopifnot(identical(qmd[1], "---"))
+  writeLines(
+    append(
+      qmd,
+      c("params:", "  mesos_var: f_uni", paste0("  mesos_group: ", mesos_group)),
+      after = 1
+    ),
+    chapter
+  )
+  chapter
+}
+
+testthat::test_that("a mesos chapter renders with every template of its variant", {
+  # Guards #296. Variant 4's `chr_table` looped over the result of a `makeme()`
+  # call for one crowd, which is a data frame and not a list of crowds, so any
+  # variant 4 chapter with an open-text variable stopped with "no applicable
+  # method for 'group_vars' applied to an object of class "character"". The
+  # template had not rendered in any version, and nothing rendered a mesos
+  # variant, so nothing said so.
+  skip_unless_renderable()
+
+  # The answers to the open question, and who gave them.
+  ex <- saros.base::ex_survey
+  answered <- !is.na(ex$open_comments)
+  answer_ids <- sub("^.*(symbols #[0-9]+)$", "\\1", ex$open_comments[answered])
+  from_group <- ex$f_uni[answered] == mesos_group
+  # Positive control on the data: the group and the others both have answers,
+  # and each answer has an ending that tells it from the rest.
+  testthat::expect_gt(sum(from_group), 0L)
+  testthat::expect_gt(sum(!from_group), 0L)
+  testthat::expect_identical(anyDuplicated(answer_ids), 0L)
+  testthat::expect_true(all(grepl("^symbols #[0-9]+$", answer_ids)))
+
+  for (variant in c(2, 3, 4)) {
+    label <- paste("variant", variant)
+    path <- withr::local_tempdir()
+    chapter <- draft_mesos(path, variant)
+
+    # Positive control on the fixture: the chapter has a block for every
+    # template the store lists for this variant. A render that passed because
+    # a template was never reached would say nothing about that template.
+    qmd <- readLines(chapter, warn = FALSE)
+    div_ids <- sub(
+      "^::: [{]#([^}]*)[}].*$", "\\1",
+      grep("^::: [{]#(fig|tbl)-", qmd, value = TRUE)
+    )
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      name_in_id <- gsub("_", "-", templates$.template_name[i], fixed = TRUE)
+      has_indep <- !is.na(templates$.template_variable_type_indep[i])
+      testthat::expect_true(
+        any(
+          grepl(name_in_id, div_ids, fixed = TRUE) &
+            grepl("x1-sex", div_ids, fixed = TRUE) == has_indep
+        ),
+        info = paste0(
+          label, ": no block for ", templates$.template_name[i],
+          if (has_indep) " by x1_sex"
+        )
+      )
+    }
+
+    # `expect_no_error()` takes no `info`, so the error is caught and shown
+    # with the variant it belongs to.
+    rendered <- tryCatch(
+      {
+        withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = label)
+    html_file <- fs::path(path, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = label)
+    if (!fs::file_exists(html_file)) next
+
+    # Positive control on the output: figures and tables are there, and the
+    # table of open answers lists those of the target group and no others.
+    html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+    testthat::expect_match(html, "id=\"fig-", fixed = TRUE, info = label)
+    testthat::expect_match(html, "gt_table", fixed = TRUE, info = label)
+    shown <- vapply(
+      answer_ids,
+      function(id) grepl(paste0(id, "(?![0-9])"), html, perl = TRUE),
+      logical(1),
+      USE.NAMES = FALSE
+    )
+    testthat::expect_identical(shown, from_group, info = label)
+  }
 })
