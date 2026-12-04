@@ -100,6 +100,21 @@ behave differently is listed here as it lands.
   name of the group, as the `chr_table` templates of variants 2 and 3
   do. A chapter file that is already drafted keeps the old chunk until
   it is drafted again.
+- A mesos chapter drafted with the variant 3 chunk templates now renders
+  when a crowd is hidden by `hide_for_crowd_if_valid_n_below`, whether
+  that is the target group or the others
+  ([\#295](https://github.com/NIFU-NO/saros.base/issues/295)). For a
+  hidden crowd `saros::makeme()` returns an empty data frame and no
+  plot. The `cat_plot_html` template of variant 3 handed that to
+  `saros::n_range2()`, which takes only a plot, and Quarto stopped the
+  chapter. Each of its plot blocks now checks that it got a plot before
+  it uses it. A hidden crowd keeps its tab, with an empty figure and
+  without the line of N and links; a crowd that is shown looks as
+  before. A chapter file that is already drafted keeps the old chunks
+  until it is drafted again. **Variants 2 and 4 are not changed** and
+  can still stop on a hidden crowd: with saros 1.6.2 from CRAN, their
+  `cat_table_html` templates and the two plot templates of variant 4
+  stop a chapter whose target group is hidden.
 
 ### Documentation
 
