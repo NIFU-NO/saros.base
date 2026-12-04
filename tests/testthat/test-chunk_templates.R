@@ -422,3 +422,180 @@ testthat::test_that("a template checks that it got a plot before it uses the plo
   # Positive control: variant 3 draws four such plots and counts N for each.
   testthat::expect_gte(checked, 8L)
 })
+
+################################################################################
+# Regression tests for GH #295: the others next to a hidden target.
+#
+# With the repairs above, the chapter of a target group under the threshold
+# renders. saros 1.6.2 filters each crowd on its own, so all three variants
+# then showed the figures and tables of the others next to a hidden target.
+# Next to the results for all respondents, those give the target's hidden
+# result away by subtraction. Later versions of saros leave the others out
+# when both crowds are asked for in one call, but not when the others are
+# asked for alone, as variant 3 does. So the templates leave the others out
+# themselves.
+#
+# Variants 2 and 4 ask for both crowds in one call, and the list names each
+# crowd by its label. Right after the call, the template empties the list
+# unless the target's label is in it. Variant 3 asks for one crowd per chunk:
+# the target's chunk records whether the target was shown, and the others'
+# chunk treats the others as hidden when it was not.
+#
+# The scan pins the mechanism wherever the suite runs. The render test in
+# test-generated_qmd_renders.R shows the page.
+
+# The first line of R after the call whose bracket opens at `open`, skipping
+# blank lines and comments.
+next_code_line <- function(template, open) {
+  call <- call_text(template, open)
+  after <- substring(template, open + nchar(call))
+  lines <- trimws(strsplit(after, "\n", fixed = TRUE)[[1]])
+  lines <- lines[nzchar(lines) & !startsWith(lines, "#")]
+  if (length(lines) == 0L) NA_character_ else lines[1]
+}
+
+# The line that leaves out the others after a call for both crowds.
+target_check <- function(object) {
+  paste0(
+    "if (!any(c(saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target, ",
+    "'target') %in% names(", object, "))) ", object, " <- list()"
+  )
+}
+
+# One row per `makeme()` call that asks for the others: the object the result
+# is assigned to, whether the same call asks for the target, and whether the
+# next line of R leaves the others out when the target is not shown. A call
+# for the others alone also needs the call for the target just before it to
+# record, on its next line, whether the target was shown.
+others_calls <- function(template) {
+  rows <- list()
+  recorded <- FALSE
+  starts <- gregexpr("makeme(", template, fixed = TRUE)[[1]]
+  for (start in starts[starts > 0L]) {
+    open <- start + nchar("makeme")
+    call <- call_text(template, open)
+    crowd <- regmatches(call, regexpr("crowd\\s*=\\s*(c\\([^)]*\\)|['\"][^'\"]*['\"])", call))
+    if (length(crowd) == 0L) next
+    crowds <- gsub("['\"]", "", regmatches(crowd, gregexpr("['\"][^'\"]+['\"]", crowd))[[1]])
+
+    before <- substring(template, 1L, start - 1L)
+    object <- regmatches(
+      before,
+      regexpr("[A-Za-z_.{}]+(?=\\s*<-\\s*(saros::)?$)", before, perl = TRUE)
+    )
+    if (length(object) == 0L) object <- NA_character_
+    following <- next_code_line(template, open)
+
+    if (identical(crowds, "target")) {
+      recorded <- following %in% c(
+        paste0("target_shown <- inherits(", object, ", 'ggplot')"),
+        paste0("target_shown <- is.data.frame(", object, ") && nrow(", object, ") > 0L")
+      )
+      next
+    }
+    if (!"others" %in% crowds) next
+    with_target <- "target" %in% crowds
+    left_out <- if (with_target) {
+      identical(following, target_check(object))
+    } else {
+      recorded && identical(following, paste0("if (!target_shown) ", object, " <- data.frame()"))
+    }
+    rows[[length(rows) + 1L]] <- data.frame(
+      object = object, with_target = with_target, left_out = left_out
+    )
+    recorded <- FALSE
+  }
+  if (length(rows) == 0L) {
+    return(data.frame(object = character(), with_target = logical(), left_out = logical()))
+  }
+  do.call(rbind, rows)
+}
+
+testthat::test_that("the others-call reader sees the reported templates", {
+  # Guards the guard, with the calls of variants 2, 3 and 4 as they were in
+  # the first 1.3.2 candidate, their repairs, and checks that are misplaced.
+  both <- function(after = "") {
+    paste0(
+      "plots <- \n\tsaros::makeme(data = d, \n\t\tdep = c(y), \n\t\t",
+      "crowd=c('target', 'others'), \n\t\tsimplify_output = FALSE)\n",
+      after,
+      "saros::crowd_plots_as_tabset(plots)\n"
+    )
+  }
+  reported <- others_calls(both())
+  testthat::expect_identical(nrow(reported), 1L)
+  testthat::expect_identical(reported$object, "plots")
+  testthat::expect_true(reported$with_target)
+  testthat::expect_false(reported$left_out)
+  testthat::expect_true(
+    others_calls(both(paste0("# a comment\n", target_check("plots"), "\n")))$left_out
+  )
+  # A check on another object, or one after the result is used, does not count.
+  testthat::expect_false(others_calls(both(paste0(target_check("tbls"), "\n")))$left_out)
+  testthat::expect_false(others_calls(paste0(both(), target_check("plots"), "\n"))$left_out)
+
+  one <- function(crowd, after) {
+    paste0(
+      "plot <- \n\tsaros::makeme(data = d, \n\tdep = c(y), \n\tcrowd='", crowd,
+      "', \n\tmesos_group = g)\n", after
+    )
+  }
+  record <- "target_shown <- inherits(plot, 'ggplot')\n"
+  leave_out <- "if (!target_shown) plot <- data.frame()\n"
+  use <- "x <- ''\nif (inherits(plot, 'ggplot')) {{\n  saros::girafe(ggobj = plot)\n}}\n"
+
+  reported_3 <- others_calls(paste0(one("target", use), one("others", use)))
+  testthat::expect_identical(nrow(reported_3), 1L)
+  testthat::expect_false(reported_3$with_target)
+  testthat::expect_false(reported_3$left_out)
+  testthat::expect_true(others_calls(paste0(
+    one("target", paste0(record, use)),
+    one("others", paste0("# a comment\n", leave_out, use))
+  ))$left_out)
+  # The others' chunk cannot tell on its own: the target's chunk must record
+  # whether the target was shown.
+  testthat::expect_false(others_calls(paste0(
+    one("target", use), one("others", paste0(leave_out, use))
+  ))$left_out)
+  # A record serves the next chunk of the others and no later one.
+  testthat::expect_identical(
+    others_calls(paste0(
+      one("target", paste0(record, use)),
+      one("others", paste0(leave_out, use)),
+      one("others", paste0(leave_out, use))
+    ))$left_out,
+    c(TRUE, FALSE)
+  )
+  # A call that does not ask for the others is not a row.
+  testthat::expect_identical(nrow(others_calls(one("target", paste0(record, use)))), 0L)
+})
+
+testthat::test_that("a template leaves out the others when the target is hidden", {
+  with_target <- 0L
+  alone <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      template <- templates$.template[i]
+      calls <- others_calls(template)
+      label <- template_label(templates, i, variant)
+
+      # Anti-vacuity: every `crowd` argument that names the others is a row.
+      testthat::expect_identical(
+        nrow(calls),
+        sum(gregexpr("crowd\\s*=\\s*(c\\([^)]*'others'|'others')", template)[[1]] > 0L),
+        info = label
+      )
+      testthat::expect_false(anyNA(calls$object), info = label)
+      for (j in seq_len(nrow(calls))) {
+        testthat::expect_true(calls$left_out[j], info = paste0(label, ": ", calls$object[j]))
+      }
+      with_target <- with_target + sum(calls$with_target)
+      alone <- alone + sum(!calls$with_target)
+    }
+  }
+  # Positive control: variants 2 and 4 ask for both crowds in six calls each,
+  # and variant 3 asks for the others alone in four.
+  testthat::expect_identical(with_target, 12L)
+  testthat::expect_identical(alone, 4L)
+})
