@@ -270,3 +270,71 @@ testthat::test_that("a mesos chapter renders with every template of its variant"
     testthat::expect_identical(shown, from_group, info = label)
   }
 })
+
+testthat::test_that("a variant 3 chapter renders when the target group is hidden", {
+  # Guards #295. A crowd below `hide_for_crowd_if_valid_n_below` comes back
+  # from `saros::makeme()` as an empty data frame. Variant 3's `cat_plot_html`
+  # handed that to `saros::n_range2()`, which takes only a plot, and the
+  # chapter stopped.
+  #
+  # Variant 3 only. Whether variants 2 and 4 survive a hidden target depends
+  # on the saros version: with saros 1.6.2 `makeme()` returns the others'
+  # result alone where the templates expect a list of crowds, and several of
+  # them stop. That part of #295 cannot be asserted for whichever saros
+  # happens to be installed.
+  skip_unless_renderable()
+
+  # Positive control on the data: the threshold lies between the two crowds,
+  # so the target is hidden and the others are not.
+  threshold <- 100L
+  ex <- saros.base::ex_survey
+  valid <- !is.na(ex$b_1)
+  testthat::expect_lt(sum(valid & ex$f_uni == mesos_group), threshold)
+  testthat::expect_gte(sum(valid & ex$f_uni != mesos_group), threshold)
+
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(path, 3)
+  qmd <- readLines(chapter, warn = FALSE)
+  # A project sets the threshold once, before its chapters. Here it goes in
+  # a chunk of its own after the YAML.
+  qmd <- append(
+    qmd,
+    c(
+      "```{r}",
+      "#| include: false",
+      paste0(
+        "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+        threshold, "), fn_name = 'makeme', quiet = TRUE)"
+      ),
+      "```"
+    ),
+    after = which(qmd == "---")[2]
+  )
+  writeLines(qmd, chapter)
+
+  # Positive control on the fixture: the chapter has plot blocks for both
+  # crowds, so there is a hidden plot to survive and a shown one to find.
+  target_plots <- sum(grepl("^::: [{]#fig-.*-target[}]", qmd))
+  others_plots <- sum(grepl("^::: [{]#fig-.*-others[}]", qmd))
+  testthat::expect_gt(target_plots, 0L)
+  testthat::expect_gt(others_plots, 0L)
+
+  rendered <- tryCatch(
+    {
+      withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+      "rendered"
+    },
+    error = function(e) conditionMessage(e)
+  )
+  testthat::expect_identical(rendered, "rendered")
+  html_file <- fs::path(path, "1_Ch1.html")
+  testthat::expect_true(fs::file_exists(html_file))
+  testthat::skip_if_not(fs::file_exists(html_file), "The chapter did not render.")
+
+  # The others' plots are drawn and the target's are not: one widget for each
+  # block of the others, where a chapter with nothing hidden has one for
+  # every block.
+  html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+  widgets <- lengths(regmatches(html, gregexpr("girafe html-widget", html, fixed = TRUE)))
+  testthat::expect_identical(widgets, others_plots)
+})
