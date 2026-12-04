@@ -155,6 +155,24 @@ behave differently is listed here as it lands.
   without the line of N and links; a crowd that is shown looks as
   before. A chapter file that is already drafted keeps the old chunks
   until it is drafted again.
+- [`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
+  now warns when no chunk template matches any variable of the chapter
+  overview, and
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  says that such a chapter structure is empty
+  ([\#299](https://github.com/NIFU-NO/saros.base/issues/299)). With a
+  numeric variable and the templates of variant 3, which has none for
+  numeric variables, the chapter structure came back without rows and
+  with nothing but the message `Hiding 5 entries due to no type match`.
+  That message counts pairs of variable and template, so it reads the
+  same whether the variable is still in the report or gone from it.
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  then stopped with a list of eleven internal columns that the structure
+  was missing. The warning names the variables and their types, and
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  now checks whether the structure is empty before it checks the
+  columns. A chapter that loses some of its variables this way, but not
+  all, is drafted without them and without a warning, as before.
 
 ### Documentation
 
