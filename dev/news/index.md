@@ -31,11 +31,33 @@ behave differently is listed here as it lands.
   have the argument, and neither does a development build of saros from
   before December 2026, although it carries the same version number.
   With a saros that lacks it, every chapter with a table of a
-  categorical variable stops with `unused argument (crowd = ...)` in
-  `saros::n_range()`. Chapter files that are already drafted are not
-  affected, and neither are reports drafted with variants 1 and 5. To
-  keep drafting mesos reports for saros 1.6.2, stay on the 1.x line:
-  `pak::pak("NIFU-NO/saros.base@v1.3.1")`.
+  categorical variable stops at its top, with a message that names the
+  argument and says what to install
+  ([\#308](https://github.com/NIFU-NO/saros.base/issues/308)). Chapter
+  files that are already drafted are not affected, and neither are
+  reports drafted with variants 1 and 5. To keep drafting mesos reports
+  for saros 1.6.2, stay on the 1.x line:
+  `pak::pak("NIFU-NO/saros.base@v1")` installs its latest version.
+
+### New features
+
+- A drafted chapter that needs a newer saros now says so
+  ([\#308](https://github.com/NIFU-NO/saros.base/issues/308)). A chapter
+  whose chunks call `saros::n_range()` with a crowd opens with a hidden
+  chunk that checks whether the installed saros has that argument. If it
+  does not, or if saros is not installed at all, the chapter stops there
+  and says which saros is installed, how to install one that has the
+  argument, and how to install the 1.x line of saros.base instead.
+  Before, it stopped at its first table with
+  `unused argument (crowd = ...)`. The chunk is the first of the
+  chapter, ahead of the one that attaches saros. The check looks for the
+  argument and not for a version number, because 1.6.3 is carried by
+  builds of saros that have it and by older ones that do not. Only a
+  chapter that makes such a call gets the chunk: reports drafted with
+  variants 1 and 5 do not, and neither does a mesos chapter without a
+  table of a categorical variable. `chapter_setup_packages = NULL` does
+  not take the chunk away. Chapter files that are already drafted are
+  not changed.
 
 ### Bug fixes
 
