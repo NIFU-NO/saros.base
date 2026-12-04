@@ -73,6 +73,18 @@ behave differently is listed here as it lands.
   caption of those tables in a report drafted anew**; a chapter file
   that is already drafted keeps the old line until it is drafted again,
   or until the `N=` in front of `` `{r} x` `` is deleted by hand.
+- Captions of tables with an independent variable now name it
+  ([\#291](https://github.com/NIFU-NO/saros.base/issues/291)). Two of
+  the default `cat_table_html` templates wrote a caption without it. In
+  variant 3 the caption repeated the dependent variable:
+  `_How much do you like living in_ by _How much do you like living in_`.
+  In variant 2 it stopped after the dependent variable, so the table by
+  gender had the same caption as the table without it. Both now end with
+  `by _gender_`, as the figures and the tables of the other variants do.
+  In variant 3, the caption of the table without an independent variable
+  also gets the full stop it lacked. **This changes those captions in a
+  report drafted anew**; chapter files that are already drafted keep
+  theirs.
 
 ### Documentation
 
