@@ -121,8 +121,7 @@ AuthUserFile "', file.path(
             ".htpasswd"
           ), '"
 AuthType Basic
-Require valid-user
-AddHandler server-parsed .html'
+Require valid-user'
         )
         outpath <- file.path(
           local_basepath,
