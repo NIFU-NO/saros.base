@@ -434,9 +434,12 @@ refine_chapter_overview <-
           chapter_structure = out,
           chunk_templates = chunk_templates
         )
+      # Kept to name the variables, should none of them be left (GH #299).
+      before_type_match <- out
       out <- remove_from_chapter_structure_if_no_type_match(out, log_file = log_file)
 
       if (nrow(out) == 0) {
+        warn_no_chunk_template_matched(before_type_match)
         return(out)
       }
 

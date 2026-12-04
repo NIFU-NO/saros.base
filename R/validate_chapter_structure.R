@@ -171,9 +171,12 @@ validate_chapter_structure <- function(chapter_structure, data = NULL,
   # ENSURE THAT .template_name, chapter etc are part of goruping_sturcture?
 
   validate_input_types(chapter_structure, data)
+  # Before the columns are checked: refine_chapter_overview() returns a
+  # structure without rows before it has added all of them, and a list of
+  # missing columns says nothing of the cause (GH #299).
+  validate_not_empty(chapter_structure)
   validate_core_columns(chapter_structure, core_chapter_structure_cols)
   validate_variables_in_data(chapter_structure, data)
-  validate_not_empty(chapter_structure)
   validate_grouping(chapter_structure)
   validate_chapter_conflicts(chapter_structure)
   validate_group_consistency(chapter_structure)

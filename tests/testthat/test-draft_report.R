@@ -149,3 +149,44 @@ testthat::test_that("the message does not invent a filename when report_filename
   testthat::expect_no_match(hit, ".qmd", fixed = TRUE)
   testthat::expect_match(hit, "the combined report file", fixed = TRUE)
 })
+
+# GH #299. A chapter structure without rows also lacks the columns that the
+# later steps of refine_chapter_overview() add, and the check of the columns
+# came first. So draft_report() listed eleven internal columns as missing,
+# which was true and said nothing of the cause.
+testthat::test_that("draft_report() says that a chapter structure without rows is empty (#299)", {
+  # Variant 3 has no template for a numeric variable, and c_1 is numeric.
+  empty <- suppressWarnings(suppressMessages(saros.base::refine_chapter_overview(
+    chapter_overview = data.frame(chapter = "Ch1", dep = "c_1"),
+    data = saros.base::ex_survey,
+    chunk_templates = saros.base::get_chunk_template_defaults(3),
+    progress = FALSE
+  )))
+  testthat::expect_identical(nrow(empty), 0L)
+
+  path <- withr::local_tempdir()
+  err <- testthat::expect_error(
+    saros.base::draft_report(
+      data = saros.base::ex_survey,
+      chapter_structure = empty,
+      path = path
+    )
+  )
+  said <- gsub("[[:space:]]+", " ", conditionMessage(err))
+  testthat::expect_match(said, "`chapter_structure` is empty", fixed = TRUE)
+  testthat::expect_no_match(said, "is missing", fixed = TRUE)
+  # Nothing was drafted on the way to the error.
+  testthat::expect_length(list.files(path, recursive = TRUE), 0L)
+})
+
+testthat::test_that("an empty chapter structure is reported before its columns are checked (#299)", {
+  testthat::expect_error(
+    saros.base:::validate_chapter_structure(data.frame()),
+    regexp = "is empty"
+  )
+  # The columns are still checked when there are rows.
+  testthat::expect_error(
+    saros.base:::validate_chapter_structure(data.frame(chapter = "Ch1")),
+    regexp = "is missing"
+  )
+})
