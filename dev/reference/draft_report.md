@@ -514,11 +514,12 @@ ex_survey_ch_structure <-
   )
 #> `chunk_templates` is NULL. Using global defaults.
 #> Refining chapter_overview into a chapter_structure ...
-#> Hiding 266 entries due to no type match: `a_1 (fct), a_2 (fct), a_3 (fct), a_4
-#> (fct), a_5 (fct), a_6 (fct), a_9 (fct), b_1 (fct), b_2 (fct), b_3 (fct), c_1
-#> (dbl), c_2 (dbl), e_1 (fct), e_2 (fct), e_3 (fct), e_4 (fct), open_comments
-#> (chr), p_1 (fct), p_2 (fct), p_3 (fct), p_4 (fct), d_1 (fct), d_2 (fct), d_3
-#> (fct), d_4 (fct), x1_sex (fct), x3_nationality (fct), and f_uni (chr)`.
+#> Hiding 8 entries that no chunk template matches by type: `e_1 (fct) × f_uni
+#> (chr), e_2 (fct) × f_uni (chr), e_3 (fct) × f_uni (chr), e_4 (fct) × f_uni
+#> (chr), d_1 (fct) × f_uni (chr), d_2 (fct) × f_uni (chr), d_3 (fct) × f_uni
+#> (chr), and d_4 (fct) × f_uni (chr)`.
+#> Skipping 210 pairs of an entry and a chunk template whose types do not match.
+#> Each entry is drafted with the templates that match it.
 #> Not using the following variables in `data`: `x2_human, a_7, a_8, f_uni, and
 #> resp_status`.
 index_filepath <-

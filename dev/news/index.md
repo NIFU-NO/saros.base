@@ -45,8 +45,10 @@ behave differently is listed here as it lands.
   in one template and `fct;ord` in another: the template with the
   shorter list also took the variables on their own. A project that
   counted on that now gets one chunk less for such a variable, and the
-  message “Hiding … entries due to no type match” is the only sign of
-  it. To keep the chunk, give the template a second row with `NA` in
+  count in the message “Skipping … pairs of an entry and a chunk
+  template whose types do not match” is the only sign of it
+  ([\#310](https://github.com/NIFU-NO/saros.base/issues/310)). To keep
+  the chunk, give the template a second row with `NA` in
   `.template_variable_type_indep`. The five default sets are not
   affected.
 
@@ -197,8 +199,10 @@ behave differently is listed here as it lands.
   numeric variable and the templates of variant 3, which has none for
   numeric variables, the chapter structure came back without rows and
   with nothing but the message `Hiding 5 entries due to no type match`.
-  That message counts pairs of variable and template, so it reads the
-  same whether the variable is still in the report or gone from it.
+  That message counted pairs of variable and template, so it read the
+  same whether the variable was still in the report or gone from it
+  ([\#310](https://github.com/NIFU-NO/saros.base/issues/310) rewords
+  it).
   [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
   then stopped with a list of eleven internal columns that the structure
   was missing. The warning names the variables and their types, and
@@ -241,6 +245,26 @@ behave differently is listed here as it lands.
   `NA` marks a template for variables on their own, as
   [`?get_chunk_template_defaults`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
   says.
+- [`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
+  now warns when a chapter of the chapter overview is left out because
+  no chunk template matches any of its variables
+  ([\#310](https://github.com/NIFU-NO/saros.base/issues/310)). With the
+  templates of variant 3, which has none for numeric variables, a
+  chapter of numeric variables was not drafted, and the only sign was
+  the message `Hiding 8 entries due to no type match`, which named a
+  factor of another chapter in the same breath. The warning names each
+  chapter that is left out and its variables with their types. When no
+  chapter is left at that point, the warning of
+  [\#299](https://github.com/NIFU-NO/saros.base/issues/299) says so
+  instead. The message is reworded as well: it used to count every pair
+  of a variable and a template that did not match, and to name every
+  variable in them, so a variable still drafted with other templates
+  read the same as one that was gone.
+  `Hiding ... entries that no chunk template matches by type` now names
+  only what is gone, a variable on its own or a variable by an
+  independent one, and a second message,
+  `Skipping ... pairs of an entry and a chunk template whose types do not match`,
+  counts the rest without naming variables. A `log_file` records both.
 
 ### Documentation
 

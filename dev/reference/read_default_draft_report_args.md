@@ -29,7 +29,7 @@ The defaults as a `yaml`-object.
 ``` r
 tmpfile <- tempfile(fileext = ".yaml")
 write_default_draft_report_args(path = tmpfile)
-#> [1] "/tmp/RtmpkL5wR5/file1e0653cb36e5.yaml"
+#> [1] "/tmp/RtmpJxVQed/file1e016554467f.yaml"
 read_default_draft_report_args(path = tmpfile)
 #> $title
 #> NULL

@@ -450,15 +450,15 @@ ref_df_logged <- refine_chapter_overview(
 )
 #> `chunk_templates` is NULL. Using global defaults.
 #> Refining chapter_overview into a chapter_structure ...
-#> Hiding 5 entries due to no type match: `x1_sex (fct)`.
+#> Skipping 5 pairs of an entry and a chunk template whose types do not match.
+#> Each entry is drafted with the templates that match it.
 #> Not using the following variables in `data`: `x2_human, x3_nationality, a_1,
 #> a_2, a_3, a_4, a_5, a_6, a_7, a_8, a_9, b_1, b_2, b_3, c_1, c_2, d_1, d_2, d_3,
 #> d_4, e_1, e_2, e_3, e_4, p_1, p_2, p_3, p_4, f_uni, open_comments, and
 #> resp_status`.
 cat(readLines(log_file), sep = "\n")
 #> 
-#> Hiding entries due to no type match:
-#> x1_sex (fct)
+#> Skipping 5 pairs of an entry and a chunk template due to no type match.
 #> 
 #> Not using the following variables:
 #> x2_human; x3_nationality; a_1; a_2; a_3; a_4; a_5; a_6; a_7; a_8; a_9; b_1; b_2; b_3; c_1; c_2; d_1; d_2; d_3; d_4; e_1; e_2; e_3; e_4; p_1; p_2; p_3; p_4; f_uni; open_comments; resp_status
