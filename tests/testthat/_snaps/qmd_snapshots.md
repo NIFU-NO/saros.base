@@ -210,6 +210,7 @@
       		dep = c(x1_sex), 
       		type='cat_plot_html', 
       		crowd=c('target', 'others'), 
+      		simplify_output = FALSE, 
       		mesos_var = params$mesos_var, 
       		mesos_group = params$mesos_group)
       
@@ -259,6 +260,7 @@
       		dep = c(x1_sex), 
       		type='cat_table_html', 
       		crowd=c('target', 'others'), 
+      		simplify_output = FALSE, 
       		mesos_var = params$mesos_var, 
       		mesos_group = params$mesos_group)
       if(!all(vapply(tbls, is.null, logical(1)))) {

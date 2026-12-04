@@ -90,7 +90,9 @@ chunks: the caption text of a figure comes from
 A mesos report compares one group, the target, with everyone else. Variants
 2, 3 and 4 take the group from \code{params$mesos_var} and \code{params$mesos_group},
 so a chapter drafted with them needs those two parameters to render. Their
-\code{chr_table} shows the answers of the target group only.
+\code{chr_table} shows the answers of the target group only. In variants 2 and
+4, a crowd that the \verb{hide_for_crowd_if_*} rules of \code{saros::makeme()} leave
+with nothing to show gets no tab.
 
 Under each table of a categorical variable, the three count N for the group
 the table shows, with \code{saros::n_range(crowd = )}. saros 1.6.2 and older do
