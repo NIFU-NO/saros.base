@@ -187,7 +187,8 @@ testthat::test_that("the N-label detectors recognise the reported defect", {
     "'nrange <- stringi::stri_c(\\'N = \\', saros::n_range2(plots[[.x]]))',",
     perl = TRUE
   ))
-  # Variant 3 leaves the label out of the code altogether.
+  # Variant 3 left the label out of two of its templates altogether (#305,
+  # tested further down).
   testthat::expect_false(grepl(
     coded_n_label_pattern,
     "nrange <- saros::n_range(data = data_x, dep = c(a_1))",
@@ -808,4 +809,175 @@ testthat::test_that("a caption counts N for the crowd of the table it stands und
   testthat::expect_identical(one_crowd, 4L)
   testthat::expect_identical(looped, 4L)
   testthat::expect_identical(whole, 4L)
+})
+
+################################################################################
+
+# Regression tests for GH #305.
+#
+# The line under a table of variant 3 began with a bare number, `66, download
+# ...`, where every other line of the kind says `N = 66`. The two
+# `cat_table_html` templates of variant 3 assigned the count without the label
+# that all the others put in front of it in code.
+#
+# #281 above was the opposite fault, a label written twice, and its scan asks
+# only for that. This one asks that a count has a label at all: in the code
+# that makes it, or as text in front of the inline expression that prints it.
+
+# The lines of `template` that count N for a caption.
+count_lines <- function(template) {
+  lines <- unlist(strsplit(template, "\n", fixed = TRUE))
+  lines[grepl("n_range2?\\(", lines)]
+}
+
+testthat::test_that("the count reader sees the reported line", {
+  # Guards the guard. A call is spread over several lines of a template, and
+  # the count is on the first of them.
+  reported <- "table <- saros::makeme(data = d, \n\t\tdep = c(y))\nnrange <- saros::n_range(data = d, \n\t\tdep = c(y), \n\t\tcrowd = 'target')\nx <- 1"
+  testthat::expect_identical(count_lines(reported), "nrange <- saros::n_range(data = d, ")
+  testthat::expect_false(grepl(coded_n_label_pattern, count_lines(reported), perl = TRUE))
+
+  repaired <- "nrange <- stringi::stri_c('N = ', saros::n_range(data = d, \n\t\tdep = c(y)))"
+  testthat::expect_true(grepl(coded_n_label_pattern, count_lines(repaired), perl = TRUE))
+  # The count of a plot, and the escaped form inside the child text of
+  # variants 2 and 4.
+  testthat::expect_length(count_lines("'nrange <- stringi::stri_c(\\'N = \\', saros::n_range2(plots[[.x]]))',"), 1L)
+  testthat::expect_length(count_lines("plot <- saros::makeme(data = d)\nsaros::girafe(ggobj = plot)"), 0L)
+})
+
+testthat::test_that("every count of N says what the number is", {
+  n_counts_seen <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      template <- templates$.template[i]
+      counts <- count_lines(template)
+      n_counts_seen <- n_counts_seen + length(counts)
+      # A label written as text in front of the inline expression serves the
+      # same end. No template does that today; #281 sees to it that none does
+      # both.
+      if (grepl(literal_n_label_pattern, template, perl = TRUE)) next
+      for (line in counts) {
+        testthat::expect_true(
+          grepl(coded_n_label_pattern, line, perl = TRUE),
+          info = paste0(template_label(templates, i, variant), ": ", trimws(line))
+        )
+      }
+    }
+  }
+  # Positive control: the store has twenty counts. Variant 3 has eight of
+  # them, four under figures and the four under tables that lacked the label.
+  testthat::expect_identical(n_counts_seen, 20L)
+})
+
+################################################################################
+
+# Regression tests for GH #304.
+#
+# Variant 3 wrote the names of its tabs into the templates, as `##### Target`
+# and `##### Others`. Variants 2 and 4 take them from saros, which uses the
+# labels in `translations` (`crowd_target`, `crowd_others`). A project with
+# labels of its own got them in variants 2 and 4 and the two English words in
+# variant 3, with no setting to change them.
+#
+# The scan asks that a tab heading is an inline expression, and that a heading
+# which reads a crowd label reads the label of the crowd shown under it. What
+# the expression prints is known only once saros has run; the render test in
+# test-generated_qmd_renders.R sets labels of its own and reads the headings
+# off the page.
+
+# One row for each heading line of `template`: whether it is an inline R
+# expression, the crowd whose label it reads (NA when it reads none), and the
+# crowd of the first `makeme()` call after it (NA when that names not exactly
+# one).
+tab_headings <- function(template) {
+  lines <- unlist(strsplit(template, "\n", fixed = TRUE))
+  at <- grep("^[[:space:]]*'?#{2,6}[[:space:]]", lines)
+  if (length(at) == 0L) {
+    return(data.frame(
+      line = character(), computed = logical(),
+      label_of = character(), shows = character()
+    ))
+  }
+  label_of <- function(line) {
+    hit <- regmatches(line, regexpr("crowd_[a-z]+", line))
+    if (length(hit) == 0L) NA_character_ else sub("^crowd_", "", hit)
+  }
+  shows <- function(from) {
+    rest <- paste(lines[seq(from + 1L, length(lines))], collapse = "\n")
+    until <- regexpr("\n[[:space:]]*'?#{2,6}[[:space:]]", rest)
+    if (until > 0L) rest <- substr(rest, 1L, until)
+    hit <- regmatches(rest, regexpr("crowd\\s*=\\s*'[a-z]+'", rest))
+    if (length(hit) == 0L) NA_character_ else sub("^crowd\\s*=\\s*'([a-z]+)'$", "\\1", hit)
+  }
+  data.frame(
+    line = trimws(lines[at]),
+    computed = grepl("^[[:space:]]*'?#{2,6}[[:space:]]+`(r|[{][{]r[}][}])[[:space:]]", lines[at]),
+    label_of = vapply(lines[at], label_of, character(1), USE.NAMES = FALSE),
+    shows = vapply(at, shows, character(1))
+  )
+}
+
+testthat::test_that("the tab-heading reader sees the reported headings", {
+  # Guards the guard, with the two headings of the issue and their repair.
+  block_of <- function(crowd) {
+    paste0("\n\n```{{r}}\ntable <- saros::makeme(data = d, \n\t\tcrowd='", crowd, "')\n```\n\n")
+  }
+  reported <- tab_headings(paste0(
+    "::: {{.panel-tabset}}\n\n##### Target", block_of("target"),
+    "##### Others", block_of("others"), ":::\n"
+  ))
+  testthat::expect_identical(reported$line, c("##### Target", "##### Others"))
+  testthat::expect_identical(reported$computed, c(FALSE, FALSE))
+  testthat::expect_identical(reported$shows, c("target", "others"))
+
+  label <- function(crowd) {
+    paste0("##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_", crowd, "`")
+  }
+  repaired <- tab_headings(paste0(
+    label("target"), block_of("target"), label("others"), block_of("others")
+  ))
+  testthat::expect_identical(repaired$computed, c(TRUE, TRUE))
+  testthat::expect_identical(repaired$label_of, c("target", "others"))
+  testthat::expect_identical(repaired$shows, c("target", "others"))
+
+  # The label of the wrong crowd is seen as such.
+  crossed <- tab_headings(paste0(label("others"), block_of("target")))
+  testthat::expect_false(identical(crossed$label_of, crossed$shows))
+
+  # The heading of variants 2 and 4, inside the text handed to knit_child():
+  # computed, and it reads no label, since `.x` is the label already.
+  looped <- tab_headings("lapply(names(tbls), function(.x) {\n\tknitr::knit_child(text = c(\n\t\t'##### `r .x`',\n\t\t'x'))")
+  testthat::expect_identical(looped$computed, TRUE)
+  testthat::expect_true(is.na(looped$label_of))
+
+  testthat::expect_identical(nrow(tab_headings("plot <- saros::makeme(data = d)")), 0L)
+})
+
+testthat::test_that("a tab is named by an expression, and by the label of the crowd it shows", {
+  headings <- 0L
+  read_a_label <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      found <- tab_headings(templates$.template[i])
+      label <- template_label(templates, i, variant)
+      headings <- headings + nrow(found)
+      for (j in seq_len(nrow(found))) {
+        testthat::expect_true(found$computed[j], info = paste0(label, ": ", found$line[j]))
+        if (!is.na(found$label_of[j])) {
+          testthat::expect_identical(
+            found$label_of[j], found$shows[j],
+            info = paste0(label, ": ", found$line[j])
+          )
+          read_a_label <- read_a_label + 1L
+        }
+      }
+    }
+  }
+  # Positive control: six headings in variant 2, eight in variant 3 and two in
+  # variant 4. The eight of variant 3 read a crowd label; the others are named
+  # by saros, through `.x`.
+  testthat::expect_identical(headings, 16L)
+  testthat::expect_identical(read_a_label, 8L)
 })

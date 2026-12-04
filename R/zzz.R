@@ -578,7 +578,7 @@ _{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
       .template = "
 ::: {{.panel-tabset}}
 
-##### Target
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target`
 
 ::: {{#fig-{.chunk_name}-target}}
 
@@ -602,7 +602,7 @@ if (inherits(plot, 'ggplot')) {{
 
 {{{{< pagebreak >}}}}
 
-##### Others
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_others`
 
 ::: {{#fig-{.chunk_name}-others}}
 
@@ -638,7 +638,7 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
       .template = "
 ::: {{.panel-tabset}}
 
-##### Target
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target`
 
 ::: {{#fig-{.chunk_name}-target}}
 
@@ -662,7 +662,7 @@ if (inherits(plot, 'ggplot')) {{
 
 {{{{< pagebreak >}}}}
 
-##### Others
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_others`
 
 ::: {{#fig-{.chunk_name}-others}}
 
@@ -698,7 +698,7 @@ _{.variable_label_prefix_dep}_.
       .template = "
 ::: {{.panel-tabset}}
 
-##### Target
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target`
 
 ::: {{#tbl-{.chunk_name}-target}}
 
@@ -706,7 +706,7 @@ _{.variable_label_prefix_dep}_.
 library(saros)
 library(gt)
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target')
+nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -718,7 +718,7 @@ gt::gt(table)
 
 {{{{< pagebreak >}}}}
 
-##### Others
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_others`
 
 ::: {{#tbl-{.chunk_name}-others}}
 
@@ -726,7 +726,7 @@ gt::gt(table)
 library(saros)
 library(gt)
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others')
+nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -752,7 +752,7 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
       .template = "
 ::: {{.panel-tabset}}
 
-##### Target
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_target`
 
 ::: {{#tbl-{.chunk_name}-target}}
 
@@ -760,7 +760,7 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 library(saros)
 library(gt)
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target')
+nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
@@ -772,13 +772,13 @@ gt::gt(table)
 
 {{{{< pagebreak >}}}}
 
-##### Others
+##### `{{r}} saros::global_settings_get(fn_name = 'makeme')$translations$crowd_others`
 
 ::: {{#tbl-{.chunk_name}-others}}
 
 ```{{r}}
 table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others')
+nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
 link <- saros::make_link(data = table)
 x <-  I(paste0(c(nrange, link), collapse = ', '))
 gt::gt(table)
