@@ -127,6 +127,22 @@ behave differently is listed here as it lands.
   name of the group, as the `chr_table` templates of variants 2 and 3
   do. A chapter file that is already drafted keeps the old chunk until
   it is drafted again.
+- A mesos chapter drafted with the variant 2 or 4 chunk templates now
+  shows the crowd that is left when `saros::makeme()` hides the other
+  ([\#295](https://github.com/NIFU-NO/saros.base/issues/295)). A project
+  can set a threshold such as `hide_for_crowd_if_valid_n_below` to
+  protect small groups. `makeme()` leaves out a crowd that falls under
+  it, and when one crowd is left it returns that crowd’s figure or table
+  on its own, not a list. The templates asked for both crowds and then
+  treated the result as a list with one element per crowd. With the
+  others hidden, the figures of variant 4 stopped the chapter in
+  `saros::crowd_plots_as_tabset()`, the tables of both variants stopped
+  it in `gt::gt()`, and the figures of variant 2 were left out without a
+  message. With saros 1.6.2 the same happened when the target group was
+  the one hidden. The templates now pass `simplify_output = FALSE`, so
+  the result stays a list, and a hidden crowd gets no tab. A chapter
+  file that is already drafted keeps the old chunk until it is drafted
+  again. Variant 3 asks for one crowd per chunk and has the next entry.
 - A mesos chapter drafted with the variant 3 chunk templates now renders
   when a crowd is hidden by `hide_for_crowd_if_valid_n_below`, whether
   that is the target group or the others
@@ -138,10 +154,7 @@ behave differently is listed here as it lands.
   it uses it. A hidden crowd keeps its tab, with an empty figure and
   without the line of N and links; a crowd that is shown looks as
   before. A chapter file that is already drafted keeps the old chunks
-  until it is drafted again. **Variants 2 and 4 are not changed** and
-  can still stop on a hidden crowd: with saros 1.6.2 from CRAN, their
-  `cat_table_html` templates and the two plot templates of variant 4
-  stop a chapter whose target group is hidden.
+  until it is drafted again.
 
 ### Documentation
 

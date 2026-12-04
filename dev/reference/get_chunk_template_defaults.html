@@ -183,7 +183,9 @@ chunks: the caption text of a figure comes from
 </dl><p>A mesos report compares one group, the target, with everyone else. Variants
 2, 3 and 4 take the group from <code>params$mesos_var</code> and <code>params$mesos_group</code>,
 so a chapter drafted with them needs those two parameters to render. Their
-<code>chr_table</code> shows the answers of the target group only.</p>
+<code>chr_table</code> shows the answers of the target group only. In variants 2 and
+4, a crowd that the <code>hide_for_crowd_if_*</code> rules of <code>saros::makeme()</code> leave
+with nothing to show gets no tab.</p>
 <p>Under each table of a categorical variable, the three count N for the group
 the table shows, with <code>saros::n_range(crowd = )</code>. saros 1.6.2 and older do
 not have that argument and stop such a chapter with an "unused argument"
