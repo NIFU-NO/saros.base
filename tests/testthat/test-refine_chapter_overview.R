@@ -629,3 +629,82 @@ testthat::test_that("refine_chapter_overview handles ordered indep with differen
     }
   }
 })
+
+# GH #299. When no chunk template matched any variable, the chapter structure
+# came back without rows and with nothing but the "Hiding ... entries" message.
+# That message counts pairs of variable and template, so it reads the same
+# whether the variable is still in the report or gone from it.
+#
+# The cases use variant 3, which has no template for a numeric variable, and
+# `c_1`, which is numeric. The first test checks both, so that a later change
+# to either shows up there and not as a warning that silently stopped coming.
+nothing_left_to_draft <- "No variable is left to draft"
+
+refine_ex_survey <- function(chapter_overview, variant) {
+  suppressMessages(saros.base::refine_chapter_overview(
+    chapter_overview = chapter_overview,
+    data = saros.base::ex_survey,
+    chunk_templates = saros.base::get_chunk_template_defaults(variant),
+    progress = FALSE
+  ))
+}
+
+# A cli message is wrapped to the width of the console, and can break inside
+# what is searched for.
+on_one_line <- function(condition) {
+  gsub("[[:space:]]+", " ", conditionMessage(condition))
+}
+
+testthat::test_that("a chapter overview that no chunk template matches gives a warning that names the variable (#299)", {
+  templates <- saros.base::get_chunk_template_defaults(3)
+  testthat::expect_false(any(grepl("dbl|int", templates$.template_variable_type_dep)))
+  testthat::expect_type(saros.base::ex_survey$c_1, "double")
+
+  out <- NULL
+  w <- testthat::expect_warning(
+    out <- refine_ex_survey(data.frame(chapter = "Ch1", dep = "c_1"), variant = 3),
+    regexp = nothing_left_to_draft
+  )
+  testthat::expect_match(on_one_line(w), "`c_1 (dbl)`", fixed = TRUE)
+  # Only variables of the overview are named, and this one has no other.
+  testthat::expect_no_match(on_one_line(w), "(fct)", fixed = TRUE)
+  # What is returned is as before: a chapter structure without rows.
+  testthat::expect_s3_class(out, "data.frame")
+  testthat::expect_identical(nrow(out), 0L)
+})
+
+testthat::test_that("the warning names every dependent variable, and the independent one (#299)", {
+  w <- testthat::expect_warning(
+    out <- refine_ex_survey(
+      data.frame(chapter = "Ch1", dep = "c_1, c_2", indep = "x1_sex"),
+      variant = 3
+    ),
+    regexp = nothing_left_to_draft
+  )
+  testthat::expect_identical(nrow(out), 0L)
+  # Two of the one and one of the other, so that each is counted by itself.
+  testthat::expect_match(
+    on_one_line(w),
+    "dependent variables `c_1 (dbl)` and `c_2 (dbl)`, alone or by the independent variable `x1_sex (fct)`.",
+    fixed = TRUE
+  )
+})
+
+testthat::test_that("there is no such warning while a variable is left to draft (#299)", {
+  # The same variable with a variant that has a template for it.
+  out <- NULL
+  testthat::expect_no_warning(
+    out <- refine_ex_survey(data.frame(chapter = "Ch1", dep = "c_1"), variant = 1),
+    message = nothing_left_to_draft
+  )
+  testthat::expect_identical(unique(as.character(out$.variable_name_dep)), "c_1")
+
+  # One variable of two is lost. The chapter is drafted without it, which the
+  # "Hiding" message is left to say (see the issue).
+  out <- NULL
+  testthat::expect_no_warning(
+    out <- refine_ex_survey(data.frame(chapter = "Ch1", dep = "b_1, c_1"), variant = 3),
+    message = nothing_left_to_draft
+  )
+  testthat::expect_identical(unique(as.character(out$.variable_name_dep)), "b_1")
+})

@@ -72,3 +72,45 @@ remove_from_chapter_structure_if_no_type_match <-
     out <- dplyr::grouped_df(out, vars = dplyr::group_vars(chapter_structure))
     out
   }
+
+# Says that no variable is left to draft, and why (GH #299).
+#
+# `chapter_structure` holds the names and types of the variables that were
+# handed to remove_from_chapter_structure_if_no_type_match(), for a call that
+# left no row. The "Hiding ... entries" message of that function is not enough
+# here: it counts pairs of variable and template, so it reads the same whether
+# a variable is still in the report or gone from it.
+#
+# A warning and not an error, since the caller may only want to look at the
+# structure. draft_report() stops on a structure without rows.
+warn_no_chunk_template_matched <- function(chapter_structure) {
+  named_with_type <- function(role) {
+    name <- as.character(chapter_structure[[paste0(".variable_name_", role)]])
+    type <- as.character(chapter_structure[[paste0(".variable_type_", role)]])
+    unique(paste0(name, " (", type, ")")[!is.na(name)])
+  }
+  dep <- named_with_type("dep")
+  indep <- named_with_type("indep")
+  if (length(dep) == 0) {
+    return(invisible(chapter_structure))
+  }
+
+  # The nouns are counted here and not with the plural markup of cli, which
+  # stops with "Multiple quantities for pluralization" on a text that holds
+  # two vectors and a plural ahead of the first.
+  dep_noun <- if (length(dep) == 1) "dependent variable" else "dependent variables"
+  indep_noun <- if (length(indep) == 1) "independent variable" else "independent variables"
+  lacking <-
+    if (length(indep) == 0) {
+      "No chunk template matches the type of the {dep_noun} {.var {dep}}."
+    } else {
+      "No chunk template matches the type of the {dep_noun} {.var {dep}}, alone or by the {indep_noun} {.var {indep}}."
+    }
+  cli::cli_warn(c(
+    "No variable is left to draft, so the chapter structure has no rows.",
+    x = lacking,
+    i = "A chunk template is used for a variable when its {.var .template_variable_type_dep} and {.var .template_variable_type_indep} list the type of the dependent and of the independent variable ({.code NA} for none).",
+    i = "{.fun draft_report} stops on a chapter structure without rows."
+  ))
+  invisible(chapter_structure)
+}
