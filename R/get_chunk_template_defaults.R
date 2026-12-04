@@ -75,7 +75,9 @@
 #' A mesos report compares one group, the target, with everyone else. Variants
 #' 2, 3 and 4 take the group from `params$mesos_var` and `params$mesos_group`,
 #' so a chapter drafted with them needs those two parameters to render. Their
-#' `chr_table` shows the answers of the target group only.
+#' `chr_table` shows the answers of the target group only. In variants 2 and
+#' 4, a crowd that the `hide_for_crowd_if_*` rules of `saros::makeme()` leave
+#' with nothing to show gets no tab.
 #'
 #' The variants do not all have the same templates for numbers:
 #'

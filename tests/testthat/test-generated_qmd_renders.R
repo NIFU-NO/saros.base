@@ -160,35 +160,51 @@ mesos_group <- "Uni of A"
 
 # One chapter with a factor, a numeric and an open-text variable, each with
 # and without an independent variable where the variant has a template for it.
-draft_mesos <- function(path, variant) {
+# `setup` is lines of R for a hidden chunk ahead of the chapter's own chunks.
+draft_mesos <- function(path, variant,
+                        data = saros.base::ex_survey,
+                        mesos_var = "f_uni",
+                        group = mesos_group,
+                        setup = character()) {
   chapter_structure <- suppressMessages(suppressWarnings(
     saros.base::refine_chapter_overview(
       chapter_overview = data.frame(
         chapter = "Ch1", dep = "b_1, c_1, open_comments", indep = "x1_sex"
       ),
-      data = saros.base::ex_survey,
+      data = data,
       label_separator = " - ",
       progress = FALSE,
       chunk_templates = saros.base::get_chunk_template_defaults(variant)
     )
   ))
   suppressMessages(suppressWarnings(saros.base::draft_report(
-    data = saros.base::ex_survey,
+    data = data,
     chapter_structure = chapter_structure,
     path = path,
-    auxiliary_variables = "f_uni"
+    auxiliary_variables = mesos_var
   )))
   chapter <- fs::path(path, "1_Ch1.qmd")
   qmd <- readLines(chapter, warn = FALSE)
   stopifnot(identical(qmd[1], "---"))
-  writeLines(
-    append(
-      qmd,
-      c("params:", "  mesos_var: f_uni", paste0("  mesos_group: ", mesos_group)),
-      after = 1
+  qmd <- append(
+    qmd,
+    c(
+      "params:",
+      paste0("  mesos_var: ", mesos_var),
+      paste0("  mesos_group: ", group)
     ),
-    chapter
+    after = 1
   )
+  if (length(setup) > 0L) {
+    yaml_end <- which(qmd == "---")[2]
+    stopifnot(!is.na(yaml_end))
+    qmd <- append(
+      qmd,
+      c("", "```{r}", "#| include: false", setup, "```", ""),
+      after = yaml_end
+    )
+  }
+  writeLines(qmd, chapter)
   chapter
 }
 
@@ -268,5 +284,102 @@ testthat::test_that("a mesos chapter renders with every template of its variant"
       USE.NAMES = FALSE
     )
     testthat::expect_identical(shown, from_group, info = label)
+  }
+})
+
+testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is left when the other is hidden", {
+  # Guards #295. `saros::makeme()` leaves out a crowd that a
+  # `hide_for_crowd_if_*` rule hides, and returns the crowd that is left on
+  # its own unless `simplify_output = FALSE`. The templates of variants 2 and
+  # 4 asked for both crowds without it and then treated the result as a list
+  # of crowds. With the others hidden, the figures of variant 4 stopped the
+  # chapter in `saros::crowd_plots_as_tabset()`, the tables of both variants
+  # stopped it in `gt::gt()`, and the figures of variant 2 were left out
+  # without a message.
+  #
+  # Variant 3 is not here. It asks for one crowd per chunk, and its
+  # `cat_plot_html` still stops on a hidden crowd, which #295 keeps open.
+  skip_unless_renderable()
+
+  # The target is the larger group, so a threshold between the two sizes
+  # hides the others and keeps the target. With the smaller group as the
+  # target, a saros that hides the others along with the target (1.6.3 and
+  # later) would leave nothing to show.
+  ex <- saros.base::ex_survey
+  ex$size <- factor(ifelse(seq_len(nrow(ex)) <= 200, "Large", "Small"))
+  threshold <- 150
+  setup <- paste0(
+    "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+    threshold, "), fn_name = \"makeme\", quiet = TRUE)"
+  )
+
+  # Positive control on the fixture: with this threshold one crowd is left,
+  # and without it there are two.
+  crowds_left <- function(...) {
+    names(saros::makeme(
+      data = ex, dep = b_1, type = "cat_table_html",
+      crowd = c("target", "others"), simplify_output = FALSE,
+      mesos_var = "size", mesos_group = "Large", ...
+    ))
+  }
+  testthat::expect_identical(crowds_left(), c("Target", "Others"))
+  testthat::expect_identical(
+    crowds_left(hide_for_crowd_if_valid_n_below = threshold), "Target"
+  )
+
+  n_matches <- function(pattern, x, ...) {
+    sum(gregexpr(pattern, x, ...)[[1]] > 0L)
+  }
+
+  for (variant in c(2, 4)) {
+    label <- paste("variant", variant)
+    path <- withr::local_tempdir()
+    chapter <- draft_mesos(
+      path, variant,
+      data = ex, mesos_var = "size", group = "Large", setup = setup
+    )
+
+    # Positive control on the fixture: the threshold is in the chapter, and
+    # so are the six calls for both crowds, a figure and a table for the
+    # factor and a figure for the number, each with and without `x1_sex`.
+    qmd <- paste(readLines(chapter, warn = FALSE), collapse = "\n")
+    testthat::expect_match(qmd, setup, fixed = TRUE, info = label)
+    testthat::expect_identical(
+      n_matches("crowd ?= ?c\\('target', 'others'\\)", qmd), 6L,
+      info = label
+    )
+
+    rendered <- tryCatch(
+      {
+        withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = label)
+    html_file <- fs::path(path, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = label)
+    if (!fs::file_exists(html_file)) next
+
+    # Each of the six tabsets has a tab for the target and none for the
+    # others, and the tabs hold the four figures and the two tables. The
+    # third table is the one of open answers, which has no tabs.
+    html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+    testthat::expect_identical(
+      n_matches("role=\"tab\"[^>]*>Target</a>", html), 6L,
+      info = label
+    )
+    testthat::expect_identical(
+      n_matches("role=\"tab\"[^>]*>Others</a>", html), 0L,
+      info = label
+    )
+    testthat::expect_identical(
+      n_matches("class=\"girafe html-widget", html, fixed = TRUE), 4L,
+      info = label
+    )
+    testthat::expect_identical(
+      n_matches("<table class=\"gt_table", html, fixed = TRUE), 3L,
+      info = label
+    )
   }
 })
