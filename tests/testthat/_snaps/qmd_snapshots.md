@@ -193,6 +193,20 @@
       }
       ```
       ```{r}
+      #| label: 'Check of saros for 1_Bakgrunn'
+      #| include: false
+      if (!"n_range" %in% getNamespaceExports("saros") ||
+        !"crowd" %in% names(formals(saros::n_range))) {
+        stop(
+          "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )`.\n",
+          "The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\n",
+          "Install the development version of saros: pak::pak(\"NIFU-NO/saros\")\n",
+          "Or draft the report again with the 1.x line of saros.base: pak::pak(\"NIFU-NO/saros.base@v1\")",
+          call. = FALSE
+        )
+      }
+      ```
+      ```{r}
       #| label: 'Import data for 1_Bakgrunn'
       data_1_Bakgrunn <- readRDS('1_Bakgrunn/data_1_Bakgrunn.rds')
       ```
