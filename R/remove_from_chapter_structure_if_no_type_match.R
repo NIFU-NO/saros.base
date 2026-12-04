@@ -75,9 +75,9 @@ remove_from_chapter_structure_if_no_type_match <-
 
 # Says that no variable is left to draft, and why (GH #299).
 #
-# `chapter_structure` is the structure as it was handed to
-# remove_from_chapter_structure_if_no_type_match(), for a call that left no
-# row of it. The "Hiding ... entries" message of that function is not enough
+# `chapter_structure` holds the names and types of the variables that were
+# handed to remove_from_chapter_structure_if_no_type_match(), for a call that
+# left no row. The "Hiding ... entries" message of that function is not enough
 # here: it counts pairs of variable and template, so it reads the same whether
 # a variable is still in the report or gone from it.
 #
