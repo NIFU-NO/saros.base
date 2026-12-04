@@ -94,6 +94,10 @@ so a chapter drafted with them needs those two parameters to render. Their
 4, a crowd that the \verb{hide_for_crowd_if_*} rules of \code{saros::makeme()} leave
 with nothing to show gets no tab.
 
+The tabs carry the crowd labels of saros, which are \code{Target} and \code{Others}
+unless the report has set its own earlier in the chapter:
+\code{saros::global_settings_set(new = list(translations = list(crowd_target = "Own group", crowd_others = "Everyone else")), fn_name = "makeme")}.
+
 Under each table of a categorical variable, the three count N for the group
 the table shows, with \code{saros::n_range(crowd = )}. saros 1.6.2 and older do
 not have that argument, so a mesos report drafted with this version needs a

@@ -79,6 +79,11 @@
 #' 4, a crowd that the `hide_for_crowd_if_*` rules of `saros::makeme()` leave
 #' with nothing to show gets no tab.
 #'
+#' The tabs carry the crowd labels of saros, which are `Target` and `Others`
+#' unless the report has set its own earlier in the chapter:
+#' `saros::global_settings_set(new = list(translations = list(crowd_target =
+#' "Own group", crowd_others = "Everyone else")), fn_name = "makeme")`.
+#'
 #' Under each table of a categorical variable, the three count N for the group
 #' the table shows, with `saros::n_range(crowd = )`. saros 1.6.2 and older do
 #' not have that argument, so a mesos report drafted with this version needs a

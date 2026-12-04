@@ -506,8 +506,14 @@ testthat::test_that("a mesos table caption gives the N of its own crowd", {
   #
   # The chapter has the table templates only, so every line that gives N is
   # one of theirs. The crowds get labels that differ from their names: the
-  # tabs of variants 2 and 4 are named by the label, and a caption that found
-  # its crowd by a label written into the template would not find it here.
+  # tabs are named by the label, and a caption that found its crowd by a label
+  # written into the template would not find it here.
+  #
+  # Guards #304 and #305 as well, both of them faults of variant 3 that this
+  # test used to step around. Its tabs were named `Target` and `Others`
+  # whatever the labels were set to, and the line under its tables began with
+  # a bare number. Every tab now has to carry one of the two labels set here,
+  # and a line counts as a caption only when it begins with `N = `.
   skip_unless_renderable()
   skip_unless_saros_counts_crowds()
 
@@ -527,10 +533,7 @@ testthat::test_that("a mesos table caption gives the N of its own crowd", {
   }
 
   labels <- c(target = "Own group", others = "Everyone else")
-  crowd_of_heading <- c(
-    stats::setNames(names(labels), labels),
-    Target = "target", Others = "others"
-  )
+  crowd_of_heading <- stats::setNames(names(labels), labels)
 
   for (variant in c(2, 3, 4)) {
     label <- paste("variant", variant)
@@ -599,11 +602,11 @@ testthat::test_that("a mesos table caption gives the N of its own crowd", {
         block <- sub("^:::+ *[{]#([^} ]*).*$", "\\1", line)
       } else if (startsWith(line, "##### ")) {
         heading <- sub("^##### ", "", line)
-      } else if (grepl("^(N = )?[0-9]+, \\[", line)) {
+      } else if (grepl("^N = [0-9]+, \\[", line)) {
         captions[[length(captions) + 1L]] <- data.frame(
           by_sex = grepl("x1-sex", block, fixed = TRUE),
           heading = heading,
-          n = as.integer(sub("^(N = )?([0-9]+), .*$", "\\2", line))
+          n = as.integer(sub("^N = ([0-9]+), .*$", "\\1", line))
         )
       }
     }
@@ -613,12 +616,14 @@ testthat::test_that("a mesos table caption gives the N of its own crowd", {
     if (length(captions) == 0L) next
     captions <- do.call(rbind, captions)
     testthat::expect_identical(sum(captions$by_sex), 2L, info = label)
-    if (variant != 3) {
-      # Variant 3 writes its tab headings into the template.
-      testthat::expect_true(all(captions$heading %in% labels), info = label)
-    }
+    # Each label names the tab of two tables, in every variant.
+    testthat::expect_identical(
+      sort(captions$heading), sort(rep(unname(labels), 2L)),
+      info = label
+    )
 
     for (i in seq_len(nrow(captions))) {
+      if (!captions$heading[i] %in% labels) next
       crowd <- crowd_of_heading[[captions$heading[i]]]
       rows <- if (captions$by_sex[i]) answered$by_sex else answered$alone
       testthat::expect_identical(
