@@ -138,14 +138,23 @@ testthat::test_that("every chunk template has balanced div fences", {
 })
 
 ################################################################################
-# Regression tests for GH #296.
+# Regression tests for GH #296 and GH #295.
 #
 # `saros::makeme()` returns the table or plot itself when it is asked for one
 # crowd, and a list with one element per crowd when it is asked for several.
 # Variant 4's `chr_table` asked for the target group alone and then looped over
 # the result as variant 4's `cat_table_html` loops over its two crowds. The
 # loop ran over the column names of a data frame and `gt::gt()` was handed a
-# character vector, which stops the chapter under Quarto.
+# character vector, which stops the chapter under Quarto (#296).
+#
+# A call for several crowds does not always return a list either. `makeme()`
+# leaves out a crowd that its `hide_for_crowd_if_*` rules hide, and when one
+# crowd is left it returns that crowd's table or plot itself. Only
+# `simplify_output = FALSE` makes the list certain. The templates of variants
+# 2 and 4 asked for both crowds without it, so a group whose report hid one
+# crowd met the same loop over column names, a stop in
+# `saros::crowd_plots_as_tabset()`, or a figure that was silently left out
+# (#295).
 #
 # The scan runs wherever the suite runs. That the chapter renders is tested in
 # test-generated_qmd_renders.R, which needs Quarto and saros.
@@ -171,9 +180,10 @@ call_text <- function(template, open) {
 }
 
 # One row per `makeme()` call that names a crowd: the object the result is
-# assigned to, whether the call can return a list of crowds, and which of the
-# two ways the template then uses the object. Calls without `crowd` are those
-# of variants 1 and 5, which describe the whole data set.
+# assigned to, whether the call asks for several crowds, whether it keeps the
+# result a list whatever the data hold, and which of the two ways the template
+# then uses the object. Calls without `crowd` are those of variants 1 and 5,
+# which describe the whole data set.
 crowd_calls <- function(template) {
   rows <- list()
   starts <- gregexpr("makeme(", template, fixed = TRUE)[[1]]
@@ -192,9 +202,9 @@ crowd_calls <- function(template) {
 
     rows[[length(rows) + 1L]] <- data.frame(
       object = object,
-      returns_list =
-        lengths(regmatches(crowd, gregexpr("['\"][^'\"]+['\"]", crowd))) > 1L ||
-          grepl("simplify_output\\s*=\\s*FALSE", call),
+      several_crowds =
+        lengths(regmatches(crowd, gregexpr("['\"][^'\"]+['\"]", crowd))) > 1L,
+      kept_as_list = grepl("simplify_output\\s*=\\s*FALSE", call),
       used_as_list =
         uses("names(", object, ")") || uses(object, "[[") ||
           uses("crowd_plots_as_tabset(", object),
@@ -204,16 +214,18 @@ crowd_calls <- function(template) {
   }
   if (length(rows) == 0L) {
     return(data.frame(
-      object = character(), returns_list = logical(),
+      object = character(), several_crowds = logical(),
+      kept_as_list = logical(),
       used_as_list = logical(), used_as_one = logical()
     ))
   }
   do.call(rbind, rows)
 }
 
-testthat::test_that("the crowd-call reader sees the reported template", {
-  # Guards the guard, with the call and the loop from the issue, the two
-  # repairs the issue names, and the forms the other templates use.
+testthat::test_that("the crowd-call reader sees the reported templates", {
+  # Guards the guard, with the call and the loop from #296, the two repairs
+  # that issue names, the forms the other templates use, and the call for
+  # both crowds from #295 with and without its repair.
   makeme_call <- function(crowd, more = "") {
     paste0(
       "tbls <- \n\tsaros::makeme(data = data_x, \n\tdep = c(y), \n\t",
@@ -227,31 +239,50 @@ testthat::test_that("the crowd-call reader sees the reported template", {
   reported <- crowd_calls(paste0(makeme_call("c('target')"), loop))
   testthat::expect_identical(nrow(reported), 1L)
   testthat::expect_identical(reported$object, "tbls")
-  testthat::expect_false(reported$returns_list)
+  testthat::expect_false(reported$several_crowds)
+  testthat::expect_false(reported$kept_as_list)
   testthat::expect_true(reported$used_as_list)
   testthat::expect_false(reported$used_as_one)
 
   as_one_table <- crowd_calls(paste0(makeme_call("c('target')"), one_table))
-  testthat::expect_false(as_one_table$returns_list)
+  testthat::expect_false(as_one_table$several_crowds)
+  testthat::expect_false(as_one_table$kept_as_list)
   testthat::expect_false(as_one_table$used_as_list)
   testthat::expect_true(as_one_table$used_as_one)
 
   kept_as_list <- crowd_calls(paste0(
     makeme_call("c('target')", ",\n\tsimplify_output = FALSE"), loop
   ))
-  testthat::expect_true(kept_as_list$returns_list)
+  testthat::expect_false(kept_as_list$several_crowds)
+  testthat::expect_true(kept_as_list$kept_as_list)
 
   # Variant 3 names its one crowd without `c()`.
-  testthat::expect_false(crowd_calls(paste0(makeme_call("'target'"), one_table))$returns_list)
-  testthat::expect_true(crowd_calls(paste0(makeme_call("c('target', 'others')"), loop))$returns_list)
+  testthat::expect_false(crowd_calls(paste0(makeme_call("'target'"), one_table))$several_crowds)
+
+  # #295: both crowds, looped over, and nothing that keeps the result a list.
+  both <- crowd_calls(paste0(makeme_call("c('target', 'others')"), loop))
+  testthat::expect_true(both$several_crowds)
+  testthat::expect_false(both$kept_as_list)
+  testthat::expect_true(both$used_as_list)
+
+  # Its repair, in the spacing the templates use.
+  both_kept <- crowd_calls(paste0(
+    makeme_call("c('target', 'others')", ", \n\t\tsimplify_output = FALSE"), loop
+  ))
+  testthat::expect_true(both_kept$several_crowds)
+  testthat::expect_true(both_kept$kept_as_list)
 
   no_crowd <- "x <- \n\tsaros::makeme(data = data_x, \n\tdep = c(y), \n\ttype = 'chr_table_html')\ngt::gt(x)"
   testthat::expect_identical(nrow(crowd_calls(no_crowd)), 0L)
 })
 
 testthat::test_that("a template loops over the crowds of a makeme() result exactly when it is a list", {
+  # A list is certain only with `simplify_output = FALSE` (#295). Asking for
+  # several crowds is not enough: a crowd with nothing to show is left out,
+  # and a single crowd that is left comes back on its own.
   lists <- 0L
   single_objects <- 0L
+  several_crowds <- 0L
   for (variant in chunk_template_variants()) {
     templates <- saros.base::get_chunk_template_defaults(variant)
     for (i in seq_len(nrow(templates))) {
@@ -273,15 +304,121 @@ testthat::test_that("a template loops over the crowds of a makeme() result exact
           info = label
         )
         testthat::expect_identical(
-          calls$used_as_list[j], calls$returns_list[j],
+          calls$used_as_list[j], calls$kept_as_list[j],
+          info = label
+        )
+        # A call for several crowds is never one that may return one object.
+        testthat::expect_true(
+          calls$kept_as_list[j] || !calls$several_crowds[j],
           info = label
         )
       }
-      lists <- lists + sum(calls$returns_list)
-      single_objects <- single_objects + sum(!calls$returns_list)
+      lists <- lists + sum(calls$kept_as_list)
+      single_objects <- single_objects + sum(!calls$kept_as_list)
+      several_crowds <- several_crowds + sum(calls$several_crowds)
     }
   }
-  # Both kinds are in the store, so neither side of the comparison is idle.
+  # Both kinds are in the store, so neither side of the comparison is idle,
+  # and so are the calls for several crowds that #295 is about.
   testthat::expect_gt(lists, 0L)
   testthat::expect_gt(single_objects, 0L)
+  testthat::expect_gt(several_crowds, 0L)
+})
+
+################################################################################
+# Regression tests for GH #295.
+#
+# A crowd hidden by `hide_for_crowd_if_valid_n_below` comes back from
+# `saros::makeme()` as an empty data frame and not as a plot. Variant 3 asks
+# for one crowd at a time and handed the result to `saros::n_range2()`, which
+# takes nothing but a plot, so the chapter of a target group below the
+# threshold stopped under Quarto.
+#
+# What `makeme()` returns can only be seen by running saros, which CI does not
+# have. The test that renders such a chapter is in
+# test-generated_qmd_renders.R. The scan here pins the mechanism wherever the
+# suite runs: a line that needs the plot of one crowd stands inside a check
+# that there is a plot.
+
+# For each line of `template` that contains `needle`: is it inside an open
+# `if (inherits(<object>, 'ggplot')) {{` block? The block is closed by a line
+# that holds `}}` and nothing else.
+inside_plot_check <- function(template, object, needle) {
+  lines <- strsplit(template, "\n", fixed = TRUE)[[1]]
+  opens <- which(grepl(
+    paste0("if (inherits(", object, ", 'ggplot')) {{"), lines,
+    fixed = TRUE
+  ))
+  closes <- which(trimws(lines) == "}}")
+  vapply(
+    which(grepl(needle, lines, fixed = TRUE)),
+    function(at) {
+      open <- opens[opens < at]
+      length(open) > 0L && !any(closes > max(open) & closes < at)
+    },
+    logical(1)
+  )
+}
+
+testthat::test_that("the plot-check reader sees the reported block", {
+  # Guards the guard, with the block from the issue, its repair, and a check
+  # that is closed before the plot is used.
+  reported <- paste(
+    "plot <- saros::makeme(crowd='target')",
+    "nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    "saros::girafe(ggobj = plot)",
+    sep = "\n"
+  )
+  repaired <- paste(
+    "plot <- saros::makeme(crowd='target')",
+    "x <- ''",
+    "if (inherits(plot, 'ggplot')) {{",
+    "  nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    "  saros::girafe(ggobj = plot)",
+    "}}",
+    sep = "\n"
+  )
+  closed_too_early <- paste(
+    "if (inherits(plot, 'ggplot')) {{",
+    "  nrange <- stringi::stri_c('N = ', saros::n_range2(plot))",
+    "}}",
+    "saros::girafe(ggobj = plot)",
+    sep = "\n"
+  )
+  draw <- "girafe(ggobj = plot)"
+  count <- "n_range2(plot)"
+
+  testthat::expect_identical(inside_plot_check(reported, "plot", draw), FALSE)
+  testthat::expect_identical(inside_plot_check(reported, "plot", count), FALSE)
+  testthat::expect_identical(inside_plot_check(repaired, "plot", draw), TRUE)
+  testthat::expect_identical(inside_plot_check(repaired, "plot", count), TRUE)
+  testthat::expect_identical(inside_plot_check(closed_too_early, "plot", draw), FALSE)
+  testthat::expect_identical(inside_plot_check(closed_too_early, "plot", count), TRUE)
+  # A check on another object does not count.
+  testthat::expect_identical(inside_plot_check(repaired, "plots", draw), FALSE)
+})
+
+testthat::test_that("a template checks that it got a plot before it uses the plot of one crowd", {
+  checked <- 0L
+  for (variant in chunk_template_variants()) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    for (i in seq_len(nrow(templates))) {
+      template <- templates$.template[i]
+      calls <- crowd_calls(template)
+      label <- template_label(templates, i, variant)
+
+      # The result of a call for one crowd is the plot itself, or the empty
+      # data frame of a hidden crowd. A list of crowds is looped over, and a
+      # hidden crowd is not in it.
+      for (object in unique(calls$object[!calls$kept_as_list])) {
+        for (needle in paste0(c("girafe(ggobj = ", "n_range2("), object, ")")) {
+          inside <- inside_plot_check(template, object, needle)
+          testthat::expect_true(all(inside), info = paste0(label, ": ", needle))
+          checked <- checked + length(inside)
+        }
+      }
+    }
+  }
+  # Positive control: variant 3 draws four such plots and counts N for each.
+  testthat::expect_gte(checked, 8L)
 })
