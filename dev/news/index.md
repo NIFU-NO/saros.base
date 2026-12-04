@@ -1,6 +1,6 @@
 # Changelog
 
-## saros.base 2.0.0.9000
+## saros.base 2.0.0.9001
 
 Development version of the 2.x line. It is not on CRAN. The 1.x line
 continues on the `v1` branch, which receives bug fixes only.
@@ -23,6 +23,19 @@ behave differently is listed here as it lands.
   ([\#286](https://github.com/NIFU-NO/saros.base/issues/286)). A site
   that uses server-side includes in its restricted folders must now turn
   them on itself.
+- A mesos report drafted with the chunk templates of variant 2, 3 or 4
+  now needs a saros that has `n_range(crowd = )`
+  ([\#280](https://github.com/NIFU-NO/saros.base/issues/280)). That is
+  the development version of saros on GitHub, which its own NEWS calls
+  1.6.3 and which is not on CRAN yet; saros 1.6.2 from CRAN does not
+  have the argument, and neither does a development build of saros from
+  before December 2026, although it carries the same version number.
+  With a saros that lacks it, every chapter with a table of a
+  categorical variable stops with `unused argument (crowd = ...)` in
+  `saros::n_range()`. Chapter files that are already drafted are not
+  affected, and neither are reports drafted with variants 1 and 5. To
+  keep drafting mesos reports for saros 1.6.2, stay on the 1.x line:
+  `pak::pak("NIFU-NO/saros.base@v1.3.1")`.
 
 ### Bug fixes
 
@@ -73,6 +86,20 @@ behave differently is listed here as it lands.
   caption of those tables in a report drafted anew**; a chapter file
   that is already drafted keeps the old line until it is drafted again,
   or until the `N=` in front of `` `{r} x` `` is deleted by hand.
+- In a mesos report, the line under a table of a categorical variable
+  now gives the N of the crowd the table shows
+  ([\#280](https://github.com/NIFU-NO/saros.base/issues/280)). The
+  `cat_table_html` templates of variants 2, 3 and 4 make one table for
+  the target group and one for the others, but counted N on the whole
+  chapter data. With 20 respondents in the group and 30 others, both
+  tables said 50, while their own `Total (N)` columns said 20 and 30.
+  The count is now asked for the crowd of its table. In variants 2 and
+  4, where the tabs are named by the crowd labels, the crowd is found
+  from the labels saros is set to use, so translated labels work. The
+  figures were not affected. **This changes those lines in a report
+  drafted anew, and such a report needs the development version of
+  saros** (see Breaking changes); chapter files that are already drafted
+  keep the old count until they are drafted again.
 - Captions of tables with an independent variable now name it
   ([\#291](https://github.com/NIFU-NO/saros.base/issues/291)). Two of
   the default `cat_table_html` templates wrote a caption without it. In
