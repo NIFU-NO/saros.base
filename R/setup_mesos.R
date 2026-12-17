@@ -47,13 +47,20 @@ process_filename_by_level <- function(filename, path_lvl, total_levels, is_child
 
 # Helper: Create include content with relative path
 #
-# Every stub includes the file one directory above it, so the hop is always a
-# single "../" regardless of depth. `create_includes_content_path_df()` emits
-# one stub per level and `process_mesos_subfolders()` has already split
-# `mesos_var_subfolder` into one element per directory, so consecutive levels
-# differ by exactly one path component.
-create_include_content <- function(filename_parent, prefix, suffix) {
-    paste0(prefix, "../", filename_parent, suffix)
+# Every stub includes the file one directory above it, but the path is written
+# for the folder of the page being rendered: Quarto resolves a nested include
+# from there, not from the folder of the file that holds it. The page is at
+# level 1, so the file above a stub at level `path_lvl` is `path_lvl`
+# directories above the page. `create_includes_content_path_df()` emits one
+# stub per level and `process_mesos_subfolders()` has already split
+# `mesos_var_subfolder` into one element per directory, so a level is always
+# one directory.
+#
+# Read on its own, a stub therefore seems to point too far up. It was changed
+# to a single "../" for that reason (GH #212), after which every stub above the
+# page included itself and no page rendered (GH #276).
+create_include_content <- function(filename_parent, path_lvl, prefix, suffix) {
+    paste0(prefix, strrep("../", path_lvl), filename_parent, suffix)
 }
 
 # Helper: Add title YAML if file requires it
@@ -83,7 +90,7 @@ process_file_at_level <- function(filename_parent, path_lvl, total_levels,
         filename_child <- fs::path(mesos_groups_abbr, filename_child)
     }
 
-    content <- create_include_content(filename_parent_processed, prefix, suffix)
+    content <- create_include_content(filename_parent_processed, path_lvl, prefix, suffix)
 
     data.frame(
         content = content,
