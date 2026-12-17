@@ -301,9 +301,13 @@ behave differently is listed here as it lands.
   itself. The rest of
   [\#212](https://github.com/NIFU-NO/saros.base/issues/212) stands: the
   chapter sources are not overwritten, and subfolders nest. **To repair
-  a project set up with one of those three versions, run the function
-  again.** That writes every stub anew, so text that was added to a stub
-  is lost; to keep it, correct the path in the stub by hand.
+  a project set up with one of those three versions, draft the chapters
+  again and then run the function again.** Drafting gives the chapters
+  the line of [\#275](https://github.com/NIFU-NO/saros.base/issues/275),
+  which is described below; a project that replaces `params$` by
+  `parameters$` in them can leave it out. Running the function writes
+  every stub anew, so text that was added to a stub is lost; to keep it,
+  correct the path in the stub by hand.
 - The pages of a mesos project now get their mesos variable and group
   ([\#275](https://github.com/NIFU-NO/saros.base/issues/275)). The chunk
   templates of variants 2, 3 and 4 read `params$mesos_var` and
