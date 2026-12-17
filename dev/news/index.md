@@ -304,6 +304,34 @@ behave differently is listed here as it lands.
   a project set up with one of those three versions, run the function
   again.** That writes every stub anew, so text that was added to a stub
   is lost; to keep it, correct the path in the stub by hand.
+- The pages of a mesos project now get their mesos variable and group
+  ([\#275](https://github.com/NIFU-NO/saros.base/issues/275)). The chunk
+  templates of variants 2, 3 and 4 read `params$mesos_var` and
+  `params$mesos_group`.
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  writes both to the `_metadata.yml` files, so that they are neither
+  written into every page nor need a copy of the chapter for every
+  group, but knitr makes `params` from the YAML of the page alone. Every
+  such page therefore stopped in `saros::makeme()`, unless the project
+  replaced `params$` by `parameters$` in the drafted chapters. The chunk
+  at the top of each drafted chapter that builds `parameters` from the
+  `_metadata.yml` files now also defines `params` from it, where the
+  page has no `params` of its own. The templates are unchanged, a
+  chapter with the values in its own YAML renders by itself as before,
+  and a project that replaces `params$` by `parameters$` can go on doing
+  so. A chapter that is already drafted gets the line when it is drafted
+  again.
+- [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  can be run again on the same source files
+  ([\#324](https://github.com/NIFU-NO/saros.base/issues/324)). It puts
+  `../../` in front of the data paths in them, so that a page finds its
+  data from the folder of its group, and it did so on every run. After a
+  second run the pages stopped with `cannot open the connection`. A path
+  that starts with the replacement already is now left alone, with a
+  message that says so. A project with a source file whose path began
+  with `../../` before the first run has to add the second `../../` by
+  hand. `read_syntax_pattern = NULL` still leaves the source files alone
+  altogether.
 
 ### Documentation
 

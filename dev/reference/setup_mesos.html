@@ -114,7 +114,10 @@ be set. Optional but recommended.</p></dd>
 
 <dt id="arg-read-syntax-pattern-read-syntax-replacement">read_syntax_pattern, read_syntax_replacement<a class="anchor" aria-label="anchor" href="#arg-read-syntax-pattern-read-syntax-replacement"></a></dt>
 <dd><p>Optional strings, any
-regex pattern to search and replace in the qmd-files. If NULL, will ignore it.</p></dd>
+regex pattern to search and replace in the qmd-files. If NULL, will ignore it.
+A replacement that adds to the end of what it replaces, as the default
+does, is not added a second time, so the function can be run again on the
+same files. Any other replacement is made on every run.</p></dd>
 
 
 <dt id="arg-qmd-regex">qmd_regex<a class="anchor" aria-label="anchor" href="#arg-qmd-regex"></a></dt>

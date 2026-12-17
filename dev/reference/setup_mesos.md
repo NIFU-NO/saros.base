@@ -57,7 +57,10 @@ setup_mesos(
 - read_syntax_pattern, read_syntax_replacement:
 
   Optional strings, any regex pattern to search and replace in the
-  qmd-files. If NULL, will ignore it.
+  qmd-files. If NULL, will ignore it. A replacement that adds to the end
+  of what it replaces, as the default does, is not added a second time,
+  so the function can be run again on the same files. Any other
+  replacement is made on every run.
 
 - qmd_regex:
 
