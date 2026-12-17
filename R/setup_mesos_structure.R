@@ -162,7 +162,7 @@ setup_mesos_structure <- function(
 
   cli::cli_alert_info("Creating mesos structure in {.path {main_directory}}")
 
-  create_mesos_stubs_from_main_files(
+  is_used <- create_mesos_stubs_from_main_files(
     mesos_df = mesos_df,
     main_directory = main_directory,
     mesos_var_subfolder = mesos_var_subfolder,
@@ -175,7 +175,7 @@ setup_mesos_structure <- function(
 
   if (adjust_paths) {
     before <- lapply(files_to_process, readLines, warn = FALSE)
-    adjust_data_paths(files_to_process, read_syntax_pattern, read_syntax_replacement)
+    adjust_data_paths(files_to_process, read_syntax_pattern, read_syntax_replacement, is_used)
     after <- lapply(files_to_process, readLines, warn = FALSE)
     n_changed <- mapply(function(x, y) sum(x != y), before, after)
     if (sum(n_changed) > 0) {

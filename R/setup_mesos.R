@@ -172,10 +172,13 @@ default_read_syntax_replacement <- function(files_to_process, main_directory,
 }
 
 # Helper: Replace in each source file by its own replacement
-adjust_data_paths <- function(files, pattern, replacement) {
+#
+# A source file that no page includes is left alone: the new path would be right
+# from the pages, and no longer from where the file is used.
+adjust_data_paths <- function(files, pattern, replacement, is_used) {
     replacement <- rep_len(replacement, length(files))
-    for (one in unique(replacement)) {
-        search_and_replace_files(files[replacement == one], pattern, one)
+    for (one in unique(replacement[is_used])) {
+        search_and_replace_files(files[is_used & replacement == one], pattern, one)
     }
     invisible(files)
 }
@@ -202,6 +205,8 @@ mesos_names_in_main <- function(files_to_process, main_directory) {
 # the name they look for, the chain is complete, and a stub would overwrite it
 # (GH #212). Where it is not, the chain needs one more link, or no page renders
 # (GH #331).
+#
+# Returns the stubs, and for each source file whether the pages include it.
 main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
                                  mesos_var_subfolder, prefix, suffix) {
     way <- path_to_mesos_sources(files_to_process, main_directory)
@@ -217,20 +222,30 @@ main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
         source = files_to_process,
         stringsAsFactors = FALSE
     )
-    stubs <- stubs[!(way == "" & names == basename(files_to_process)), , drop = FALSE]
+    needs_stub <- !(way == "" & names == basename(files_to_process))
 
     # A file that is there already and is not a stub holds someone's text. The
-    # pages include it, as they did before, and it is never written over.
+    # pages include it, as they did before, and it is never written over. It can
+    # still lead on to the source file, as a stub with a text added to it does.
     is_taken <- vapply(seq_len(nrow(stubs)), FUN.VALUE = logical(1), FUN = function(i) {
-        file.exists(stubs$path[i]) &&
+        needs_stub[i] && file.exists(stubs$path[i]) &&
             !is_include_stub(stubs$path[i], basename(stubs$source[i]), prefix, suffix)
     })
-    if (any(is_taken)) {
+    leads_on <- vapply(seq_len(nrow(stubs)), FUN.VALUE = logical(1), FUN = function(i) {
+        is_taken[i] && has_include_of(stubs$path[i], basename(stubs$source[i]), prefix)
+    })
+    is_unused <- is_taken & !leads_on
+    if (any(leads_on)) {
         cli::cli_inform(c(
-            "i" = "Left {.file {stubs$path[is_taken]}} as {?it is/they are}, as {?it is/they are} not written by this function. The pages include {?it/them}, and not {.file {stubs$source[is_taken]}}."
+            "i" = "Left {.file {stubs$path[leads_on]}} as {?it is/they are}, as {?it is/they are} not written by this function. The pages include {.file {stubs$source[leads_on]}} through {?it/them}."
         ))
     }
-    stubs[!is_taken, , drop = FALSE]
+    if (any(is_unused)) {
+        cli::cli_inform(c(
+            "i" = "Left {.file {stubs$path[is_unused]}} as {?it is/they are}, as {?it is/they are} not written by this function. The pages include {?it/them}, and not {.file {stubs$source[is_unused]}}."
+        ))
+    }
+    list(stubs = stubs[needs_stub & !is_taken, , drop = FALSE], is_used = !is_unused)
 }
 
 # Helper: Does a file hold one include of a file called `name`, and nothing else?
@@ -242,6 +257,15 @@ is_include_stub <- function(file, name, prefix, suffix) {
     }
     target <- substr(text, nchar(trimws(prefix)) + 1L, nchar(text) - nchar(trimws(suffix)))
     identical(basename(trimws(target)), name)
+}
+
+# Helper: Does a file include a file called `name`, among whatever else it holds?
+has_include_of <- function(file, name, prefix) {
+    lines <- readLines(file, warn = FALSE)
+    is_include <- grepl("\\{\\{<\\s*include\\s", lines) | grepl(trimws(prefix), lines, fixed = TRUE)
+    # The whole name, as `_ch.qmd` is also the end of `other_ch.qmd`
+    has_name <- grepl(paste0("(^|[/\\\\\"'\\s])\\Q", name, "\\E([\"'\\s>]|$)"), lines, perl = TRUE)
+    any(is_include & has_name)
 }
 
 # Helper: Refuse to write a stub over a source file
@@ -695,6 +719,7 @@ write_group_metadata <- function(yml_contents) {
     }
 }
 
+# Returns, for each of `files_to_process`, whether the pages include it
 create_mesos_stubs_from_main_files <- function(mesos_df,
                                                main_directory,
                                                mesos_var_subfolder,
@@ -732,7 +757,7 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
     )
 
     # The link from `main_directory` to source files that are kept elsewhere
-    main_stubs <- main_directory_stubs(
+    in_main <- main_directory_stubs(
         files_to_process = files_to_process,
         main_directory = main_directory,
         mesos_df = mesos_df,
@@ -740,9 +765,9 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         prefix = prefix,
         suffix = suffix
     )
-    validate_one_source_per_page(files_to_process, names_in_main, main_stubs)
-    warn_mesos_page_depths(main_stubs$path, mesos_df, mesos_var_subfolder)
-    write_stub_files(main_stubs)
+    validate_one_source_per_page(files_to_process, names_in_main, in_main$stubs)
+    warn_mesos_page_depths(in_main$stubs$path, mesos_df, mesos_var_subfolder)
+    write_stub_files(in_main$stubs)
 
     # For each mesos_var
     for (j in seq_len(length(mesos_df))) {
@@ -771,6 +796,8 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         )
         write_group_metadata(yml_contents)
     }
+
+    invisible(in_main$is_used)
 }
 
 
@@ -869,7 +896,7 @@ setup_mesos <- function(
         )
     }
 
-    create_mesos_stubs_from_main_files(
+    is_used <- create_mesos_stubs_from_main_files(
         mesos_df = mesos_df,
         main_directory = main_directory,
         mesos_var_subfolder = mesos_var_subfolder,
@@ -887,7 +914,8 @@ setup_mesos <- function(
         adjust_data_paths(
             files = files_to_process,
             pattern = read_syntax_pattern,
-            replacement = read_syntax_replacement
+            replacement = read_syntax_replacement,
+            is_used = is_used
         )
     }
 

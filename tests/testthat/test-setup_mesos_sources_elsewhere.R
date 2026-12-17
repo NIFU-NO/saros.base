@@ -306,6 +306,49 @@ testthat::test_that("a replacement is one string or one for each file, in both f
   }
 })
 
+testthat::test_that("a source file that no page includes is not changed (#331)", {
+  raw <- "d <- readRDS('1_Ch1/data_1_Ch1.rds')"
+  # `own` is the file that is in `main_directory` before the run.
+  run <- function(fn, own) {
+    root <- local_layout(".", "out", envir = parent.frame())
+    fs::dir_create(fs::path(root, "out"))
+    writeLines(own, fs::path(root, "out", "_1_Ch1.qmd"))
+    said <- testthat::capture_messages(run_mesos(fn, root, ".", "out"))
+    list(
+      root = root, said = gsub("\\s+", " ", paste(said, collapse = " ")),
+      line = readLines(fs::path(root, "_1_Ch1.qmd"))[2]
+    )
+  }
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    # The last one includes a file whose name only ends in the same way.
+    for (own in c("MY TEXT", "See _1_Ch1.qmd", '{{< include "../../../other_1_Ch1.qmd" >}}')) {
+      r <- run(fn, own)
+      testthat::expect_identical(r$line, raw, info = paste(fn, own))
+      testthat::expect_match(r$said, "The pages include it, and not", fixed = TRUE, info = paste(fn, own))
+    }
+
+    # A stub with a text added to it, or written by hand, leads on to the source
+    # file, so the data path has to be right from the pages.
+    for (own in list(
+      c("MY TEXT", "", '{{< include "../../../_1_Ch1.qmd" >}}'),
+      "{{< include ../../../_1_Ch1.qmd >}}"
+    )) {
+      r <- run(fn, own)
+      testthat::expect_false(identical(r$line, raw), info = paste(fn, own[1]))
+      testthat::expect_match(r$said, "through it", fixed = TRUE, info = paste(fn, own[1]))
+      testthat::expect_no_match(r$said, "and not", fixed = TRUE, info = paste(fn, own[1]))
+      if (length(own) > 1) expect_pages_reach(r$root, "out", ".", info = fn)
+    }
+
+    # Both in `main_directory`: the pages include the one with the underscore.
+    files <- c("out/ch.qmd", "out/_ch.qmd")
+    root <- local_files(files)
+    run_on_files(fn, root, files)
+    testthat::expect_identical(readLines(file.path(root, files[1]))[2], "d <- readRDS('d.rds')", info = fn)
+    testthat::expect_identical(readLines(file.path(root, files[2]))[2], "d <- readRDS('../../d.rds')", info = fn)
+  }
+})
+
 testthat::test_that("pages at different depths are reported for the stub in main_directory too (#331)", {
   two_vars <- list(data.frame(f_uni = c("A", "B")), data.frame(region = c("North", "South")))
   root <- local_layout(".", "out")
