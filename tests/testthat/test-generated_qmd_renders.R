@@ -179,11 +179,12 @@ draft_mesos <- function(path, variant,
                         data = saros.base::ex_survey,
                         mesos_var = "f_uni",
                         group = mesos_group,
-                        setup = character()) {
+                        setup = character(),
+                        dep = "b_1, c_1, open_comments") {
   chapter_structure <- suppressMessages(suppressWarnings(
     saros.base::refine_chapter_overview(
       chapter_overview = data.frame(
-        chapter = "Ch1", dep = "b_1, c_1, open_comments", indep = "x1_sex"
+        chapter = "Ch1", dep = dep, indep = "x1_sex"
       ),
       data = data,
       label_separator = " - ",
@@ -491,6 +492,62 @@ testthat::test_that("a variant 3 chapter renders when the target group is hidden
   html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
   widgets <- lengths(regmatches(html, gregexpr("girafe html-widget", html, fixed = TRUE)))
   testthat::expect_identical(widgets, others_plots)
+})
+
+testthat::test_that("the open answers of the target group are shown when the group is large enough (#311)", {
+  # The threshold is compared with the respondents of the group, not with its
+  # answers. Variants 2 and 4 listed the answers whatever the threshold was,
+  # next to figures that were hidden because the group was too small. Variant 3
+  # hid them at any threshold above the number of answers.
+  skip_unless_renderable()
+  skip_unless_saros_counts_crowds()
+
+  ex <- saros.base::ex_survey
+  answered <- !is.na(ex$open_comments)
+  answer_ids <- sub("^.*(symbols #[0-9]+)$", "\\1", ex$open_comments[answered])
+  from_group <- ex$f_uni[answered] == mesos_group
+  size <- sum(ex$f_uni == mesos_group, na.rm = TRUE)
+  # Positive control on the data: far fewer answers than respondents, so the
+  # two ways to count part at these thresholds.
+  testthat::expect_gt(sum(from_group), 1L)
+  testthat::expect_lt(sum(from_group), size / 2)
+
+  for (variant in c(2, 3, 4)) {
+    # As many respondents as the threshold asks for, and one too few.
+    for (threshold in c(size, size + 1L)) {
+      info <- paste0("variant ", variant, ", threshold ", threshold)
+      path <- withr::local_tempdir()
+      draft_mesos(
+        path, variant,
+        dep = "open_comments",
+        setup = paste0(
+          "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+          threshold, "), fn_name = 'makeme', quiet = TRUE)"
+        )
+      )
+      rendered <- tryCatch(
+        {
+          withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+          "rendered"
+        },
+        error = function(e) conditionMessage(e)
+      )
+      testthat::expect_identical(rendered, "rendered", info = info)
+      html_file <- fs::path(path, "1_Ch1.html")
+      testthat::expect_true(fs::file_exists(html_file), info = info)
+      if (!fs::file_exists(html_file)) next
+      html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+      # Positive control: the block of the table is on the page either way.
+      testthat::expect_match(html, "gt_table", fixed = TRUE, info = info)
+      shown <- vapply(
+        answer_ids,
+        function(id) grepl(paste0(id, "(?![0-9])"), html, perl = TRUE),
+        logical(1),
+        USE.NAMES = FALSE
+      )
+      testthat::expect_identical(shown, from_group & threshold <= size, info = info)
+    }
+  }
 })
 
 testthat::test_that("a mesos table caption gives the N of its own crowd", {

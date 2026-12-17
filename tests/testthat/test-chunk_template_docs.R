@@ -104,6 +104,40 @@ testthat::test_that("variants 2, 3 and 4 are the ones that read the mesos parame
   }
 })
 
+testthat::test_that("the open answers of a mesos report follow the size of the group in every variant (#311)", {
+  # `saros::makeme()` compares `hide_for_crowd_if_valid_n_below` with the number
+  # of answers, and few respondents write one. So the three rules that count
+  # answers are off in the call, and the template compares the threshold with
+  # the respondents of the group. Variants 2 and 4 had the rules off and no
+  # comparison, and variant 3 had neither.
+  for (variant in 2:4) {
+    templates <- saros.base::get_chunk_template_defaults(variant)
+    chr_table <- templates$.template[templates$.template_name == "chr_table"]
+    info <- paste("variant", variant)
+    for (rule in c("valid_n", "category_n", "cell_n")) {
+      testthat::expect_match(
+        chr_table, paste0("hide_for_crowd_if_", rule, "_below = 0"),
+        fixed = TRUE, info = info
+      )
+    }
+
+    # In this order: the table is made, emptied for a small group, and shown.
+    # All three name the same object.
+    lines <- strsplit(chr_table, "\n", fixed = TRUE)[[1]]
+    made <- grep("^[a-z_.{}]+ <- *$", lines)
+    emptied <- grep("hide_for_crowd_if_valid_n_below)) ", lines, fixed = TRUE)
+    shown <- grep("^gt::gt[(]", lines)
+    testthat::expect_identical(lengths(list(made, emptied, shown)), c(1L, 1L, 1L), info = info)
+    testthat::expect_true(made < emptied && emptied < shown, info = info)
+    object <- sub(" <- *$", "", lines[made])
+    testthat::expect_identical(
+      c(sub("^.*[)] ([^ ]+) <- data[.]frame[(][)]$", "\\1", lines[emptied]), lines[shown]),
+      c(object, paste0("gt::gt(", object, ")")),
+      info = info
+    )
+  }
+})
+
 testthat::test_that("a template calls the makeme type of its own name, chr_table excepted", {
   for (variant in chunk_template_variants()) {
     templates <- saros.base::get_chunk_template_defaults(variant)
