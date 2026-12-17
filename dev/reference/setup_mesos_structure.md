@@ -17,7 +17,10 @@ setup_mesos_structure(
   files_taking_title = c("index.qmd", "report.qmd"),
   subtitle_separator = " - ",
   include_prefix = "{{< include \"",
-  include_suffix = "\" >}}"
+  include_suffix = "\" >}}",
+  read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
+  read_syntax_replacement = paste0("readRDS('", path_up_from_mesos_page(mesos_groups,
+    mesos_var_subfolder))
 )
 ```
 
@@ -74,6 +77,21 @@ setup_mesos_structure(
 
   Strings for the include directive in stub QMD files. Default creates
   Quarto-style includes: `{{< include "..." >}}`
+
+- read_syntax_pattern, read_syntax_replacement:
+
+  Strings, a regex pattern to search for in `files_to_process` and what
+  to replace it by. **This changes the source files.** A chapter from
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  reads its data with a path that is right from its own folder, but the
+  pages are rendered from the folders of the groups. The default puts
+  one `../` in front of such a path for each folder between
+  `main_directory` and the pages: two, and one more for each folder in
+  `mesos_var_subfolder`. It leaves absolute paths alone, as well as
+  paths that start with `../` or `./`, so the function can be run again
+  on the same files. It also leaves all paths alone in a project with
+  `execute-dir: project`, where they are right as they are. Set
+  `read_syntax_pattern = NULL` to leave the source files unchanged.
 
 ## Value
 

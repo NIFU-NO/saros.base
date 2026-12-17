@@ -336,6 +336,38 @@ behave differently is listed here as it lands.
   with `../../` before the first run has to add the second `../../` by
   hand. `read_syntax_pattern = NULL` still leaves the source files alone
   altogether.
+- `setup_mesos(mesos_var_subfolder = )` now writes data paths that fit
+  the depth of the pages
+  ([\#329](https://github.com/NIFU-NO/saros.base/issues/329)). It put
+  `../../` in front of the data paths in the source files whatever the
+  depth was. That is right for a page in `<mesos_var>/<group>/`, but
+  with a subfolder the page is one folder further down, and every page
+  stopped with `cannot open the connection`. The default of
+  `read_syntax_replacement` now has one `../` more for each folder in
+  `mesos_var_subfolder`. Without a subfolder nothing changes, and
+  neither does a value that you give yourself. Where
+  `mesos_var_subfolder` gives the mesos variables different depths, the
+  path can be right for only some of the pages, since they share the
+  source files. It then stays right for those that are the least far
+  down, and a warning names the other mesos variables. A source file
+  that an earlier version has changed still has the short path: draft
+  the chapter again, or add the missing `../` by hand, before you run
+  the function.
+- [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  now adjusts the data paths in the source files, as
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  does ([\#330](https://github.com/NIFU-NO/saros.base/issues/330)).
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  writes a path that is right from the folder of the chapter, while the
+  pages are rendered from the folders of the groups, so no page found
+  its data unless the paths were corrected by hand. **The function
+  therefore changes the files in `files_to_process`, which it did not do
+  before**, and says on how many lines. It leaves alone what renders
+  today: absolute paths, paths that start with `../` or `./`, and all
+  paths in a project with `execute-dir: project`. Two new arguments,
+  `read_syntax_pattern` and `read_syntax_replacement`, work as in
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md),
+  and `read_syntax_pattern = NULL` leaves the source files unchanged.
 
 ### Documentation
 
