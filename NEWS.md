@@ -1,3 +1,8 @@
+# saros.base 1.3.3
+
+## Bug fixes
+- `setup_mesos()` and `setup_mesos_structure()` again write include paths that Quarto can follow (#276). In a mesos project set up with 1.3.0, 1.3.1 or 1.3.2, no page rendered: Quarto stopped with `RangeError: Maximum call stack size exceeded`. Quarto resolves a nested `{{< include >}}` from the folder of the page being rendered, not from the folder of the file that holds it. The page of a group therefore includes `../_chapter.qmd`, the stub in the folder above includes `../../_chapter.qmd`, and each folder further up adds one `../`. Up to 1.2.0 the stubs were written that way. #212 took the growing path for a fault and changed every include to `../_chapter.qmd`, with which a stub above the group folders includes itself. The rest of #212 stands: the chapter sources are not overwritten, and subfolders nest. **To repair a project set up with one of those three versions, run the function again.** That writes every stub anew, so text that was added to a stub is lost; to keep it, correct the path in the stub by hand.
+
 # saros.base 1.3.2
 
 ## Bug fixes
