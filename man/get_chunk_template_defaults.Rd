@@ -89,10 +89,19 @@ chunks: the caption text of a figure comes from
 
 A mesos report compares one group, the target, with everyone else. Variants
 2, 3 and 4 take the group from \code{params$mesos_var} and \code{params$mesos_group},
-so a chapter drafted with them needs those two parameters to render. Their
-\code{chr_table} shows the answers of the target group only. In variants 2 and
-4, a crowd that the \verb{hide_for_crowd_if_*} rules of \code{saros::makeme()} leave
-with nothing to show gets no tab.
+so a chapter drafted with them needs those two parameters to render. In
+variants 2 and 4, a crowd that the \verb{hide_for_crowd_if_*} rules of
+\code{saros::makeme()} leave with nothing to show gets no tab.
+
+Their \code{chr_table} shows the open answers of the target group only. A report
+that has set \code{hide_for_crowd_if_valid_n_below} with
+\code{saros::global_settings_set()} shows them when the group has at least that
+many respondents in the data of the chapter. For figures and other tables
+\code{saros::makeme()} compares that number with the answers to the question. Few
+respondents write an open answer, so that would leave out the answers of most
+groups, large ones included. The other \verb{hide_for_crowd_if_*_n_below} rules
+do not apply to open answers. An answer can still say who wrote it: read the
+open answers before a report is published.
 
 The tabs carry the crowd labels of saros, which are \code{Target} and \code{Others}
 unless the report has set its own earlier in the chapter:
