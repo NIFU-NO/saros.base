@@ -231,8 +231,12 @@ main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
         needs_stub[i] && file.exists(stubs$path[i]) &&
             !is_include_stub(stubs$path[i], basename(stubs$source[i]), prefix, suffix)
     })
+    main <- canonical_path(if (has_main_directory(main_directory)) fs::path_join(main_directory) else ".")
+    page_folders <- vapply(unique(mesos_page_depths(mesos_df, mesos_var_subfolder)), function(depth) {
+        paste(c(main, rep("page", depth)), collapse = "/")
+    }, character(1))
     leads_on <- vapply(seq_len(nrow(stubs)), FUN.VALUE = logical(1), FUN = function(i) {
-        is_taken[i] && has_include_of(stubs$path[i], basename(stubs$source[i]), prefix)
+        is_taken[i] && has_include_of(stubs$path[i], stubs$source[i], page_folders, prefix, suffix)
     })
     is_unused <- is_taken & !leads_on
     if (any(leads_on)) {
@@ -259,13 +263,28 @@ is_include_stub <- function(file, name, prefix, suffix) {
     identical(basename(trimws(target)), name)
 }
 
-# Helper: Does a file include a file called `name`, among whatever else it holds?
-has_include_of <- function(file, name, prefix) {
+# Helper: Does a file include `source`, among whatever else it holds?
+#
+# Quarto resolves an include from the folder of the page, so each target is
+# resolved from `page_folders`, the folders that the pages can be in. A file of
+# the same name elsewhere does not count.
+has_include_of <- function(file, source, page_folders, prefix, suffix) {
     lines <- readLines(file, warn = FALSE)
-    is_include <- grepl("\\{\\{<\\s*include\\s", lines) | grepl(trimws(prefix), lines, fixed = TRUE)
-    # The whole name, as `_ch.qmd` is also the end of `other_ch.qmd`
-    has_name <- grepl(paste0("(^|[/\\\\\"'\\s])\\Q", name, "\\E([\"'\\s>]|$)"), lines, perl = TRUE)
-    any(is_include & has_name)
+    as_written <- stringi::stri_match_all_regex(
+        lines, "\\{\\{<\\s*include\\s+[\"']?([^\"'>]+?)[\"']?\\s*>\\}\\}"
+    )
+    with_prefix <- stringi::stri_match_all_regex(
+        lines, paste0("\\Q", trimws(prefix), "\\E(.+?)\\Q", trimws(suffix), "\\E")
+    )
+    targets <- trimws(unlist(lapply(c(as_written, with_prefix), function(.x) .x[, 2])))
+    targets <- unique(targets[!is.na(targets) & nzchar(targets)])
+    if (length(targets) == 0L) {
+        return(FALSE)
+    }
+    resolved <- unlist(lapply(targets, function(target) {
+        if (fs::is_absolute_path(target)) target else file.path(page_folders, target)
+    }))
+    canonical_files(source) %in% canonical_files(as.character(fs::path_norm(resolved)))
 }
 
 # Helper: Refuse to write a stub over a source file

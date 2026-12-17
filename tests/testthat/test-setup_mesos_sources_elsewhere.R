@@ -320,11 +320,17 @@ testthat::test_that("a source file that no page includes is not changed (#331)",
     )
   }
   for (fn in c("setup_mesos", "setup_mesos_structure")) {
-    # The last one includes a file whose name only ends in the same way.
-    for (own in c("MY TEXT", "See _1_Ch1.qmd", '{{< include "../../../other_1_Ch1.qmd" >}}')) {
+    # The last two include a file whose name only ends in the same way, and a
+    # file of the same name in another folder. A file with that include alone
+    # would be a stub of an earlier run, and is renewed.
+    for (own in list(
+      "MY TEXT", "See _1_Ch1.qmd", '{{< include "../../../other_1_Ch1.qmd" >}}',
+      c("MY TEXT", '{{< include "../../../elsewhere/_1_Ch1.qmd" >}}')
+    )) {
       r <- run(fn, own)
-      testthat::expect_identical(r$line, raw, info = paste(fn, own))
-      testthat::expect_match(r$said, "The pages include it, and not", fixed = TRUE, info = paste(fn, own))
+      info <- paste(fn, paste(own, collapse = " | "))
+      testthat::expect_identical(r$line, raw, info = info)
+      testthat::expect_match(r$said, "The pages include it, and not", fixed = TRUE, info = info)
     }
 
     # A stub with a text added to it, or written by hand, leads on to the source
