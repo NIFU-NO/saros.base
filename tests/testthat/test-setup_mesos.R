@@ -160,6 +160,91 @@ testthat::test_that("search_and_replace_files handles multiple patterns", {
   unlink(test_file)
 })
 
+testthat::test_that("search_and_replace_files leaves a text that has its replacement already (#324)", {
+  file <- withr::local_tempfile(lines = c(
+    "a <- readRDS('1_Ch1/a.rds')",
+    "b <- readRDS('1_Ch1/b.rds'); c <- readRDS('../1_Ch1/c.rds')",
+    "nothing here"
+  ))
+  run <- function() {
+    saros.base:::search_and_replace_files(
+      files = file, pattern = "readRDS\\('", replacement = "readRDS('../../"
+    )
+  }
+  once <- c(
+    "a <- readRDS('../../1_Ch1/a.rds')",
+    "b <- readRDS('../../1_Ch1/b.rds'); c <- readRDS('../../../1_Ch1/c.rds')",
+    "nothing here"
+  )
+
+  # Nothing to leave alone the first time, and nothing said.
+  testthat::expect_no_message(run())
+  testthat::expect_identical(readLines(file), once)
+  # Every later time the file stays as it is, and the user is told so.
+  testthat::expect_message(run(), "Left 3 paths", fixed = TRUE)
+  testthat::expect_identical(readLines(file), once)
+
+  # A path drafted in between is still replaced, next to those that were.
+  writeLines(c(once, "d <- readRDS('2_Ch2/d.rds')"), file)
+  suppressMessages(run())
+  testthat::expect_identical(readLines(file), c(once, "d <- readRDS('../../2_Ch2/d.rds')"))
+})
+
+testthat::test_that("search_and_replace_files keeps alternatives and group references in a pattern (#324)", {
+  # The pattern is the user's own regex. It is wrapped to leave a replaced text
+  # alone, and the wrapping must not change what the pattern means.
+  file <- withr::local_tempfile(lines = c("x <- qread('a')", "y <- readRDS('b')"))
+  saros.base:::search_and_replace_files(
+    files = file, pattern = "(qread|readRDS)\\('", replacement = "$1('../"
+  )
+  testthat::expect_identical(readLines(file), c("x <- qread('../a')", "y <- readRDS('../b')"))
+
+  writeLines(c("one foo", "one bar"), file)
+  saros.base:::search_and_replace_files(files = file, pattern = "foo|bar", replacement = "baz")
+  testthat::expect_identical(readLines(file), c("one baz", "one baz"))
+
+  # An alternative that the replacement starts with, next to one that it does
+  # not: both are replaced once.
+  writeLines(c("foo", "bar"), file)
+  for (run in 1:2) {
+    suppressMessages(saros.base:::search_and_replace_files(
+      files = file, pattern = "foo|bar", replacement = "foo/"
+    ))
+  }
+  testthat::expect_identical(readLines(file), c("foo/", "foo/"))
+})
+
+testthat::test_that("search_and_replace_files still shortens and removes (#324)", {
+  # The text starts with the replacement before it is replaced, so the rule for
+  # an earlier run must not apply.
+  file <- withr::local_tempfile(lines = "x <- readRDS('data/a.rds')")
+  testthat::expect_no_message(saros.base:::search_and_replace_files(
+    files = file, pattern = "readRDS\\('data/", replacement = "readRDS('"
+  ))
+  testthat::expect_identical(readLines(file), "x <- readRDS('a.rds')")
+
+  saros.base:::search_and_replace_files(files = file, pattern = "x <- ", replacement = "")
+  testthat::expect_identical(readLines(file), "readRDS('a.rds')")
+})
+
+testthat::test_that("setup_mesos() can be run again without moving the data paths (#324)", {
+  main <- withr::local_tempdir()
+  source_file <- fs::path(main, "_1_Ch1.qmd")
+  writeLines("data_1_Ch1 <- readRDS('1_Ch1/data_1_Ch1.rds')", source_file)
+  for (run in 1:3) {
+    suppressMessages(saros.base::setup_mesos(
+      main_directory = main,
+      files_to_process = source_file,
+      mesos_df = list(data.frame(school = c("A", "B")))
+    ))
+    testthat::expect_identical(
+      readLines(source_file),
+      "data_1_Ch1 <- readRDS('../../1_Ch1/data_1_Ch1.rds')",
+      info = paste("run", run)
+    )
+  }
+})
+
 testthat::test_that("search_and_replace_files returns files unchanged if pattern/replacement is NULL", {
   files <- c("file1.txt", "file2.txt")
   

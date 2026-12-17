@@ -42,7 +42,9 @@ group names.}
 be set. Optional but recommended.}
 
 \item{read_syntax_pattern, read_syntax_replacement}{Optional strings, any
-regex pattern to search and replace in the qmd-files. If NULL, will ignore it.}
+regex pattern to search and replace in the qmd-files. If NULL, will ignore it.
+A text that starts with the replacement already is left as it is, so the
+function can be run again on the same files.}
 
 \item{qmd_regex}{String. Experimental feature for allowing Rmarkdown, not yet tested.}
 

@@ -162,11 +162,10 @@ testthat::test_that("a variant 5 chapter renders", {
 ################################################################################
 # The mesos variants (2, 3 and 4).
 #
-# Their templates read `params$mesos_var` and `params$mesos_group`. The
-# chapter's own YAML is the one place from which `params` is known to reach R
-# (#275), so the fixture writes them there. That makes this a test of the
-# templates given `params`. How a mesos project hands `params` to a chapter is
-# the open question of #275 and is not tested here.
+# Their templates read `params$mesos_var` and `params$mesos_group`. The fixture
+# writes them in the chapter's own YAML, as for a chapter that is rendered by
+# itself. The last test of this file goes through `setup_mesos()` instead,
+# where the values are in the `_metadata.yml` files (#275).
 #
 # The mesos variable is not a chapter variable, so `auxiliary_variables` has to
 # keep it in the chapter's data.
@@ -631,6 +630,72 @@ testthat::test_that("a mesos table caption gives the N of its own crowd", {
         sum(rows & (in_group == (crowd == "target"))),
         info = paste0(label, ", ", crowd, if (captions$by_sex[i]) " by x1_sex")
       )
+    }
+  }
+})
+
+testthat::test_that("the pages of a mesos project render, each with its own group (#275, #276, #324)", {
+  # The whole way: draft_report(), setup_mesos(), Quarto. Each step had tests
+  # of its own, and no page came out at the end. The include paths went in
+  # circles (#276), `params` was in `_metadata.yml`, which knitr does not read
+  # (#275), and a second run of setup_mesos() moved the data path (#324).
+  skip_unless_renderable()
+  skip_unless_saros_counts_crowds()
+
+  ex <- saros.base::ex_survey
+  answered <- !is.na(ex$open_comments)
+  answer_ids <- sub("^.*(symbols #[0-9]+)$", "\\1", ex$open_comments[answered])
+  answer_group <- as.character(ex$f_uni[answered])
+  groups <- c("Uni of A", "Uni of B")
+  # Positive control on the data: both groups have answers to tell them apart.
+  testthat::expect_true(all(groups %in% answer_group))
+  testthat::expect_identical(anyDuplicated(answer_ids), 0L)
+
+  for (variant in c(2, 3, 4)) {
+    main <- withr::local_tempdir()
+    chapter <- draft_mesos(main, variant)
+    # Without the `params` that the fixture writes in the chapter's YAML.
+    qmd <- readLines(chapter, warn = FALSE)
+    own_params <- grep("^(params:|  mesos_(var|group): )", qmd)
+    testthat::expect_length(own_params, 3)
+    source_file <- fs::path(main, "_1_Ch1.qmd")
+    writeLines(qmd[-own_params], source_file)
+    fs::file_delete(fs::dir_ls(main, type = "file", regexp = "/[^_/][^/]*[.]qmd$"))
+    cat("project:\n  type: website\n", file = fs::path(main, "_quarto.yml"))
+
+    for (run in 1:2) {
+      suppressMessages(saros.base::setup_mesos(
+        main_directory = main,
+        files_to_process = source_file,
+        mesos_df = list(data.frame(f_uni = groups))
+      ))
+    }
+
+    rendered <- tryCatch(
+      {
+        withr::with_dir(main, quarto::quarto_render(as_job = FALSE, quiet = TRUE))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = paste("variant", variant))
+
+    for (group in groups) {
+      info <- paste0("variant ", variant, ", ", group)
+      html_file <- fs::path(
+        main, "_site", "f_uni", gsub(" ", "_", group, fixed = TRUE), "1_Ch1.html"
+      )
+      testthat::expect_true(fs::file_exists(html_file), info = info)
+      if (!fs::file_exists(html_file)) next
+      html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+      testthat::expect_match(html, "id=\"fig-", fixed = TRUE, info = info)
+      shown <- vapply(
+        answer_ids,
+        function(id) grepl(paste0(id, "(?![0-9])"), html, perl = TRUE),
+        logical(1),
+        USE.NAMES = FALSE
+      )
+      testthat::expect_identical(shown, answer_group == group, info = info)
     }
   }
 })

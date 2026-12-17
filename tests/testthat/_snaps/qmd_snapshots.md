@@ -67,6 +67,7 @@
         parameters <- saros.base::aggregate_metadata_yml()[["params"]]
         if (is.null(parameters$save)) parameters$save <- TRUE
       }
+      if (!exists("params", inherits = FALSE)) params <- parameters
       ```
       ```{r}
       #| label: 'Import data for 1_Bakgrunn'
@@ -210,6 +211,7 @@
         parameters <- saros.base::aggregate_metadata_yml()[["params"]]
         if (is.null(parameters$save)) parameters$save <- TRUE
       }
+      if (!exists("params", inherits = FALSE)) params <- parameters
       ```
       ```{r}
       #| label: 'Import data for 1_Bakgrunn'
@@ -414,6 +416,7 @@
         parameters <- saros.base::aggregate_metadata_yml()[["params"]]
         if (is.null(parameters$save)) parameters$save <- TRUE
       }
+      if (!exists("params", inherits = FALSE)) params <- parameters
       ```
       ```{r}
       #| label: 'Import data for 1_Num'
@@ -470,6 +473,7 @@
         parameters <- saros.base::aggregate_metadata_yml()[["params"]]
         if (is.null(parameters$save)) parameters$save <- TRUE
       }
+      if (!exists("params", inherits = FALSE)) params <- parameters
       ```
       ```{r}
       #| label: 'Import data for 1_Num'
