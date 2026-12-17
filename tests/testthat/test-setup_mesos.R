@@ -17,13 +17,19 @@ testthat::test_that("Handles mesos_var_subfolders correctly", {
     mesos_var_subfolders = subfolders
   )
 
-  # GH #212: every hop is a single "../", and no stub is emitted into
-  # main_directory itself -- that level holds the authored sources and is the
-  # terminus of the chain. Previously this produced a fourth row at
-  # "main/_file1.md" whose include pointed outside main_directory.
+  # Each hop is written for the folder of the page, from which Quarto resolves
+  # the whole chain, so it grows by one "../" per level (GH #276).
+  #
+  # GH #212: no stub is emitted into main_directory itself -- that level holds
+  # the authored sources and is the terminus of the chain. Previously this
+  # produced a fourth row at "main/_file1.md", over the source.
   testthat::expect_equal(result,
     expected = tibble::tibble(
-      content = rep("{{< include \"../_file1.md\" >}}", 3),
+      content = c(
+        "{{< include \"../_file1.md\" >}}",
+        "{{< include \"../../_file1.md\" >}}",
+        "{{< include \"../../../_file1.md\" >}}"
+      ),
       mesos_group = NA_character_, mesos_group_pretty = NA_character_,
       path = fs::as_fs_path(c(
         "main/mesos/sub1/sub2/file1.md",
@@ -52,7 +58,11 @@ testthat::test_that("Handles mesos_groups_abbr with subfolders", {
   testthat::expect_equal(
     result,
     tibble::tibble(
-      content = rep("{{< include \"../_file1.md\" >}}", 3),
+      content = c(
+        "{{< include \"../_file1.md\" >}}",
+        "{{< include \"../../_file1.md\" >}}",
+        "{{< include \"../../../_file1.md\" >}}"
+      ),
       mesos_group = c("groupA", rep(NA_character_, 2)),
       mesos_group_pretty = c("Group A", rep(NA_character_, 2)),
       path = fs::as_fs_path(c(
@@ -79,11 +89,15 @@ testthat::test_that("Handles multiple mesos_groups_abbr", {
   # With no main_directory the authored sources live in the working directory,
   # which is not part of full_dir_path -- so "mesos/_file1.md" is an
   # intermediate level and must still be emitted, otherwise the group stubs'
-  # "../_file1.md" points at nothing. Only the hop length changes here.
+  # "../_file1.md" points at nothing.
   testthat::expect_equal(
     result,
     tibble::tibble(
-      content = rep("{{< include \"../_file1.md\" >}}", 3),
+      content = c(
+        "{{< include \"../_file1.md\" >}}",
+        "{{< include \"../_file1.md\" >}}",
+        "{{< include \"../../_file1.md\" >}}"
+      ),
       mesos_group = c("groupA", "groupB", NA),
       mesos_group_pretty = c("Group A", "Group B", NA),
       path = fs::as_fs_path(c(
@@ -254,17 +268,22 @@ testthat::test_that("process_filename_by_level handles parent files correctly", 
 })
 
 # Tests for create_include_content
-testthat::test_that("create_include_content always points one directory up", {
-  # GH #212: the hop used to scale with the level (rep("../", path_lvl)), but
-  # every stub includes the file in its immediate parent directory, so it is
-  # always a single "../". At any level above the innermost, the deeper form
-  # skipped a directory and eventually escaped main_directory entirely.
-  result <- saros.base:::create_include_content("_file.md", prefix = "{{< include \"", suffix = "\" >}}")
-  testthat::expect_equal(result, "{{< include \"../_file.md\" >}}")
+testthat::test_that("create_include_content climbs one directory per level", {
+  # Quarto resolves every include of a chain from the folder of the page
+  # (GH #276), so the file one directory above a stub at level 2 is two
+  # directories above the page.
+  hop <- function(path_lvl) {
+    saros.base:::create_include_content(
+      "_file.md", path_lvl = path_lvl, prefix = "{{< include \"", suffix = "\" >}}"
+    )
+  }
+  testthat::expect_equal(hop(1), "{{< include \"../_file.md\" >}}")
+  testthat::expect_equal(hop(2), "{{< include \"../../_file.md\" >}}")
+  testthat::expect_equal(hop(3), "{{< include \"../../../_file.md\" >}}")
 })
 
 testthat::test_that("create_include_content works with custom prefix/suffix", {
-  result <- saros.base:::create_include_content("file.qmd", prefix = "[", suffix = "]")
+  result <- saros.base:::create_include_content("file.qmd", path_lvl = 1, prefix = "[", suffix = "]")
   testthat::expect_equal(result, "[../file.qmd]")
 })
 
