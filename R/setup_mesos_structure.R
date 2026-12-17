@@ -29,6 +29,17 @@
 #'   and group name. Default is `" - "`. Set to `NULL` to disable.
 #' @param include_prefix,include_suffix Strings for the include directive in stub
 #'   QMD files. Default creates Quarto-style includes: `{{< include "..." >}}`
+#' @param read_syntax_pattern,read_syntax_replacement Strings, a regex pattern to
+#'   search for in `files_to_process` and what to replace it by. **This changes
+#'   the source files.** A chapter from [draft_report()] reads its data with a
+#'   path that is right from its own folder, but the pages are rendered from the
+#'   folders of the groups. The default puts one `../` in front of such a path
+#'   for each folder between `main_directory` and the pages: two, and one more
+#'   for each folder in `mesos_var_subfolder`. It leaves absolute paths alone, as
+#'   well as paths that start with `../` or `./`, so the function can be run
+#'   again on the same files. It also leaves all paths alone in a project with
+#'   `execute-dir: project`, where they are right as they are. Set
+#'   `read_syntax_pattern = NULL` to leave the source files unchanged.
 #'
 #' @return Invisibly returns a list with information about created files.
 #'
@@ -64,7 +75,11 @@ setup_mesos_structure <- function(
     files_taking_title = c("index.qmd", "report.qmd"),
     subtitle_separator = " - ",
     include_prefix = '{{< include \"',
-    include_suffix = '\" >}}') {
+    include_suffix = '\" >}}',
+    read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
+    read_syntax_replacement = paste0(
+      "readRDS('", path_up_from_mesos_page(mesos_groups, mesos_var_subfolder)
+    )) {
   ## Input validation
 
   # Validate main_directory
@@ -119,6 +134,23 @@ setup_mesos_structure <- function(
   if (!rlang::is_string(include_suffix)) {
     cli::cli_abort("{.arg include_suffix} must be a string, not {.obj_type_friendly {include_suffix}}")
   }
+  if (!is.null(read_syntax_pattern) && !rlang::is_string(read_syntax_pattern)) {
+    cli::cli_abort("{.arg read_syntax_pattern} must be a string or NULL, not {.obj_type_friendly {read_syntax_pattern}}")
+  }
+  if (!is.null(read_syntax_replacement) && !rlang::is_string(read_syntax_replacement)) {
+    cli::cli_abort("{.arg read_syntax_replacement} must be a string or NULL, not {.obj_type_friendly {read_syntax_replacement}}")
+  }
+
+  # The source files were not touched before GH #330, so a project that renders
+  # has paths that are right already: corrected by hand, absolute, or run from
+  # the project folder. The default pattern passes over the first two, and the
+  # last one is settled here.
+  is_default <- missing(read_syntax_pattern) && missing(read_syntax_replacement)
+  adjust_paths <- isTRUE(nzchar(read_syntax_pattern)) && isTRUE(nzchar(read_syntax_replacement)) &&
+    !(is_default && runs_in_project_folder(main_directory))
+  if (adjust_paths && missing(read_syntax_replacement)) {
+    warn_mesos_page_depths(files_to_process, read_syntax_pattern, mesos_df, mesos_var_subfolder)
+  }
 
   ## Create the structure
 
@@ -135,6 +167,16 @@ setup_mesos_structure <- function(
     suffix = include_suffix
   )
 
+  if (adjust_paths) {
+    before <- lapply(files_to_process, readLines, warn = FALSE)
+    search_and_replace_files(files_to_process, read_syntax_pattern, read_syntax_replacement)
+    after <- lapply(files_to_process, readLines, warn = FALSE)
+    n_changed <- mapply(function(x, y) sum(x != y), before, after)
+    if (sum(n_changed) > 0) {
+      cli::cli_alert_info("Changed the data path on {sum(n_changed)} line{?s} of {.file {basename(files_to_process[n_changed > 0])}}, to be right from the folders of the groups")
+    }
+  }
+
   cli::cli_alert_success("Mesos structure created successfully")
 
   invisible(list(
@@ -142,6 +184,28 @@ setup_mesos_structure <- function(
     files_to_process = files_to_process,
     mesos_df = mesos_df
   ))
+}
+
+
+# Do the chunks of the pages below `path` run in the folder of the Quarto
+# project? Quarto runs them in the folder of the page unless the project sets
+# `execute-dir: project`.
+#
+# A project file that cannot be read is Quarto's to report, not a reason to stop
+# here.
+runs_in_project_folder <- function(path) {
+  root <- find_quarto_project_root(fs::path_norm(fs::path_abs(path)))
+  if (is.null(root)) {
+    return(FALSE)
+  }
+  for (file in fs::path(root, c("_quarto.yml", "_quarto.yaml"))) {
+    contents <- tryCatch(suppressWarnings(read_metadata_file(file)), error = function(e) NULL)
+    if (is.list(contents[["project"]]) &&
+      identical(contents[["project"]][["execute-dir"]], "project")) {
+      return(TRUE)
+    }
+  }
+  FALSE
 }
 
 

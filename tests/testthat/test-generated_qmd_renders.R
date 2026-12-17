@@ -756,3 +756,59 @@ testthat::test_that("the pages of a mesos project render, each with its own grou
     }
   }
 })
+
+testthat::test_that("the pages of a mesos project find their data in subfolders, from both functions (#329, #330)", {
+  # The test above has the pages two folders down, where `../../` is right. With
+  # a subfolder they are three down, and setup_mesos_structure() did not write
+  # any `../` at all.
+  skip_unless_renderable()
+
+  groups <- c("Uni of A", "Uni of B")
+  cases <- list(
+    list(fn = "setup_mesos", sub = "Rapport"),
+    list(fn = "setup_mesos_structure", sub = character()),
+    list(fn = "setup_mesos_structure", sub = "Rapport/Del1")
+  )
+  for (case in cases) {
+    info <- paste(case$fn, case$sub)
+    main <- withr::local_tempdir()
+    draft_minimal(main)
+    source_file <- fs::path(main, "_1_Ch1.qmd")
+    fs::file_move(fs::path(main, "1_Ch1.qmd"), source_file)
+    fs::file_delete(fs::dir_ls(main, type = "file", regexp = "/[^_/][^/]*[.]qmd$"))
+    cat("project:\n  type: website\n", file = fs::path(main, "_quarto.yml"))
+
+    for (run in 1:2) {
+      suppressMessages(
+        if (case$fn == "setup_mesos") {
+          saros.base::setup_mesos(
+            main_directory = main, files_to_process = source_file,
+            mesos_var_subfolder = case$sub, mesos_df = list(data.frame(f_uni = groups))
+          )
+        } else {
+          saros.base::setup_mesos_structure(
+            main_directory = main, files_to_process = source_file,
+            mesos_var_subfolder = case$sub, mesos_groups = list(f_uni = groups)
+          )
+        }
+      )
+    }
+
+    rendered <- tryCatch(
+      {
+        withr::with_dir(main, quarto::quarto_render(as_job = FALSE, quiet = TRUE))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = info)
+    for (group in c("Uni_of_A", "Uni_of_B")) {
+      html_file <- fs::path_join(c(main, "_site", "f_uni", case$sub, group, "1_Ch1.html"))
+      testthat::expect_true(fs::file_exists(html_file), info = info)
+      if (!fs::file_exists(html_file)) next
+      html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+      # A figure, so that the data were read and used.
+      testthat::expect_match(html, "id=\"fig-", fixed = TRUE, info = info)
+    }
+  }
+})

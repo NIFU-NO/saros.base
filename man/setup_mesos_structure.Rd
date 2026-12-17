@@ -12,7 +12,10 @@ setup_mesos_structure(
   files_taking_title = c("index.qmd", "report.qmd"),
   subtitle_separator = " - ",
   include_prefix = "{{< include \\"",
-  include_suffix = "\\" >}}"
+  include_suffix = "\\" >}}",
+  read_syntax_pattern = "readRDS\\\\('(?!\\\\.\\\\.?/|[/~\\\\\\\\]|[A-Za-z]+:)",
+  read_syntax_replacement = paste0("readRDS('", path_up_from_mesos_page(mesos_groups,
+    mesos_var_subfolder))
 )
 }
 \arguments{
@@ -49,6 +52,18 @@ and group name. Default is \code{" - "}. Set to \code{NULL} to disable.}
 
 \item{include_prefix, include_suffix}{Strings for the include directive in stub
 QMD files. Default creates Quarto-style includes: \verb{\{\{< include "..." >\}\}}}
+
+\item{read_syntax_pattern, read_syntax_replacement}{Strings, a regex pattern to
+search for in \code{files_to_process} and what to replace it by. \strong{This changes
+the source files.} A chapter from \code{\link[=draft_report]{draft_report()}} reads its data with a
+path that is right from its own folder, but the pages are rendered from the
+folders of the groups. The default puts one \verb{../} in front of such a path
+for each folder between \code{main_directory} and the pages: two, and one more
+for each folder in \code{mesos_var_subfolder}. It leaves absolute paths alone, as
+well as paths that start with \verb{../} or \verb{./}, so the function can be run
+again on the same files. It also leaves all paths alone in a project with
+\code{execute-dir: project}, where they are right as they are. Set
+\code{read_syntax_pattern = NULL} to leave the source files unchanged.}
 }
 \value{
 Invisibly returns a list with information about created files.
