@@ -14,7 +14,8 @@
 #'   `main_directory` or anywhere else on the same drive, except in the folders
 #'   of the mesos variables. Where they are not in `main_directory`, it gets a
 #'   stub that leads on to them. If it has a file of the same name already, the
-#'   pages use that file instead.
+#'   pages use that file instead. The pages are named after the files, so each
+#'   file needs a name of its own.
 #' @param mesos_groups A named list or data frame specifying the grouping structure.
 #'   - If a **named list**: names are mesos variable names, values are character
 #'     vectors of group names. Example: `list(region = c("North", "South", "East"))`
@@ -141,14 +142,7 @@ setup_mesos_structure <- function(
   if (!rlang::is_string(include_suffix)) {
     cli::cli_abort("{.arg include_suffix} must be a string, not {.obj_type_friendly {include_suffix}}")
   }
-  if (!is.null(read_syntax_pattern) && !rlang::is_string(read_syntax_pattern)) {
-    cli::cli_abort("{.arg read_syntax_pattern} must be a string or NULL, not {.obj_type_friendly {read_syntax_pattern}}")
-  }
-  if (!is.null(read_syntax_replacement) && (
-    !is.character(read_syntax_replacement) || anyNA(read_syntax_replacement) ||
-      !length(read_syntax_replacement) %in% c(1L, length(files_to_process)))) {
-    cli::cli_abort("{.arg read_syntax_replacement} must be NULL, a string, or one string for each of {.arg files_to_process}, not {.obj_type_friendly {read_syntax_replacement}}")
-  }
+  validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
 
   # The source files were not touched before GH #330, so a project that renders
   # has paths that are right already: corrected by hand, absolute, or run from

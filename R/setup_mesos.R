@@ -121,6 +121,12 @@ canonical_path <- function(path) {
     as.character(fs::path_join(c(normalizePath(path, winslash = "/", mustWork = FALSE), rest)))
 }
 
+# Helper: The same for files, of which only the folder is looked up
+canonical_files <- function(files) {
+    folders <- vapply(dirname(files), canonical_path, character(1), USE.NAMES = FALSE)
+    file.path(folders, basename(files))
+}
+
 # Helper: Is `main_directory` given? If not, it is the working directory.
 has_main_directory <- function(main_directory) {
     length(main_directory) > 0 && any(nzchar(main_directory))
@@ -247,16 +253,60 @@ validate_stubs_spare_sources <- function(paths, files_to_process) {
     folders <- unique(dirname(paths))
     canonical <- vapply(folders, canonical_path, character(1))
     written <- file.path(canonical[match(dirname(paths), folders)], basename(paths))
-    sources <- file.path(
-        vapply(dirname(files_to_process), canonical_path, character(1)), basename(files_to_process)
-    )
-    lost <- files_to_process[sources %in% written]
+    lost <- files_to_process[canonical_files(files_to_process) %in% written]
     if (length(lost) > 0) {
         cli::cli_abort(c(
             "{.arg files_to_process} cannot be in a folder that gets stubs, as the stubs would overwrite them.",
             "x" = "In such a folder: {.file {lost}}.",
             "i" = "Keep the files in {.arg main_directory}, or in a folder of their own."
         ))
+    }
+}
+
+# Helper: Refuse two source files for one page
+#
+# A page is named after its source file, so `a/_ch.qmd` and `b/_ch.qmd` give one
+# page, and so do `a/ch.qmd` and `a/_ch.qmd`. The stub in `main_directory` can
+# lead on to one of them only, and the other would be left out without a word.
+#
+# Source files that are in `main_directory` already need no such stub, and are
+# passed over: what their pages show does not depend on it.
+validate_one_source_per_page <- function(files_to_process, names_in_main, stubs) {
+    needs_stub <- files_to_process %in% stubs$source
+    # A file at the path of such a stub is not a second source: it is the stub
+    # from an earlier run, given along with the source file.
+    is_stub <- !needs_stub & names_in_main %in% basename(stubs$path)
+    sources <- canonical_files(files_to_process)
+    pages <- sub("^_", "", names_in_main)
+    clashes <- vapply(seq_along(pages), FUN.VALUE = logical(1), FUN = function(i) {
+        same_page <- pages == pages[i] & !is_stub
+        same_page[i] && any(needs_stub[same_page]) && length(unique(sources[same_page])) > 1
+    })
+    if (any(clashes)) {
+        cli::cli_abort(c(
+            "Each of {.arg files_to_process} needs a name of its own, as the pages are named after them.",
+            "x" = "These files would share {.file {unique(pages[clashes])}}: {.file {files_to_process[clashes]}}.",
+            "i" = "An underscore in front makes no difference. Rename the files, or use one {.arg main_directory} for each."
+        ))
+    }
+}
+
+# Helper: Validate the pattern and the replacement for the data paths
+#
+# Any other number of replacements than one, or one for each file, would be
+# recycled, and a file would get the path of another.
+validate_read_syntax <- function(read_syntax_pattern, read_syntax_replacement,
+                                 files_to_process, call = rlang::caller_env()) {
+    if (!is.null(read_syntax_pattern) && !rlang::is_string(read_syntax_pattern)) {
+        cli::cli_abort("{.arg read_syntax_pattern} must be a string (regex) or NULL (i.e. ignore), not {.obj_type_friendly {read_syntax_pattern}}.", call = call)
+    }
+    if (!is.null(read_syntax_replacement) && (
+        !is.character(read_syntax_replacement) || anyNA(read_syntax_replacement) ||
+            !length(read_syntax_replacement) %in% c(1L, length(files_to_process)))) {
+        cli::cli_abort(c(
+            "{.arg read_syntax_replacement} must be a string, one string for each of {.arg files_to_process}, or NULL (i.e. ignore), not {.obj_type_friendly {read_syntax_replacement}}.",
+            "i" = "It has length {length(read_syntax_replacement)}, and {.arg files_to_process} has length {length(files_to_process)}."
+        ), call = call)
     }
 }
 
@@ -690,6 +740,7 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         prefix = prefix,
         suffix = suffix
     )
+    validate_one_source_per_page(files_to_process, names_in_main, main_stubs)
     warn_mesos_page_depths(main_stubs$path, mesos_df, mesos_var_subfolder)
     write_stub_files(main_stubs)
 
@@ -734,7 +785,8 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      mesos stubs. They can be in `main_directory` or anywhere else on the same
 #'      drive, except in the folders of the mesos variables. Where they are not
 #'      in `main_directory`, it gets a stub that leads on to them. If it has a
-#'      file of the same name already, the pages use that file instead.
+#'      file of the same name already, the pages use that file instead. The pages
+#'      are named after the files, so each file needs a name of its own.
 #' @param mesos_df List of data frames where each is a mesos variable, optionally
 #'      with a variable label indicating its pretty name. The values in the first
 #'      column are the mesos groups, and NA among them is silently ignored,
@@ -800,12 +852,7 @@ setup_mesos <- function(
     if (!inherits(files_taking_title, "character")) {
         cli::cli_abort("{.arg files_taking_title} must be a character vector, not a {.obj_type_friendly {files_taking_title}}")
     }
-    if (!is.null(read_syntax_pattern) && !inherits(read_syntax_pattern, "character")) {
-        cli::cli_abort("{.arg read_syntax_pattern} must be a string (regex) or NULL (i.e. ignore), not a {.obj_type_friendly {read_syntax_pattern}}")
-    }
-    if (!is.null(read_syntax_replacement) && !inherits(read_syntax_replacement, "character")) {
-        cli::cli_abort("{.arg read_syntax_replacement} must be a string (regex) or NULL (i.e. ignore), not a {.obj_type_friendly {read_syntax_replacement}}")
-    }
+    validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
     if (!inherits(qmd_regex, "character") || length(qmd_regex) != 1) {
         cli::cli_abort("{.arg qmd_regex} must be a string, not a {.obj_type_friendly {qmd_regex}}")
     }

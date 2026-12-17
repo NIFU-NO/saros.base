@@ -30,7 +30,8 @@ filenames starting with underscore (e.g., \verb{_report.qmd}). They can be in
 \code{main_directory} or anywhere else on the same drive, except in the folders
 of the mesos variables. Where they are not in \code{main_directory}, it gets a
 stub that leads on to them. If it has a file of the same name already, the
-pages use that file instead.}
+pages use that file instead. The pages are named after the files, so each
+file needs a name of its own.}
 
 \item{mesos_groups}{A named list or data frame specifying the grouping structure.
 \itemize{

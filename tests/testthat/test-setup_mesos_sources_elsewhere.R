@@ -206,6 +206,106 @@ testthat::test_that("a source file in a folder that gets stubs stops the functio
   }
 })
 
+# Every file below a folder with its text, to see that nothing was written.
+files_and_text <- function(root) {
+  files <- list.files(root, recursive = TRUE, all.files = TRUE)
+  stats::setNames(lapply(file.path(root, files), readLines, warn = FALSE), files)
+}
+
+# Runs one of the two functions on several files, given as seen from `root`.
+run_on_files <- function(fn, root, files, ...) {
+  groups <- list(data.frame(f_uni = c("A", "B")))
+  suppressWarnings(suppressMessages(if (fn == "setup_mesos") {
+    saros.base::setup_mesos(
+      main_directory = file.path(root, "out"), files_to_process = file.path(root, files),
+      mesos_df = groups, ...
+    )
+  } else {
+    saros.base::setup_mesos_structure(
+      main_directory = file.path(root, "out"), files_to_process = file.path(root, files),
+      mesos_groups = groups, ...
+    )
+  }))
+}
+
+local_files <- function(files, envir = parent.frame()) {
+  root <- normalizePath(withr::local_tempdir(.local_envir = envir), winslash = "/")
+  for (file in file.path(root, files)) {
+    fs::dir_create(dirname(file))
+    writeLines(c(paste("TEXT OF", basename(dirname(file)), basename(file)), "d <- readRDS('d.rds')"), file)
+  }
+  root
+}
+
+testthat::test_that("two source files for one page stop the function in time (#331)", {
+  # The stub in `main_directory` can lead on to one file. The other was left out
+  # of the report without a word.
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    for (files in list(c("a/_ch.qmd", "b/_ch.qmd"), c("a/ch.qmd", "a/_ch.qmd"), c("a/_ch.qmd", "x/_other.qmd", "b/ch.qmd"))) {
+      root <- local_files(files)
+      before <- files_and_text(root)
+      testthat::expect_error(run_on_files(fn, root, files), "needs a name of its own", info = paste(fn, files[1]))
+      testthat::expect_identical(files_and_text(root), before, info = paste(fn, files[1]))
+    }
+  }
+
+  # Without a `main_directory`, a source file in the working directory keeps its
+  # name, so the two files for this page differ in name.
+  root <- local_files(c("ch.qmd", "a/_ch.qmd"))
+  before <- files_and_text(root)
+  withr::with_dir(root, testthat::expect_error(
+    suppressWarnings(suppressMessages(saros.base::setup_mesos(
+      files_to_process = c("ch.qmd", "a/_ch.qmd"), mesos_df = list(data.frame(f_uni = c("A", "B")))
+    ))),
+    "needs a name of its own"
+  ))
+  testthat::expect_identical(files_and_text(root), before)
+})
+
+testthat::test_that("files that only look like two sources for one page do not stop the function (#331)", {
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    shown <- function(root) readLines(end_of_chain(file.path(root, "out/f_uni/A/ch.qmd")), warn = FALSE)[1]
+
+    # Both in `main_directory`: this rendered before, with the same text.
+    files <- c("out/ch.qmd", "out/_ch.qmd")
+    root <- local_files(files)
+    run_on_files(fn, root, files)
+    testthat::expect_identical(shown(root), "TEXT OF out _ch.qmd", info = fn)
+
+    # One file, spelled in two ways.
+    root <- local_files("a/_ch.qmd")
+    run_on_files(fn, root, c("a/_ch.qmd", "a/../a/_ch.qmd"))
+    testthat::expect_identical(shown(root), "TEXT OF a _ch.qmd", info = fn)
+
+    # A second run on every file there is, the stub of the first one included.
+    run_on_files(fn, root, c("a/_ch.qmd", "out/_ch.qmd"))
+    testthat::expect_identical(shown(root), "TEXT OF a _ch.qmd", info = fn)
+  }
+})
+
+testthat::test_that("a replacement is one string or one for each file, in both functions (#331)", {
+  # Two for three files were recycled, so that a file got the path of another.
+  files <- c("out/_1.qmd", "out/_2.qmd", "out/_3.qmd")
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    root <- local_files(files)
+    before <- files_and_text(root)
+    for (bad in list(c("X", "Y"), character(), NA_character_, 1)) {
+      testthat::expect_error(run_on_files(fn, root, files, read_syntax_replacement = bad), "read_syntax_replacement", info = fn)
+    }
+    for (bad in list(c("X", "Y"), character(), NA_character_, 1)) {
+      testthat::expect_error(run_on_files(fn, root, files, read_syntax_pattern = bad), "read_syntax_pattern", info = fn)
+    }
+    testthat::expect_identical(files_and_text(root), before, info = fn)
+
+    run_on_files(fn, root, files, read_syntax_replacement = paste0("readRDS('", c("X", "Y", "Z"), "/"))
+    testthat::expect_identical(
+      vapply(file.path(root, files), function(f) readLines(f)[2], character(1), USE.NAMES = FALSE),
+      paste0("d <- readRDS('", c("X", "Y", "Z"), "/d.rds')"),
+      info = fn
+    )
+  }
+})
+
 testthat::test_that("pages at different depths are reported for the stub in main_directory too (#331)", {
   two_vars <- list(data.frame(f_uni = c("A", "B")), data.frame(region = c("North", "South")))
   root <- local_layout(".", "out")

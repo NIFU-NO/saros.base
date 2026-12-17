@@ -32,7 +32,8 @@ places the group folders in \verb{<mesos_var>/Rapport/Del1/}.}
 mesos stubs. They can be in \code{main_directory} or anywhere else on the same
 drive, except in the folders of the mesos variables. Where they are not
 in \code{main_directory}, it gets a stub that leads on to them. If it has a
-file of the same name already, the pages use that file instead.}
+file of the same name already, the pages use that file instead. The pages
+are named after the files, so each file needs a name of its own.}
 
 \item{mesos_df}{List of data frames where each is a mesos variable, optionally
 with a variable label indicating its pretty name. The values in the first
