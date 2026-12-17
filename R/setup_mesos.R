@@ -58,6 +58,50 @@ search_and_replace_files <- function(
     files
 }
 
+# Helper: How far below `main_directory` the pages of each mesos variable are
+#
+# One folder for the variable, one for each folder in `mesos_var_subfolder`, and
+# one for the group. `mesos_df` has one element per mesos variable.
+mesos_page_depths <- function(mesos_df, mesos_var_subfolder) {
+    vapply(
+        seq_along(mesos_df),
+        function(j) 2L + length(process_mesos_subfolders(mesos_var_subfolder, j)),
+        integer(1)
+    )
+}
+
+# Helper: The way from a page up to `main_directory`, where the sources are
+#
+# This was `../../` whatever the depth, so with a subfolder no page found its
+# data (GH #329). `mesos_var_subfolder` can differ between the mesos variables,
+# but they include the same source files, and a source file holds one path. It
+# is then right for the pages that are the least far down, and
+# warn_mesos_page_depths() names the others.
+path_up_from_mesos_page <- function(mesos_df, mesos_var_subfolder) {
+    depths <- mesos_page_depths(mesos_df, mesos_var_subfolder)
+    strrep("../", if (length(depths) > 0) min(depths) else 2L)
+}
+
+# Helper: Warn when one data path cannot be right for all pages (GH #329)
+warn_mesos_page_depths <- function(files, pattern, mesos_df, mesos_var_subfolder) {
+    depths <- mesos_page_depths(mesos_df, mesos_var_subfolder)
+    if (length(unique(depths)) < 2L) {
+        return(invisible())
+    }
+    has_path <- vapply(files, FUN.VALUE = logical(1), FUN = function(.x) {
+        any(stringi::stri_detect_regex(readLines(.x, warn = FALSE), pattern))
+    })
+    if (!any(has_path)) {
+        return(invisible())
+    }
+    mesos_vars <- vapply(mesos_df, function(.x) names(.x)[1], character(1))
+    cli::cli_warn(c(
+        "The mesos variables have their pages at different depths, but share the source files.",
+        "x" = "The pages of {.val {mesos_vars[depths > min(depths)]}} will not find the data: the paths in {.file {basename(files[has_path])}} are right for {.val {mesos_vars[depths == min(depths)]}}.",
+        "i" = "Use as many folders in {.arg mesos_var_subfolder} for every mesos variable."
+    ))
+}
+
 # Helper: Validate input parameters for includes creation
 validate_includes_params <- function(prefix, suffix, files_to_process) {
     if (!rlang::is_string(prefix)) cli::cli_abort("{.arg prefix} must be a string.")
@@ -523,6 +567,11 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      A replacement that adds to the end of what it replaces, as the default
 #'      does, is not added a second time, so the function can be run again on the
 #'      same files. Any other replacement is made on every run.
+#'
+#'      The default puts one `../` in front of the data paths for each folder
+#'      between `main_directory` and the pages: two, and one more for each folder
+#'      in `mesos_var_subfolder`. Set `read_syntax_pattern = NULL` in a project
+#'      with `execute-dir: project`, where the paths are right as they are.
 #' @param qmd_regex String. Experimental feature for allowing Rmarkdown, not yet tested.
 #' @param subtitle_separator String or NULL. If a string will add title and subtitle
 #'     fields to the _metadata.yml-files in the deepest child folders. The title is
@@ -537,7 +586,9 @@ setup_mesos <- function(
   mesos_df,
   files_taking_title = c("index.qmd", "report.qmd"),
   read_syntax_pattern = "readRDS\\('",
-  read_syntax_replacement = "readRDS('../../",
+  read_syntax_replacement = paste0(
+    "readRDS('", path_up_from_mesos_page(mesos_df, mesos_var_subfolder)
+  ),
   qmd_regex = "\\.qmd",
   subtitle_separator = " - ",
   prefix = '{{< include \"',
@@ -579,7 +630,10 @@ setup_mesos <- function(
     if (!inherits(suffix, "character") || length(suffix) != 1) {
         cli::cli_abort("{.arg suffix} must be a string, not a {.obj_type_friendly {suffix}}")
     }
-
+    if (missing(read_syntax_replacement) && rlang::is_string(read_syntax_pattern) &&
+        nzchar(read_syntax_pattern)) {
+        warn_mesos_page_depths(files_to_process, read_syntax_pattern, mesos_df, mesos_var_subfolder)
+    }
 
     create_mesos_stubs_from_main_files(
         mesos_df = mesos_df,

@@ -11,7 +11,8 @@ setup_mesos(
   mesos_df,
   files_taking_title = c("index.qmd", "report.qmd"),
   read_syntax_pattern = "readRDS\\\\('",
-  read_syntax_replacement = "readRDS('../../",
+  read_syntax_replacement = paste0("readRDS('", path_up_from_mesos_page(mesos_df,
+    mesos_var_subfolder)),
   qmd_regex = "\\\\.qmd",
   subtitle_separator = " - ",
   prefix = "{{< include \\"",
@@ -45,7 +46,13 @@ be set. Optional but recommended.}
 regex pattern to search and replace in the qmd-files. If NULL, will ignore it.
 A replacement that adds to the end of what it replaces, as the default
 does, is not added a second time, so the function can be run again on the
-same files. Any other replacement is made on every run.}
+same files. Any other replacement is made on every run.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{ The default puts one `../` in front of the data paths for each folder
+ between `main_directory` and the pages: two, and one more for each folder
+ in `mesos_var_subfolder`. Set `read_syntax_pattern = NULL` in a project
+ with `execute-dir: project`, where the paths are right as they are.
+}\if{html}{\out{</div>}}}
 
 \item{qmd_regex}{String. Experimental feature for allowing Rmarkdown, not yet tested.}
 
