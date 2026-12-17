@@ -101,7 +101,7 @@ testthat::test_that("pages at different depths are reported, as one source file 
     # `region` is one folder deeper. The path stays right for `f_uni`.
     testthat::expect_warning(
       out <- setup_with_data(fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars),
-      "\"region\" will not find",
+      "\"region\" will not render",
       info = fn
     )
     testthat::expect_identical(
