@@ -157,6 +157,13 @@
 #'   earlier in the render — keeps it. A `save:` set anywhere in the
 #'   `_metadata.yml` chain likewise wins over the fallback.
 #'
+#'   The chunk also gives `params` the content of `parameters` where the page
+#'   has no `params` in its own YAML. The mesos `chunk_templates` read
+#'   `params$mesos_var` and `params$mesos_group`. [setup_mesos()] writes both
+#'   to the `_metadata.yml` files, and Quarto does not turn those into `params`.
+#'   To render a mesos chapter by itself, set both under `params:` in the
+#'   chapter's YAML.
+#'
 #'   Independent of `chapter_setup_packages`: suppressing the attached packages
 #'   does not suppress this chunk. Set to `FALSE` if your project supplies
 #'   `parameters` some other way.
