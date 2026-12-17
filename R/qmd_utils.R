@@ -44,11 +44,19 @@ chapter_setup_chunk <- function(chapter_foldername_clean,
 # nothing bound.
 #
 # Which templates that reaches, counted rather than assumed: variants 4 and 5
-# read `parameters$` at four sites each, variants 2 and 3 read only Quarto's
-# `params`, and variant 1 reads neither. So this is not a mesos-only concern
-# -- variant 5 is the non-mesos variant and reads it, while the mesos variants
-# 2 and 3 do not. What blocks 2 and 3 from rendering standalone is `params`,
-# which is Quarto's and comes from the qmd's own YAML, not this.
+# read `parameters$` at four sites each, variants 2 and 3 read only `params`,
+# and variant 1 reads neither. So this is not a mesos-only concern -- variant
+# 5 is the non-mesos variant and reads it, while the mesos variants 2 and 3 do
+# not.
+#
+# The last line is for those mesos variants (GH #275). They read
+# `params$mesos_var` and `params$mesos_group`, and knitr makes `params` from
+# the YAML of the page alone. `setup_mesos()` writes the values to the
+# `_metadata.yml` files, so that they are neither repeated in every page nor
+# need a copy of the chapter for every group, and Quarto does not hand those on
+# as `params` (quarto-dev/quarto-cli#3663). `parameters` has them, so it stands
+# in. A page that has `params` in its own YAML keeps it: that is how a chapter
+# renders by itself, and knitr locks the binding.
 #
 # Separate from the packages chunk on purpose: `chapter_setup_packages = NULL`
 # is the documented escape hatch for a project needing neither `saros` nor
@@ -79,6 +87,7 @@ chapter_parameters_chunk <- function(chapter_foldername_clean,
     '  parameters <- saros.base::aggregate_metadata_yml()[["params"]]\n',
     "  if (is.null(parameters$save)) parameters$save <- TRUE\n",
     "}\n",
+    'if (!exists("params", inherits = FALSE)) params <- parameters\n',
     "```",
     ignore_null = TRUE
   )
