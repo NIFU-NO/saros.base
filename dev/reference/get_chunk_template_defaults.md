@@ -129,9 +129,20 @@ calls `saros::makeme()` with the `type` of the same name, except
 A mesos report compares one group, the target, with everyone else.
 Variants 2, 3 and 4 take the group from `params$mesos_var` and
 `params$mesos_group`, so a chapter drafted with them needs those two
-parameters to render. Their `chr_table` shows the answers of the target
-group only. In variants 2 and 4, a crowd that the `hide_for_crowd_if_*`
-rules of `saros::makeme()` leave with nothing to show gets no tab.
+parameters to render. In variants 2 and 4, a crowd that the
+`hide_for_crowd_if_*` rules of `saros::makeme()` leave with nothing to
+show gets no tab.
+
+Their `chr_table` shows the open answers of the target group only. A
+report that has set `hide_for_crowd_if_valid_n_below` with
+`saros::global_settings_set()` shows them when the group has at least
+that many respondents in the data of the chapter. For figures and other
+tables `saros::makeme()` compares that number with the answers to the
+question. Few respondents write an open answer, so that would leave out
+the answers of most groups, large ones included. The other
+`hide_for_crowd_if_*_n_below` rules do not apply to open answers. An
+answer can still say who wrote it: read the open answers before a report
+is published.
 
 The tabs carry the crowd labels of saros, which are `Target` and
 `Others` unless the report has set its own earlier in the chapter:

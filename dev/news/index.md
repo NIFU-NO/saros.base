@@ -51,6 +51,24 @@ behave differently is listed here as it lands.
   the chunk, give the template a second row with `NA` in
   `.template_variable_type_indep`. The five default sets are not
   affected.
+- The table of open answers in a mesos chapter drafted with the chunk
+  templates of variant 2, 3 or 4 now follows the size of the target
+  group ([\#311](https://github.com/NIFU-NO/saros.base/issues/311)). A
+  report can set `hide_for_crowd_if_valid_n_below` with
+  `saros::global_settings_set()` to protect small groups. The table is
+  now shown when the group has at least that many respondents in the
+  data of the chapter. Variants 2 and 4 showed it whatever the threshold
+  was, so a chapter could leave out the figures of a small group and
+  list its open answers further down. Variant 3 left it to
+  `saros::makeme()`, which compares the threshold with the number of
+  answers. Few respondents write one, so the answers of large groups
+  were left out as well. In variant 3,
+  `hide_for_crowd_if_category_n_below` hid open answers too, since each
+  answer is a category of its own. It no longer does, as in variants 2
+  and 4, so a report that relies on it has to set
+  `hide_for_crowd_if_valid_n_below` as well. Nothing changes for a
+  report that has set neither, and a chapter that is already drafted
+  keeps its chunk until it is drafted again.
 
 ### New features
 
