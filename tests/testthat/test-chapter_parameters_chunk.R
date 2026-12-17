@@ -9,10 +9,13 @@
 #
 # That did not stop variant 5 rendering: `save = parameters$save` is a promise
 # R never forced, so it behaved as "do not save". The visible effect of fixing
-# it is that `save` now carries a real value. Variant 4 still does not render
-# standalone, before or after, and not because of `parameters` -- it dies in
-# `saros::makeme()` on `mesos_var`/`mesos_group`, which come from Quarto's
-# `params`.
+# it is that `save` now carries a real value.
+#
+# The chunk also defines `params`, from `parameters`, where there is none (GH
+# #275). The mesos variants 2, 3 and 4 read `params$mesos_var` and
+# `params$mesos_group`. Those values are in the `_metadata.yml` files of a mesos
+# project, and knitr takes `params` from the YAML of the page alone, so on a
+# page written by `setup_mesos()` there was no `params` at all.
 #
 # The chunk is emitted separately from the `library()` one rather than folded
 # into it, because `chapter_setup_packages = NULL` is the documented escape
@@ -35,9 +38,16 @@ chunk_body <- function(chunk) {
 }
 
 # Run the emitted chunk in `dir` and hand back the environment it built.
-run_chunk_in <- function(dir, preset = NULL) {
+#
+# `page_params` is the `params` of the page's own YAML. knitr binds it before
+# the first chunk runs, and locks it.
+run_chunk_in <- function(dir, preset = NULL, page_params = NULL) {
   env <- new.env(parent = globalenv())
   if (!is.null(preset)) assign("parameters", preset, envir = env)
+  if (!is.null(page_params)) {
+    assign("params", page_params, envir = env)
+    lockBinding("params", env)
+  }
   withr::with_dir(dir, eval(parse(text = chunk_body(parameters_chunk("1_Ch1"))), envir = env))
   env
 }
@@ -115,6 +125,28 @@ testthat::test_that("no _metadata.yml anywhere still yields a usable parameters"
   testthat::expect_true(env$parameters$save)
 })
 
+testthat::test_that("params takes the values of the metadata chain when the page has none (#275)", {
+  env <- run_chunk_in(project_dir(params = list(mesos_var = "school", mesos_group = "Oslo skole")))
+  testthat::expect_identical(env$params$mesos_var, "school")
+  testthat::expect_identical(env$params$mesos_group, "Oslo skole")
+  testthat::expect_identical(env$params, env$parameters)
+})
+
+testthat::test_that("params follows a parameters the project established earlier (#275)", {
+  env <- run_chunk_in(project_dir(), preset = list(mesos_group = "set by the project"))
+  testthat::expect_identical(env$params, list(mesos_group = "set by the project"))
+})
+
+testthat::test_that("the params of the page's own YAML are left alone (#275)", {
+  # A chapter that is rendered by itself carries its values there. The binding
+  # is locked, so an assignment would stop the render.
+  dir <- project_dir(params = list(mesos_group = "from _metadata.yml"))
+  testthat::expect_no_error(
+    env <- run_chunk_in(dir, page_params = list(mesos_group = "from the page"))
+  )
+  testthat::expect_identical(env$params, list(mesos_group = "from the page"))
+})
+
 ################################################################################
 
 testthat::test_that("draft_report() emits the parameters chunk by default", {
@@ -176,4 +208,27 @@ testthat::test_that("parameters is assigned before any template reads it", {
   testthat::expect_gt(length(used), 0)
   testthat::expect_length(assigned, 1)
   testthat::expect_lt(assigned, min(used))
+})
+
+testthat::test_that("params is defined before any mesos template reads it (#275)", {
+  path <- withr::local_tempdir()
+  chapter_structure <- suppressMessages(suppressWarnings(
+    saros.base::refine_chapter_overview(
+      chapter_overview = data.frame(chapter = "Ch1", dep = "a_1, a_2", indep = "x1_sex"),
+      data = saros.base::ex_survey, label_separator = " - ", progress = FALSE,
+      chunk_templates = saros.base::get_chunk_template_defaults(2)
+    )
+  ))
+  suppressMessages(suppressWarnings(saros.base::draft_report(
+    data = saros.base::ex_survey, chapter_structure = chapter_structure, path = path,
+    auxiliary_variables = "f_uni"
+  )))
+  chapter <- readLines(fs::path(path, "1_Ch1.qmd"), warn = FALSE)
+
+  defined <- grep("params <- parameters", chapter, fixed = TRUE)
+  used <- grep("params$", chapter, fixed = TRUE)
+  # Positive control, as above.
+  testthat::expect_gt(length(used), 0)
+  testthat::expect_length(defined, 1)
+  testthat::expect_lt(defined, min(used))
 })

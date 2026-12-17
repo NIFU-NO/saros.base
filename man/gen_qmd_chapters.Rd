@@ -168,6 +168,13 @@ establishes its own — typically by sourcing a \code{general_formatting.R}
 earlier in the render — keeps it. A \verb{save:} set anywhere in the
 \verb{_metadata.yml} chain likewise wins over the fallback.
 
+The chunk also gives \code{params} the content of \code{parameters} where the page
+has no \code{params} in its own YAML. The mesos \code{chunk_templates} read
+\code{params$mesos_var} and \code{params$mesos_group}. \code{\link[=setup_mesos]{setup_mesos()}} writes both
+to the \verb{_metadata.yml} files, and Quarto does not turn those into \code{params}.
+To render a mesos chapter by itself, set both under \verb{params:} in the
+chapter's YAML.
+
 Independent of \code{chapter_setup_packages}: suppressing the attached packages
 does not suppress this chunk. Set to \code{FALSE} if your project supplies
 \code{parameters} some other way.}

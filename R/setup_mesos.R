@@ -12,13 +12,49 @@ search_and_replace_files <- function(
         cli::cli_abort("{.arg pattern} and {.arg replacement} must be character vectors of same length.")
     }
 
-    files |>
+    # A replacement such as `readRDS('../../` for `readRDS('` adds to the end of
+    # what it replaces, so a second run would add it once more and move the data
+    # path up by as many folders again (GH #324). A match that is followed by the
+    # addition already is therefore left alone. Any other match is replaced: where
+    # the replacement shortens a path, the text starts with the replacement before
+    # it is replaced.
+    #
+    # The pattern is the user's, and the replacement can refer to its groups. So
+    # each match is compared with what it would itself be replaced by, which two
+    # control characters mark off in the replaced line.
+    done <-
+        files |>
         unname() |>
         lapply(FUN = function(.x) {
-            readLines(.x, warn = FALSE) |>
-                stringi::stri_replace_all_regex(pattern, replacement) |>
-                writeLines(.x)
+            lines <- readLines(.x, warn = FALSE)
+            marked <- stringi::stri_replace_all_regex(
+                lines, pattern, stringi::stri_c("\001", replacement, "\002")
+            )
+            matches <- stringi::stri_locate_all_regex(lines, pattern, omit_no_match = TRUE)
+            lines <- rep_len(lines, length(marked))
+            left <- character()
+            for (i in which(lengths(matches) > 0)) {
+                parts <- stringi::stri_split_regex(marked[i], "[\001\002]")[[1]]
+                is_new <- seq_along(parts) %% 2 == 0
+                new <- parts[is_new]
+                old <- stringi::stri_sub(lines[i], matches[[i]])
+                rest <- stringi::stri_sub(lines[i], from = matches[[i]][, "start"])
+                is_done <- new != old & startsWith(new, old) & startsWith(rest, new)
+                parts[is_new] <- ifelse(is_done, old, new)
+                lines[i] <- stringi::stri_c(parts, collapse = "")
+                left <- c(left, new[is_done])
+            }
+            writeLines(lines, .x)
+            left
         })
+
+    n_done <- sum(lengths(done))
+    if (n_done > 0) {
+        cli::cli_inform(c(
+            i = "Left {n_done} path{?s} in {.file {basename(files[lengths(done) > 0])}} as {?it is/they are}.",
+            " " = "{cli::qty(n_done)}{?It starts/They start} with {.or {.code {unique(unlist(done))}}} already, which is what an earlier run writes."
+        ))
+    }
     files
 }
 
@@ -484,6 +520,9 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      be set. Optional but recommended.
 #' @param read_syntax_pattern,read_syntax_replacement Optional strings, any
 #'      regex pattern to search and replace in the qmd-files. If NULL, will ignore it.
+#'      A replacement that adds to the end of what it replaces, as the default
+#'      does, is not added a second time, so the function can be run again on the
+#'      same files. Any other replacement is made on every run.
 #' @param qmd_regex String. Experimental feature for allowing Rmarkdown, not yet tested.
 #' @param subtitle_separator String or NULL. If a string will add title and subtitle
 #'     fields to the _metadata.yml-files in the deepest child folders. The title is
