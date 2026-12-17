@@ -191,13 +191,18 @@ testthat::test_that("search_and_replace_files leaves a text that has its replace
 })
 
 testthat::test_that("search_and_replace_files keeps alternatives and group references in a pattern (#324)", {
-  # The pattern is the user's own regex. It is wrapped to leave a replaced text
-  # alone, and the wrapping must not change what the pattern means.
+  # The pattern is the user's own regex. What a match is replaced by depends on
+  # the match, so a replaced text has to be recognised match by match.
   file <- withr::local_tempfile(lines = c("x <- qread('a')", "y <- readRDS('b')"))
-  saros.base:::search_and_replace_files(
-    files = file, pattern = "(qread|readRDS)\\('", replacement = "$1('../"
-  )
-  testthat::expect_identical(readLines(file), c("x <- qread('../a')", "y <- readRDS('../b')"))
+  for (run in 1:3) {
+    suppressMessages(saros.base:::search_and_replace_files(
+      files = file, pattern = "(qread|readRDS)\\('", replacement = "$1('../"
+    ))
+    testthat::expect_identical(
+      readLines(file), c("x <- qread('../a')", "y <- readRDS('../b')"),
+      info = paste("run", run)
+    )
+  }
 
   writeLines(c("one foo", "one bar"), file)
   saros.base:::search_and_replace_files(files = file, pattern = "foo|bar", replacement = "baz")
@@ -225,6 +230,18 @@ testthat::test_that("search_and_replace_files still shortens and removes (#324)"
 
   saros.base:::search_and_replace_files(files = file, pattern = "x <- ", replacement = "")
   testthat::expect_identical(readLines(file), "readRDS('a.rds')")
+
+  # A pattern that takes in any number of `../` writes the same path from every
+  # start. It can be run again by itself, and must shorten a path that an
+  # earlier run made too long, although that starts with the replacement too.
+  starts <- c("readRDS('a')", "readRDS('../a')", "readRDS('../../a')", "readRDS('../../../../a')")
+  writeLines(starts, file)
+  for (run in 1:2) {
+    testthat::expect_no_message(saros.base:::search_and_replace_files(
+      files = file, pattern = "readRDS\\('(?:\\.\\./)*", replacement = "readRDS('../../"
+    ))
+    testthat::expect_identical(readLines(file), rep("readRDS('../../a')", 4), info = paste("run", run))
+  }
 })
 
 testthat::test_that("setup_mesos() can be run again without moving the data paths (#324)", {
