@@ -551,6 +551,7 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 library(gt)
 {.obj_name} <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
+if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) {.obj_name} <- data.frame()
 gt::gt({.obj_name})
 ```
 
@@ -805,7 +806,8 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 library(saros)
 library(gt)
-table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html', \n\t\tcrowd='target', \n\t\thide_for_crowd_if_valid_n_below = 0,\n\t\thide_for_crowd_if_category_n_below = 0,\n\t\thide_for_crowd_if_cell_n_below = 0, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) table <- data.frame()
 gt::gt(table)
 ```
 
@@ -1013,6 +1015,7 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 library(gt)
 tbl <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
+if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) tbl <- data.frame()
 gt::gt(tbl)
 ```
 
