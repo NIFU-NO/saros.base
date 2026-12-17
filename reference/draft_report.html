@@ -17,7 +17,7 @@ ultimately publish these as usual with Quarto features in RStudio. See also
 
     <a class="navbar-brand me-2" href="../index.html">saros.base</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -61,7 +61,7 @@ ultimately publish these as usual with Quarto features in RStudio. See also
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Automatically Draft a Quarto Report</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.3/R/draft_report.R" class="external-link"><code>R/draft_report.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.4/R/draft_report.R" class="external-link"><code>R/draft_report.R</code></a></small>
       <div class="d-none name"><code>draft_report.Rd</code></div>
     </div>
 
@@ -319,6 +319,12 @@ an object nothing assigns.</p>
 establishes its own — typically by sourcing a <code>general_formatting.R</code>
 earlier in the render — keeps it. A <code>save:</code> set anywhere in the
 <code>_metadata.yml</code> chain likewise wins over the fallback.</p>
+<p>The chunk also gives <code>params</code> the content of <code>parameters</code> where the page
+has no <code>params</code> in its own YAML. The mesos <code>chunk_templates</code> read
+<code>params$mesos_var</code> and <code>params$mesos_group</code>. <code><a href="setup_mesos.html">setup_mesos()</a></code> writes both
+to the <code>_metadata.yml</code> files, and Quarto does not turn those into <code>params</code>.
+To render a mesos chapter by itself, set both under <code>params:</code> in the
+chapter's YAML.</p>
 <p>Independent of <code>chapter_setup_packages</code>: suppressing the attached packages
 does not suppress this chunk. Set to <code>FALSE</code> if your project supplies
 <code>parameters</code> some other way.</p></dd>
