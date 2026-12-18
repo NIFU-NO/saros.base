@@ -13,9 +13,11 @@
 #' @param username_folder_matching_df Data frame. If NULL (default), will use
 #'        folder names as usernames. Otherwise, a data frame with two columns:
 #'        "folder" and "username" where "folder" is the name of the folder and
-#'        "username" is the username for that folder.
+#'        "username" is the username for that folder. A missing or empty
+#'        value stops the function.
 #' @param universal_usernames Character vector. Usernames in local_main_htpasswd_path
-#'        which always have access to folder
+#'        who have access to every restricted folder. A restricted folder that
+#'        would have no user at all stops the function.
 #' @param log_rounds Integer, number of rounds in the bcrypt algorithm. The higher the
 #'        more time consuming and harder to brute-force.
 #' @param append_users Boolean, if TRUE (default) will create new users and add them
