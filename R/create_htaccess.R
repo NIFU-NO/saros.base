@@ -108,8 +108,7 @@ create_htaccess <-
         '"
 AuthUserFile "', file.path(
           remote_basepath,
-          parent,
-          folder_name,
+          folders$path[k],
           ".htpasswd"
         ), '"
 AuthType Basic

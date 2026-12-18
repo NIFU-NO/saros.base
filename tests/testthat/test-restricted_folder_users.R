@@ -18,10 +18,10 @@ local_access_site <- function(envir = parent.frame()) {
   root
 }
 
-restrict_access <- function(root, map, type, universal = "admin") {
+restrict_access <- function(root, map, type, universal = "admin", parents = c("nested/nord", "nested/sor")) {
   saros.base::setup_access_restrictions(
-    remote_basepath = "/home", local_basepath = file.path(root, "_site"),
-    rel_path_base_to_parent_of_user_restricted_folder = c("nested/nord", "nested/sor"),
+    remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
+    rel_path_base_to_parent_of_user_restricted_folder = parents,
     warn = FALSE, local_main_password_path = file.path(root, "passwords"),
     username_folder_matching_df = map, universal_usernames = universal,
     log_rounds = 4, append_users = FALSE, password_input = "8", type = type
@@ -76,6 +76,23 @@ testthat::test_that("a path in `folder` gives each folder only its own users (#3
     map$folder[1] <- spelling
     restrict_access(root, map, "apache")
     testthat::expect_identical(folder_users(root, "apache")[["nested/nord/syk"]], c("admin", "nord"), info = spelling)
+  }
+})
+
+testthat::test_that("the rules and server paths use `/` between folders, however the parent is written", {
+  spellings <- list(c("./nested/nord/", "nested/sor/"))
+  if (.Platform$OS.type == "windows") spellings <- c(spellings, list(c("nested\\nord", "nested\\sor")))
+  expected <- c("nested/nord/syk", "nested/sor/syk", "nested/sor/hus")
+  for (parents in spellings) {
+    root <- local_access_site()
+    restrict_access(root, NULL, c("netlify", "apache"), parents = parents)
+    site <- file.path(root, "_site")
+    rules <- grep("/\\*$", readLines(file.path(site, "_headers")), value = TRUE)
+    testthat::expect_setequal(rules, paste0(expected, "/*"))
+    for (folder in expected) {
+      htaccess <- readLines(file.path(site, folder, ".htaccess"))
+      testthat::expect_true(paste0('AuthUserFile "/home/', folder, '/.htpasswd"') %in% htaccess, info = folder)
+    }
   }
 })
 
