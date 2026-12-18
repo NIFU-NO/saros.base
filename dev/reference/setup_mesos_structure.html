@@ -77,8 +77,8 @@ directory structure, QMD stub files, and YAML metadata files needed for mesos
 <span>  include_prefix <span class="op">=</span> <span class="st">"{{&lt; include \""</span>,</span>
 <span>  include_suffix <span class="op">=</span> <span class="st">"\" &gt;}}"</span>,</span>
 <span>  read_syntax_pattern <span class="op">=</span> <span class="st">"readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)"</span>,</span>
-<span>  read_syntax_replacement <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"readRDS('"</span>, <span class="fu">path_up_from_mesos_page</span><span class="op">(</span><span class="va">mesos_groups</span>,</span>
-<span>    <span class="va">mesos_var_subfolder</span><span class="op">)</span><span class="op">)</span></span>
+<span>  read_syntax_replacement <span class="op">=</span> <span class="fu">default_read_syntax_replacement</span><span class="op">(</span><span class="va">files_to_process</span>,</span>
+<span>    <span class="va">main_directory</span>, <span class="va">mesos_groups</span>, <span class="va">mesos_var_subfolder</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -96,7 +96,12 @@ accidental file creation in unexpected locations.</p></dd>
 <dt id="arg-files-to-process">files_to_process<a class="anchor" aria-label="anchor" href="#arg-files-to-process"></a></dt>
 <dd><p>Character vector of paths to template QMD files to use
 as the basis for creating stub files. These files should typically have
-filenames starting with underscore (e.g., <code>_report.qmd</code>).</p></dd>
+filenames starting with underscore (e.g., <code>_report.qmd</code>). They can be in
+<code>main_directory</code> or anywhere else on the same drive, except in the folders
+of the mesos variables. Where they are not in <code>main_directory</code>, it gets a
+stub that leads on to them. If it has a file of the same name already, the
+pages use that file instead. The pages are named after the files, so each
+file needs a name of its own.</p></dd>
 
 
 <dt id="arg-mesos-groups">mesos_groups<a class="anchor" aria-label="anchor" href="#arg-mesos-groups"></a></dt>
@@ -137,13 +142,16 @@ QMD files. Default creates Quarto-style includes: <code>{{&lt; include "..." &gt
 search for in <code>files_to_process</code> and what to replace it by. <strong>This changes
 the source files.</strong> A chapter from <code><a href="draft_report.html">draft_report()</a></code> reads its data with a
 path that is right from its own folder, but the pages are rendered from the
-folders of the groups. The default puts one <code>../</code> in front of such a path
-for each folder between <code>main_directory</code> and the pages: two, and one more
-for each folder in <code>mesos_var_subfolder</code>. It leaves absolute paths alone, as
-well as paths that start with <code>../</code> or <code>./</code>, so the function can be run
-again on the same files. It also leaves all paths alone in a project with
+folders of the groups. The default makes such a path lead from the pages to
+the folder of the source file. When that is <code>main_directory</code>, it puts
+<code>../../</code> in front of it, and one more <code>../</code> for each folder in
+<code>mesos_var_subfolder</code>. It leaves absolute paths alone, as well as paths
+that start with <code>../</code> or <code>./</code>, so the function can be run again on the same
+files. It also leaves all paths alone in a project with
 <code>execute-dir: project</code>, where they are right as they are. Set
-<code>read_syntax_pattern = NULL</code> to leave the source files unchanged.</p></dd>
+<code>read_syntax_pattern = NULL</code> to leave the source files unchanged. A
+replacement of your own is one string, or one for each of
+<code>files_to_process</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">

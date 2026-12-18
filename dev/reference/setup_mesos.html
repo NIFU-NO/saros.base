@@ -68,8 +68,8 @@
 <span>  <span class="va">mesos_df</span>,</span>
 <span>  files_taking_title <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"index.qmd"</span>, <span class="st">"report.qmd"</span><span class="op">)</span>,</span>
 <span>  read_syntax_pattern <span class="op">=</span> <span class="st">"readRDS\\('"</span>,</span>
-<span>  read_syntax_replacement <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"readRDS('"</span>, <span class="fu">path_up_from_mesos_page</span><span class="op">(</span><span class="va">mesos_df</span>,</span>
-<span>    <span class="va">mesos_var_subfolder</span><span class="op">)</span><span class="op">)</span>,</span>
+<span>  read_syntax_replacement <span class="op">=</span> <span class="fu">default_read_syntax_replacement</span><span class="op">(</span><span class="va">files_to_process</span>,</span>
+<span>    <span class="va">main_directory</span>, <span class="va">mesos_df</span>, <span class="va">mesos_var_subfolder</span><span class="op">)</span>,</span>
 <span>  qmd_regex <span class="op">=</span> <span class="st">"\\.qmd"</span>,</span>
 <span>  subtitle_separator <span class="op">=</span> <span class="st">" - "</span>,</span>
 <span>  prefix <span class="op">=</span> <span class="st">"{{&lt; include \""</span>,</span>
@@ -94,7 +94,12 @@ places the group folders in <code>&lt;mesos_var&gt;/Rapport/Del1/</code>.</p></d
 
 
 <dt id="arg-files-to-process">files_to_process<a class="anchor" aria-label="anchor" href="#arg-files-to-process"></a></dt>
-<dd><p>Character vector of files used as templates for the mesos stubs.</p></dd>
+<dd><p>Character vector of files used as templates for the
+mesos stubs. They can be in <code>main_directory</code> or anywhere else on the same
+drive, except in the folders of the mesos variables. Where they are not
+in <code>main_directory</code>, it gets a stub that leads on to them. If it has a
+file of the same name already, the pages use that file instead. The pages
+are named after the files, so each file needs a name of its own.</p></dd>
 
 
 <dt id="arg-mesos-df">mesos_df<a class="anchor" aria-label="anchor" href="#arg-mesos-df"></a></dt>
@@ -119,10 +124,12 @@ regex pattern to search and replace in the qmd-files. If NULL, will ignore it.
 A replacement that adds to the end of what it replaces, as the default
 does, is not added a second time, so the function can be run again on the
 same files. Any other replacement is made on every run.</p>
-<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a> The default puts one <span class="st">`</span><span class="at">../</span><span class="st">`</span> <span class="cf">in</span> front of the data paths <span class="cf">for</span> each folder</span>
-<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a> between <span class="st">`</span><span class="at">main_directory</span><span class="st">`</span> and the pages<span class="sc">:</span> two, and one more <span class="cf">for</span> each folder</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a> <span class="cf">in</span> <span class="st">`</span><span class="at">mesos_var_subfolder</span><span class="st">`</span>. Set <span class="st">`</span><span class="at">read_syntax_pattern = NULL</span><span class="st">`</span> <span class="cf">in</span> a project</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a> with <span class="st">`</span><span class="at">execute-dir: project</span><span class="st">`</span>, where the paths are right as they are.</span></code></pre><p></p></div></dd>
+<p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a> The default makes the data paths lead from the pages to the folder of the</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a> source file. When that is <span class="st">`</span><span class="at">main_directory</span><span class="st">`</span>, it puts <span class="st">`</span><span class="at">../../</span><span class="st">`</span> <span class="cf">in</span> front of</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a> them, and one more <span class="st">`</span><span class="at">../</span><span class="st">`</span> <span class="cf">for</span> each folder <span class="cf">in</span> <span class="st">`</span><span class="at">mesos_var_subfolder</span><span class="st">`</span>. Set</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a> <span class="st">`</span><span class="at">read_syntax_pattern = NULL</span><span class="st">`</span> <span class="cf">in</span> a project with <span class="st">`</span><span class="at">execute-dir: project</span><span class="st">`</span>,</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a> where the paths are right as they are. A replacement of your own is one</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a> string, or one <span class="cf">for</span> each of <span class="st">`</span><span class="at">files_to_process</span><span class="st">`</span>.</span></code></pre><p></p></div></dd>
 
 
 <dt id="arg-qmd-regex">qmd_regex<a class="anchor" aria-label="anchor" href="#arg-qmd-regex"></a></dt>

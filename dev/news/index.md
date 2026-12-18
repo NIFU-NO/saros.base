@@ -368,6 +368,30 @@ behave differently is listed here as it lands.
   `read_syntax_pattern` and `read_syntax_replacement`, work as in
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md),
   and `read_syntax_pattern = NULL` leaves the source files unchanged.
+- [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  now work with source files that are not in `main_directory`
+  ([\#331](https://github.com/NIFU-NO/saros.base/issues/331)), as in
+  both examples of
+  [`?setup_mesos_structure`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md).
+  The stubs that they write end in `main_directory`, and nothing there
+  led on to a source file kept elsewhere, so no page rendered: Quarto
+  stopped with `Include directive failed`, while the functions had
+  finished without a warning. `main_directory` now gets a stub that
+  leads on to such a file, and the data paths are counted from the
+  folder of the file. The files can be anywhere on the same drive. Up to
+  1.2.0 this worked for files one folder above `main_directory`; the fix
+  for [\#212](https://github.com/NIFU-NO/saros.base/issues/212) in 1.3.0
+  removed the stub that it needed. Projects from that time go on
+  rendering. A source file in `main_directory` whose name does not start
+  with an underscore is found as well. No file with text of your own is
+  written over: one that is in `main_directory` under the same name is
+  left as it is and used by the pages, with a message, and the source
+  file that it takes the place of is then not changed either. A source
+  file in the folder of a mesos variable, where a stub would replace it,
+  now stops the function before anything is written. So do two source
+  files that would give the same page, such as `_ch.qmd` in two folders.
 
 ### Documentation
 
