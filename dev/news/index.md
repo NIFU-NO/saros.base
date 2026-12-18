@@ -416,6 +416,14 @@ behave differently is listed here as it lands.
 - `setup_access_restrictions(type = "netlify")` gives the
   `universal_usernames` access to every restricted folder, as
   `type = "apache"` does.
+- `setup_access_restrictions(type = "apache")` now removes only the
+  slashes at the end of `remote_basepath`
+  ([\#351](https://github.com/NIFU-NO/saros.base/issues/351)). It
+  removed the last `/` wherever it was, so `"/var/www/site"` became
+  `"/var/wwwsite"` and `"/home"` became `"home"`, and the `AuthUserFile`
+  line of each `.htaccess` named a password file that is not there. A
+  path that ended in `/`, such as the default `"/home/"`, came out
+  right.
 
 ### Documentation
 
