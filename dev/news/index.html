@@ -109,6 +109,8 @@
 <li>
 <code>setup_access_restrictions(type = "netlify")</code> gives the <code>universal_usernames</code> access to every restricted folder, as <code>type = "apache"</code> does.</li>
 <li>
+<code><a href="../reference/setup_access_restrictions.html">setup_access_restrictions()</a></code> writes the paths in <code>_headers</code> and in the <code>AuthUserFile</code> line of each <code>.htaccess</code> with <code>/</code> between the folders and without <code>.</code> or empty segments, however <code>rel_path_base_to_parent_of_user_restricted_folder</code> is written, such as <code>"./Reports/2022/Mesos/"</code>. For a folder written in the usual way, such as <code>"Reports/2022/Mesos"</code>, nothing changes.</li>
+<li>
 <code>setup_access_restrictions(type = "apache")</code> now removes only the slashes at the end of <code>remote_basepath</code> (<a href="https://github.com/NIFU-NO/saros.base/issues/351" class="external-link">#351</a>). It removed the last <code>/</code> wherever it was, so <code>"/var/www/site"</code> became <code>"/var/wwwsite"</code> and <code>"/home"</code> became <code>"home"</code>, and the <code>AuthUserFile</code> line of each <code>.htaccess</code> named a password file that is not there. A path that ended in <code>/</code>, such as the default <code>"/home/"</code>, came out right.</li>
 </ul></div>
 <div class="section level3">

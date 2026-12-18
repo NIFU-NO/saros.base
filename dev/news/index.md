@@ -416,6 +416,12 @@ behave differently is listed here as it lands.
 - `setup_access_restrictions(type = "netlify")` gives the
   `universal_usernames` access to every restricted folder, as
   `type = "apache"` does.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  writes the paths in `_headers` and in the `AuthUserFile` line of each
+  `.htaccess` with `/` between the folders and without `.` or empty
+  segments, however `rel_path_base_to_parent_of_user_restricted_folder`
+  is written, such as `"./Reports/2022/Mesos/"`. For a folder written in
+  the usual way, such as `"Reports/2022/Mesos"`, nothing changes.
 - `setup_access_restrictions(type = "apache")` now removes only the
   slashes at the end of `remote_basepath`
   ([\#351](https://github.com/NIFU-NO/saros.base/issues/351)). It
