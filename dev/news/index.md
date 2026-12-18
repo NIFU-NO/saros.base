@@ -77,6 +77,17 @@ behave differently is listed here as it lands.
   folder of each mesos variable and of each group. Set the new argument
   `search = TRUE` to keep the pages in the search. A run with `TRUE`
   also takes out what an earlier run wrote.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  stops when a folder name in `username_folder_matching_df$folder` fits
+  restricted folders under more than one parent
+  ([\#334](https://github.com/NIFU-NO/saros.base/issues/334)). Each of
+  those folders let in the users of all of them. `folder` can now hold
+  the path of the folder from `local_basepath`, such as
+  `nested/nord/syk`, which fits one folder only. The function also stops
+  when a row has a missing or empty folder or username, when
+  `universal_usernames` has a missing or empty value, and when a
+  restricted folder would have no user at all. Each of these stops it
+  before any file is written.
 
 ### New features
 
@@ -402,6 +413,9 @@ behave differently is listed here as it lands.
   file in the folder of a mesos variable, where a stub would replace it,
   now stops the function before anything is written. So do two source
   files that would give the same page, such as `_ch.qmd` in two folders.
+- `setup_access_restrictions(type = "netlify")` gives the
+  `universal_usernames` access to every restricted folder, as
+  `type = "apache"` does.
 
 ### Documentation
 

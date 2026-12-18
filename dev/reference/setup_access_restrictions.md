@@ -51,14 +51,21 @@ setup_access_restrictions(
 - username_folder_matching_df:
 
   Data frame. If NULL (default), will use folder names as usernames.
-  Otherwise, a data frame with two columns: "folder" and "username"
-  where "folder" is the name of the folder and "username" is the
-  username for that folder.
+  Otherwise, a data frame with two columns: "folder" and "username",
+  where "username" is a user who gets that folder. "folder" is the path
+  of the folder from `local_basepath`, such as
+  `"Reports/2022/Mesos/unit_a"`, or the name of the folder alone, such
+  as `"unit_a"`. A name alone must fit only one of the restricted
+  folders: where several parents have a folder of that name, the
+  function stops, and the path tells them apart. A folder can have
+  several rows, one for each user, and a user can have several folders.
+  A missing or empty value stops the function.
 
 - universal_usernames:
 
-  Character vector. Usernames in local_main_htpasswd_path which always
-  have access to folder
+  Character vector. Usernames in local_main_htpasswd_path who have
+  access to every restricted folder. A restricted folder that would have
+  no user at all stops the function.
 
 - log_rounds:
 

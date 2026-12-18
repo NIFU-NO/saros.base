@@ -110,13 +110,20 @@ usernames and passwords formatted with a colon between username and password.</p
 <dt id="arg-username-folder-matching-df">username_folder_matching_df<a class="anchor" aria-label="anchor" href="#arg-username-folder-matching-df"></a></dt>
 <dd><p>Data frame. If NULL (default), will use
 folder names as usernames. Otherwise, a data frame with two columns:
-"folder" and "username" where "folder" is the name of the folder and
-"username" is the username for that folder.</p></dd>
+"folder" and "username", where "username" is a user who gets that
+folder. "folder" is the path of the folder from <code>local_basepath</code>,
+such as <code>"Reports/2022/Mesos/unit_a"</code>, or the name of the folder
+alone, such as <code>"unit_a"</code>. A name alone must fit only one of the
+restricted folders: where several parents have a folder of that
+name, the function stops, and the path tells them apart. A folder
+can have several rows, one for each user, and a user can have
+several folders. A missing or empty value stops the function.</p></dd>
 
 
 <dt id="arg-universal-usernames">universal_usernames<a class="anchor" aria-label="anchor" href="#arg-universal-usernames"></a></dt>
 <dd><p>Character vector. Usernames in local_main_htpasswd_path
-which always have access to folder</p></dd>
+who have access to every restricted folder. A restricted folder that
+would have no user at all stops the function.</p></dd>
 
 
 <dt id="arg-log-rounds">log_rounds<a class="anchor" aria-label="anchor" href="#arg-log-rounds"></a></dt>
