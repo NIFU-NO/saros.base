@@ -225,6 +225,14 @@ testthat::test_that("create__headers_file includes universal usernames in all fo
   
   testthat::expect_true(length(area1_lines) > 0)
   testthat::expect_true(length(area2_lines) > 0)
+
+  # Each folder lets in both universal users, next to its own.
+  for (area in c("area1", "area2")) {
+    auth_line <- content[which(content == paste0(rel_path, "/", area, "/*")) + 1]
+    testthat::expect_length(auth_line, 1)
+    users <- sub(":.*", "", strsplit(sub("^\\s*Basic-Auth:\\s*", "", auth_line), " ", fixed = TRUE)[[1]])
+    testthat::expect_setequal(users, c(area, "superadmin", "moderator"))
+  }
 })
 
 testthat::test_that("create__headers_file creates proper file paths", {

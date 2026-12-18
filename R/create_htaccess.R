@@ -91,73 +91,63 @@ create_htaccess <-
            append_users = TRUE,
            password_input = "prompt",
            create_main_htaccess = FALSE) {
-    abs_path_parents <-
-      file.path(
-        local_basepath,
-        rel_path_base_to_parent_of_user_restricted_folder
-      )
+    folders <- restricted_folder_users(
+      local_basepath = local_basepath,
+      rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
+      username_folder_matching_df = username_folder_matching_df,
+      universal_usernames = universal_usernames
+    )
 
-    local_subfolders_sets <- lapply(abs_path_parents, obtain_mesos_folders_from_parent_folder)
-    names(local_subfolders_sets) <- rel_path_base_to_parent_of_user_restricted_folder
+    lapply(seq_len(nrow(folders)), function(k) {
+      ### .htaccess
+      parent <- folders$parent[k]
+      folder_name <- folders$name[k]
 
-    lapply(seq_along(local_subfolders_sets), function(i) {
-      lapply(X = seq_along(local_subfolders_sets[[i]]), function(j) {
-        ### .htaccess
-        folder_name <- local_subfolders_sets[[i]][j]
-        user_names <-
-          if (is.data.frame(username_folder_matching_df)) {
-            username_folder_matching_df$username[username_folder_matching_df$folder == folder_name]
-          } else {
-            folder_name
-          }
-
-        content <- paste0(
-          'AuthName "Saros-report access: ', folder_name,
-          '"
+      content <- paste0(
+        'AuthName "Saros-report access: ', folder_name,
+        '"
 AuthUserFile "', file.path(
-            remote_basepath,
-            names(local_subfolders_sets)[i],
-            folder_name,
-            ".htpasswd"
-          ), '"
+          remote_basepath,
+          folders$path[k],
+          ".htpasswd"
+        ), '"
 AuthType Basic
 Require valid-user'
-        )
-        outpath <- file.path(
+      )
+      outpath <- file.path(
+        local_basepath,
+        parent,
+        folder_name,
+        ".htaccess"
+      )
+
+      writeLines(text = content, con = outpath)
+
+      ### .htpasswd
+
+      credentials <- refer_main_password_file(
+        x = local_main_password_path,
+        usernames = folders$users[[k]],
+        log_rounds = log_rounds,
+        append_users = append_users,
+        password_input = password_input
+      )
+      credentials <- data.frame(
+        username = names(credentials),
+        password = unname(credentials),
+        row.names = NULL, stringsAsFactors = FALSE
+      )
+
+      write_htpasswd_file(
+        x = credentials,
+        file = file.path(
           local_basepath,
-          names(local_subfolders_sets)[i],
+          parent,
           folder_name,
-          ".htaccess"
-        )
-
-        writeLines(text = content, con = outpath)
-
-        ### .htpasswd
-
-        credentials <- refer_main_password_file(
-          x = local_main_password_path,
-          usernames = unique(c(user_names, universal_usernames)),
-          log_rounds = log_rounds,
-          append_users = append_users,
-          password_input = password_input
-        )
-        credentials <- data.frame(
-          username = names(credentials),
-          password = unname(credentials),
-          row.names = NULL, stringsAsFactors = FALSE
-        )
-
-        write_htpasswd_file(
-          x = credentials,
-          file = file.path(
-            local_basepath,
-            names(local_subfolders_sets)[i],
-            folder_name,
-            ".htpasswd"
-          ),
-          header = FALSE
-        )
-      })
+          ".htpasswd"
+        ),
+        header = FALSE
+      )
     })
 
     # Create main .htaccess file with security headers if requested
