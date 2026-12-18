@@ -69,6 +69,14 @@ behave differently is listed here as it lands.
   `hide_for_crowd_if_valid_n_below` as well. Nothing changes for a
   report that has set neither, and a chapter that is already drafted
   keeps its chunk until it is drafted again.
+- [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  now leave the pages of the mesos groups out of the search of a Quarto
+  website. They write `search: false` to the `_metadata.yml` of the
+  folder of each mesos variable and of each group. Set the new argument
+  `search = TRUE` to keep the pages in the search. A run with `TRUE`
+  also takes out what an earlier run wrote.
 
 ### New features
 
@@ -89,6 +97,8 @@ behave differently is listed here as it lands.
   table of a categorical variable. `chapter_setup_packages = NULL` does
   not take the chunk away. Chapter files that are already drafted are
   not changed.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  sets search default off.
 
 ### Bug fixes
 

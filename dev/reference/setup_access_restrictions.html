@@ -152,6 +152,15 @@ Only applicable when type includes "apache". Default is FALSE.</p></dd>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>String, the path to the newly created _headers-file or .htaccess files.</p>
     </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>The pages in the restricted folders are also taken out of the site
+search, <code>search.json</code> in <code>local_basepath</code>, with a warning that says how
+many. <code><a href="setup_mesos.html">setup_mesos()</a></code> and <code><a href="setup_mesos_structure.html">setup_mesos_structure()</a></code> leave the pages of the
+mesos groups out of the search from the start. This takes the jsonlite
+package. Without it, the function warns when the search lists such pages,
+and leaves the file as it is.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

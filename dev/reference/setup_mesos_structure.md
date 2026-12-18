@@ -20,7 +20,8 @@ setup_mesos_structure(
   include_suffix = "\" >}}",
   read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
   read_syntax_replacement = default_read_syntax_replacement(files_to_process,
-    main_directory, mesos_groups, mesos_var_subfolder)
+    main_directory, mesos_groups, mesos_var_subfolder),
+  search = FALSE
 )
 ```
 
@@ -99,6 +100,15 @@ setup_mesos_structure(
   right as they are. Set `read_syntax_pattern = NULL` to leave the
   source files unchanged. A replacement of your own is one string, or
   one for each of `files_to_process`.
+
+- search:
+
+  Flag. Whether the pages of the mesos groups are in the search of a
+  Quarto website. The default, `FALSE`, writes `search: false` to the
+  `_metadata.yml` of the folder of each mesos variable and of each
+  group, so that the pages below them are left out of the search. With
+  `TRUE`, the setting is not written, and a run with `TRUE` takes out
+  what an earlier run wrote.
 
 ## Value
 

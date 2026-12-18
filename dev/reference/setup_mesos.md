@@ -17,7 +17,8 @@ setup_mesos(
   qmd_regex = "\\.qmd",
   subtitle_separator = " - ",
   prefix = "{{< include \"",
-  suffix = "\" >}}"
+  suffix = "\" >}}",
+  search = FALSE
 )
 ```
 
@@ -89,3 +90,12 @@ setup_mesos(
 - prefix, suffix:
 
   String for the include section of the stub qmd files.
+
+- search:
+
+  Flag. Whether the pages of the mesos groups are in the search of a
+  Quarto website. The default, `FALSE`, writes `search: false` to the
+  `_metadata.yml` of the folder of each mesos variable and of each
+  group, so that the pages below them are left out of the search. With
+  `TRUE`, the setting is not written, and a run with `TRUE` takes out
+  what an earlier run wrote.
