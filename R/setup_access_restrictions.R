@@ -123,8 +123,12 @@ remove_restricted_pages_from_search <- function(local_basepath,
   if (!file.exists(file)) {
     return(invisible(0L))
   }
-  parents <- gsub("\\\\", "/", rel_path_base_to_parent_of_user_restricted_folder)
-  parents <- unique(gsub("^(\\./|/)+|/+$", "", parents))
+  # The parent folder as a path from the top of the site, without `.` or empty
+  # segments: `.` and `./` stand for the top itself, and `./Mesos/./` for `Mesos`.
+  parents <- strsplit(gsub("\\\\", "/", rel_path_base_to_parent_of_user_restricted_folder), "/", fixed = TRUE)
+  parents <- unique(vapply(parents, FUN.VALUE = character(1), FUN = function(.x) {
+    paste(.x[nzchar(.x) & .x != "."], collapse = "/")
+  }))
   in_restricted <- function(href) {
     path <- vapply(sub("#.*$", "", href), utils::URLdecode, character(1), USE.NAMES = FALSE)
     Reduce(`|`, lapply(parents, function(parent) {

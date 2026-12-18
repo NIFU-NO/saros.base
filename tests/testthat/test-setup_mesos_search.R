@@ -98,12 +98,13 @@ testthat::test_that("Quarto leaves the pages of the groups out of the site searc
 })
 
 # A rendered site with a search, and the folders that setup_access_restrictions()
-# restricts: Mesos/A and Mesos/B.
-local_site_with_search <- function(hrefs, envir = parent.frame()) {
+# restricts: A and B in `parent`, which is Mesos unless the top of the site ("").
+local_site_with_search <- function(hrefs, parent = "Mesos", envir = parent.frame()) {
   root <- withr::local_tempdir(.local_envir = envir)
   site <- file.path(root, "_site")
-  dir.create(file.path(site, "Mesos", "A"), recursive = TRUE)
-  dir.create(file.path(site, "Mesos", "B"))
+  folder <- if (nzchar(parent)) file.path(site, parent) else site
+  dir.create(file.path(folder, "A"), recursive = TRUE)
+  dir.create(file.path(folder, "B"))
   entries <- lapply(hrefs, function(href) {
     list(
       objectID = href, href = href, title = "T", section = "",
@@ -147,9 +148,19 @@ testthat::test_that("setup_access_restrictions() takes the restricted pages out 
 
   # The parent folder can be written in other ways. A backslash separates
   # folders only on Windows: elsewhere `Mesos\` names a folder that is not there.
-  for (rel_path in c("./Mesos/", if (.Platform$OS.type == "windows") "Mesos\\")) {
+  for (rel_path in c("./Mesos/", "Mesos/.", "./Mesos/./", if (.Platform$OS.type == "windows") "Mesos\\")) {
     root <- local_site_with_search(hrefs)
     testthat::expect_warning(restrict(root, rel_path = rel_path), "Took 3 entries", info = rel_path)
+  }
+
+  # With `.` the restricted folders are the folders at the top of the site.
+  top_hrefs <- c("index.html", "about.html", "A/ch.html", "A/ch.html#sec-one", "B/ch.html")
+  for (rel_path in c(".", "./")) {
+    root <- local_site_with_search(top_hrefs, parent = "")
+    search_file <- file.path(root, "_site", "search.json")
+    testthat::expect_warning(restrict(root, rel_path = rel_path), "Took 3 entries", info = rel_path)
+    left <- vapply(jsonlite::read_json(search_file), function(.x) .x$href, character(1))
+    testthat::expect_identical(left, c("index.html", "about.html"), info = rel_path)
   }
 
   # Without a search there is nothing to do.
