@@ -94,3 +94,15 @@ setup_access_restrictions(
 ## Value
 
 String, the path to the newly created \_headers-file or .htaccess files.
+
+## Details
+
+The pages in the restricted folders are also taken out of the site
+search, `search.json` in `local_basepath`, with a warning that says how
+many.
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/reference/setup_mesos.md)
+and
+[`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/reference/setup_mesos_structure.md)
+leave the pages of the mesos groups out of the search from the start.
+This takes the jsonlite package. Without it, the function warns when the
+search lists such pages, and leaves the file as it is.

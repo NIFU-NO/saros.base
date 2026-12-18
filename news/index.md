@@ -1,5 +1,20 @@
 # Changelog
 
+## saros.base 1.3.6
+
+### Changes
+
+- [`setup_mesos()`](https://nifu-no.github.io/saros.base/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/reference/setup_mesos_structure.md)
+  now leave the pages of the mesos groups out of the search of a Quarto
+  website. They write `search: false` to the `_metadata.yml` of the
+  folder of each mesos variable and of each group. Set the new argument
+  `search = TRUE` to keep the pages in the search. A run with `TRUE`
+  also takes out what an earlier run wrote.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  sets search default off.
+
 ## saros.base 1.3.5
 
 ### Bug fixes

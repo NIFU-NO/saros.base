@@ -11,7 +11,7 @@ directory structure, QMD stub files, and YAML metadata files needed for mesos
 
     <a class="navbar-brand me-2" href="../index.html">saros.base</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,7 +55,7 @@ directory structure, QMD stub files, and YAML metadata files needed for mesos
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Create directory structure for mesos reports (improved version)</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.5/R/setup_mesos_structure.R" class="external-link"><code>R/setup_mesos_structure.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.6/R/setup_mesos_structure.R" class="external-link"><code>R/setup_mesos_structure.R</code></a></small>
       <div class="d-none name"><code>setup_mesos_structure.Rd</code></div>
     </div>
 
@@ -78,7 +78,8 @@ directory structure, QMD stub files, and YAML metadata files needed for mesos
 <span>  include_suffix <span class="op">=</span> <span class="st">"\" &gt;}}"</span>,</span>
 <span>  read_syntax_pattern <span class="op">=</span> <span class="st">"readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)"</span>,</span>
 <span>  read_syntax_replacement <span class="op">=</span> <span class="fu">default_read_syntax_replacement</span><span class="op">(</span><span class="va">files_to_process</span>,</span>
-<span>    <span class="va">main_directory</span>, <span class="va">mesos_groups</span>, <span class="va">mesos_var_subfolder</span><span class="op">)</span></span>
+<span>    <span class="va">main_directory</span>, <span class="va">mesos_groups</span>, <span class="va">mesos_var_subfolder</span><span class="op">)</span>,</span>
+<span>  search <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -152,6 +153,15 @@ files. It also leaves all paths alone in a project with
 <code>read_syntax_pattern = NULL</code> to leave the source files unchanged. A
 replacement of your own is one string, or one for each of
 <code>files_to_process</code>.</p></dd>
+
+
+<dt id="arg-search">search<a class="anchor" aria-label="anchor" href="#arg-search"></a></dt>
+<dd><p>Flag. Whether the pages of the mesos groups are in the search
+of a Quarto website. The default, <code>FALSE</code>, writes <code>search: false</code> to the
+<code>_metadata.yml</code> of the folder of each mesos variable and of each group, so
+that the pages below them are left out of the search. With <code>TRUE</code>, the
+setting is not written, and a run with <code>TRUE</code> takes out what an earlier run
+wrote.</p></dd>
 
 </dl></div>
     <div class="section level2">

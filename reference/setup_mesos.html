@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">saros.base</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.5</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.6</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -51,7 +51,7 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Simply create qmd-files and yml-files for mesos reports</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.5/R/setup_mesos.R" class="external-link"><code>R/setup_mesos.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.6/R/setup_mesos.R" class="external-link"><code>R/setup_mesos.R</code></a></small>
       <div class="d-none name"><code>setup_mesos.Rd</code></div>
     </div>
 
@@ -73,7 +73,8 @@
 <span>  qmd_regex <span class="op">=</span> <span class="st">"\\.qmd"</span>,</span>
 <span>  subtitle_separator <span class="op">=</span> <span class="st">" - "</span>,</span>
 <span>  prefix <span class="op">=</span> <span class="st">"{{&lt; include \""</span>,</span>
-<span>  suffix <span class="op">=</span> <span class="st">"\" &gt;}}"</span></span>
+<span>  suffix <span class="op">=</span> <span class="st">"\" &gt;}}"</span>,</span>
+<span>  search <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -145,6 +146,15 @@ main_directory and the mesos_var label.</p></dd>
 
 <dt id="arg-prefix-suffix">prefix, suffix<a class="anchor" aria-label="anchor" href="#arg-prefix-suffix"></a></dt>
 <dd><p>String for the include section of the stub qmd files.</p></dd>
+
+
+<dt id="arg-search">search<a class="anchor" aria-label="anchor" href="#arg-search"></a></dt>
+<dd><p>Flag. Whether the pages of the mesos groups are in the search
+of a Quarto website. The default, <code>FALSE</code>, writes <code>search: false</code> to the
+<code>_metadata.yml</code> of the folder of each mesos variable and of each group, so
+that the pages below them are left out of the search. With <code>TRUE</code>, the
+setting is not written, and a run with <code>TRUE</code> takes out what an earlier
+run wrote.</p></dd>
 
 </dl></div>
 
