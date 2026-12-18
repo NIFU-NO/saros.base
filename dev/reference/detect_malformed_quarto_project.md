@@ -29,11 +29,11 @@ A data.frame with columns: type, path, details
 ``` r
 detect_malformed_quarto_project(tempdir())
 #>                type                                                   path
-#> 1 missing_index.qmd                                        /tmp/RtmpyUSnXA
-#> 2 missing_index.qmd /tmp/RtmpyUSnXA/bslib-24b7b805bf86b0f225b9f1af4449d8cd
-#> 3 missing_index.qmd                                /tmp/RtmpyUSnXA/downlit
-#> 4 missing_index.qmd                        /tmp/RtmpyUSnXA/example_project
-#> 5 missing_index.qmd                /tmp/RtmpyUSnXA/example_project/Chapter
+#> 1 missing_index.qmd                                        /tmp/RtmpW8mVpW
+#> 2 missing_index.qmd /tmp/RtmpW8mVpW/bslib-24b7b805bf86b0f225b9f1af4449d8cd
+#> 3 missing_index.qmd                                /tmp/RtmpW8mVpW/downlit
+#> 4 missing_index.qmd                        /tmp/RtmpW8mVpW/example_project
+#> 5 missing_index.qmd                /tmp/RtmpW8mVpW/example_project/Chapter
 #>                     details
 #> 1 No index.qmd in subfolder
 #> 2 No index.qmd in subfolder
