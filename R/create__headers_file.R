@@ -26,6 +26,7 @@ create__headers_file <- function(remote_basepath = "/home/", # Not used in this 
         password_input = password_input
       )
 
+      # The rule is a URL path: `/` between folders, whatever way the parent is written.
       path <- folders$path[k]
       credentials_flattened <- stringi::stri_c(user_names,
         ":", unname(credentials[user_names]),

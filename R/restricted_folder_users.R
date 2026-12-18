@@ -1,3 +1,11 @@
+# Helper: A path from the top of the site, with `/` between the folders and
+# without `.` or empty segments: `./Mesos/./` gives `Mesos`, and `.` gives "".
+site_path <- function(x) {
+  vapply(strsplit(gsub("\\\\", "/", x), "/", fixed = TRUE), FUN.VALUE = character(1), FUN = function(.x) {
+    paste(.x[nzchar(.x) & .x != "."], collapse = "/")
+  })
+}
+
 # Helper: The restricted folders, and the users who get each of them
 #
 # The restricted folders are the folders in each parent. A row of
@@ -9,8 +17,7 @@
 # a folder would have no user.
 #
 # Returns a data frame with one row per folder: `parent` as given, `name`,
-# `path` (the parent and the name joined with `file.path()`), and the list
-# column `users`.
+# `path` from the top of the site, and the list column `users`.
 restricted_folder_users <- function(local_basepath,
                                     rel_path_base_to_parent_of_user_restricted_folder,
                                     username_folder_matching_df = NULL,
@@ -22,7 +29,7 @@ restricted_folder_users <- function(local_basepath,
     name = as.character(unlist(names_by_parent, use.names = FALSE)),
     stringsAsFactors = FALSE
   )
-  folders$path <- file.path(folders$parent, folders$name)
+  folders$path <- site_path(file.path(folders$parent, folders$name))
 
   universal_usernames <- as.character(universal_usernames)
   if (anyNA(universal_usernames) || !all(nzchar(universal_usernames))) {

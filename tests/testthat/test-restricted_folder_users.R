@@ -92,6 +92,23 @@ testthat::test_that("`folder` is matched to the name of the folder, as before", 
   }
 })
 
+testthat::test_that("the rules and server paths use `/` between folders, however the parent is written", {
+  spellings <- list(c("./nested/nord/", "nested/sor/"))
+  if (.Platform$OS.type == "windows") spellings <- c(spellings, list(c("nested\\nord", "nested\\sor")))
+  expected <- c("nested/nord/syk", "nested/sor/syk", "nested/sor/hus")
+  for (parents in spellings) {
+    root <- local_access_site()
+    restrict_access(root, NULL, c("netlify", "apache"), parents = parents)
+    site <- file.path(root, "_site")
+    rules <- grep("/\\*$", readLines(file.path(site, "_headers")), value = TRUE)
+    testthat::expect_setequal(rules, paste0(expected, "/*"))
+    for (folder in expected) {
+      htaccess <- readLines(file.path(site, folder, ".htaccess"))
+      testthat::expect_true(paste0('AuthUserFile "/home/', folder, '/.htpasswd"') %in% htaccess, info = folder)
+    }
+  }
+})
+
 testthat::test_that("a restricted folder that would have no user stops before anything is written", {
   map <- data.frame(folder = "syk", username = "nord")
   for (type in c("apache", "netlify")) {
