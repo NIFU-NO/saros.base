@@ -564,3 +564,65 @@ testthat::test_that("the pages of a mesos project render, each with its own grou
     }
   }
 })
+
+testthat::test_that("the pages of a mesos project find their data in every layout, from both functions (#329, #330, #331)", {
+  # The test above has the pages two folders down, where `../../` is right. With
+  # a subfolder they are three down, and setup_mesos_structure() did not write
+  # any `../` at all. In the last two cases the chapters are not in
+  # `main_directory`, and no include led there.
+  skip_unless_renderable()
+
+  groups <- c("Uni of A", "Uni of B")
+  cases <- list(
+    list(fn = "setup_mesos", sub = "Rapport", main = "."),
+    list(fn = "setup_mesos_structure", sub = character(), main = "."),
+    list(fn = "setup_mesos_structure", sub = "Rapport/Del1", main = "."),
+    list(fn = "setup_mesos", sub = character(), main = "out"),
+    list(fn = "setup_mesos_structure", sub = "Rapport", main = "reports/2024")
+  )
+  for (case in cases) {
+    info <- paste(case$fn, case$sub, case$main)
+    root <- withr::local_tempdir()
+    main <- fs::path_norm(fs::path(root, case$main))
+    draft_minimal(root)
+    source_file <- fs::path(root, "_1_Ch1.qmd")
+    fs::file_move(fs::path(root, "1_Ch1.qmd"), source_file)
+    fs::file_delete(fs::dir_ls(root, type = "file", regexp = "/[^_/][^/]*[.]qmd$"))
+    cat("project:\n  type: website\n", file = fs::path(root, "_quarto.yml"))
+
+    for (run in 1:2) {
+      suppressMessages(
+        if (case$fn == "setup_mesos") {
+          saros.base::setup_mesos(
+            main_directory = main, files_to_process = source_file,
+            mesos_var_subfolder = case$sub, mesos_df = list(data.frame(f_uni = groups))
+          )
+        } else {
+          saros.base::setup_mesos_structure(
+            main_directory = main, files_to_process = source_file,
+            mesos_var_subfolder = case$sub, mesos_groups = list(f_uni = groups)
+          )
+        }
+      )
+    }
+
+    rendered <- tryCatch(
+      {
+        withr::with_dir(root, quarto::quarto_render(as_job = FALSE, quiet = TRUE))
+        "rendered"
+      },
+      error = function(e) conditionMessage(e)
+    )
+    testthat::expect_identical(rendered, "rendered", info = info)
+    for (group in c("Uni_of_A", "Uni_of_B")) {
+      html_file <- fs::path_norm(fs::path_join(
+        c(root, "_site", case$main, "f_uni", case$sub, group, "1_Ch1.html")
+      ))
+      testthat::expect_true(fs::file_exists(html_file), info = info)
+      if (!fs::file_exists(html_file)) next
+      html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+      # A figure, so that the data were read and used.
+      testthat::expect_match(html, "id=\"fig-", fixed = TRUE, info = info)
+    }
+  }
+})
