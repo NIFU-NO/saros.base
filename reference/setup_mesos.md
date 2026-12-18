@@ -12,7 +12,8 @@ setup_mesos(
   mesos_df,
   files_taking_title = c("index.qmd", "report.qmd"),
   read_syntax_pattern = "readRDS\\('",
-  read_syntax_replacement = "readRDS('../../",
+  read_syntax_replacement = default_read_syntax_replacement(files_to_process,
+    main_directory, mesos_df, mesos_var_subfolder),
   qmd_regex = "\\.qmd",
   subtitle_separator = " - ",
   prefix = "{{< include \"",
@@ -36,7 +37,12 @@ setup_mesos(
 
 - files_to_process:
 
-  Character vector of files used as templates for the mesos stubs.
+  Character vector of files used as templates for the mesos stubs. They
+  can be in `main_directory` or anywhere else on the same drive, except
+  in the folders of the mesos variables. Where they are not in
+  `main_directory`, it gets a stub that leads on to them. If it has a
+  file of the same name already, the pages use that file instead. The
+  pages are named after the files, so each file needs a name of its own.
 
 - mesos_df:
 
@@ -61,6 +67,13 @@ setup_mesos(
   of what it replaces, as the default does, is not added a second time,
   so the function can be run again on the same files. Any other
   replacement is made on every run.
+
+       The default makes the data paths lead from the pages to the folder of the
+       source file. When that is `main_directory`, it puts `../../` in front of
+       them, and one more `../` for each folder in `mesos_var_subfolder`. Set
+       `read_syntax_pattern = NULL` in a project with `execute-dir: project`,
+       where the paths are right as they are. A replacement of your own is one
+       string, or one for each of `files_to_process`.
 
 - qmd_regex:
 

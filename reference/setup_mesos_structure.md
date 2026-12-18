@@ -17,7 +17,10 @@ setup_mesos_structure(
   files_taking_title = c("index.qmd", "report.qmd"),
   subtitle_separator = " - ",
   include_prefix = "{{< include \"",
-  include_suffix = "\" >}}"
+  include_suffix = "\" >}}",
+  read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
+  read_syntax_replacement = default_read_syntax_replacement(files_to_process,
+    main_directory, mesos_groups, mesos_var_subfolder)
 )
 ```
 
@@ -36,7 +39,12 @@ setup_mesos_structure(
 
   Character vector of paths to template QMD files to use as the basis
   for creating stub files. These files should typically have filenames
-  starting with underscore (e.g., `_report.qmd`).
+  starting with underscore (e.g., `_report.qmd`). They can be in
+  `main_directory` or anywhere else on the same drive, except in the
+  folders of the mesos variables. Where they are not in
+  `main_directory`, it gets a stub that leads on to them. If it has a
+  file of the same name already, the pages use that file instead. The
+  pages are named after the files, so each file needs a name of its own.
 
 - mesos_groups:
 
@@ -74,6 +82,23 @@ setup_mesos_structure(
 
   Strings for the include directive in stub QMD files. Default creates
   Quarto-style includes: `{{< include "..." >}}`
+
+- read_syntax_pattern, read_syntax_replacement:
+
+  Strings, a regex pattern to search for in `files_to_process` and what
+  to replace it by. **This changes the source files.** A chapter from
+  [`draft_report()`](https://nifu-no.github.io/saros.base/reference/draft_report.md)
+  reads its data with a path that is right from its own folder, but the
+  pages are rendered from the folders of the groups. The default makes
+  such a path lead from the pages to the folder of the source file. When
+  that is `main_directory`, it puts `../../` in front of it, and one
+  more `../` for each folder in `mesos_var_subfolder`. It leaves
+  absolute paths alone, as well as paths that start with `../` or `./`,
+  so the function can be run again on the same files. It also leaves all
+  paths alone in a project with `execute-dir: project`, where they are
+  right as they are. Set `read_syntax_pattern = NULL` to leave the
+  source files unchanged. A replacement of your own is one string, or
+  one for each of `files_to_process`.
 
 ## Value
 

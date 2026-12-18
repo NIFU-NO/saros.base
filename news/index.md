@@ -1,5 +1,66 @@
 # Changelog
 
+## saros.base 1.3.5
+
+### Bug fixes
+
+- `setup_mesos(mesos_var_subfolder = )` now writes data paths that fit
+  the depth of the pages
+  ([\#329](https://github.com/NIFU-NO/saros.base/issues/329)). It put
+  `../../` in front of the data paths in the source files whatever the
+  depth was. That is right for a page in `<mesos_var>/<group>/`, but
+  with a subfolder the page is one folder further down, and every page
+  stopped with `cannot open the connection`. The default of
+  `read_syntax_replacement` now has one `../` more for each folder in
+  `mesos_var_subfolder`. Without a subfolder nothing changes, and
+  neither does a value that you give yourself. Where
+  `mesos_var_subfolder` gives the mesos variables different depths, the
+  path can be right for only some of the pages, since they share the
+  source files. It then stays right for those that are the least far
+  down, and a warning names the other mesos variables. A source file
+  that an earlier version has changed still has the short path: draft
+  the chapter again, or add the missing `../` by hand, before you run
+  the function.
+- [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/reference/setup_mesos_structure.md)
+  now adjusts the data paths in the source files, as
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/reference/setup_mesos.md)
+  does ([\#330](https://github.com/NIFU-NO/saros.base/issues/330)).
+  [`draft_report()`](https://nifu-no.github.io/saros.base/reference/draft_report.md)
+  writes a path that is right from the folder of the chapter, while the
+  pages are rendered from the folders of the groups, so no page found
+  its data unless the paths were corrected by hand. **The function
+  therefore changes the files in `files_to_process`, which it did not do
+  before**, and says on how many lines. It leaves alone what renders
+  today: absolute paths, paths that start with `../` or `./`, and all
+  paths in a project with `execute-dir: project`. Two new arguments,
+  `read_syntax_pattern` and `read_syntax_replacement`, work as in
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/reference/setup_mesos.md),
+  and `read_syntax_pattern = NULL` leaves the source files unchanged.
+- [`setup_mesos()`](https://nifu-no.github.io/saros.base/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/reference/setup_mesos_structure.md)
+  now work with source files that are not in `main_directory`
+  ([\#331](https://github.com/NIFU-NO/saros.base/issues/331)), as in
+  both examples of
+  [`?setup_mesos_structure`](https://nifu-no.github.io/saros.base/reference/setup_mesos_structure.md).
+  The stubs that they write end in `main_directory`, and nothing there
+  led on to a source file kept elsewhere, so no page rendered: Quarto
+  stopped with `Include directive failed`, while the functions had
+  finished without a warning. `main_directory` now gets a stub that
+  leads on to such a file, and the data paths are counted from the
+  folder of the file. The files can be anywhere on the same drive. Up to
+  1.2.0 this worked for files one folder above `main_directory`; the fix
+  for [\#212](https://github.com/NIFU-NO/saros.base/issues/212) in 1.3.0
+  removed the stub that it needed. Projects from that time go on
+  rendering. A source file in `main_directory` whose name does not start
+  with an underscore is found as well. No file with text of your own is
+  written over: one that is in `main_directory` under the same name is
+  left as it is and used by the pages, with a message, and the source
+  file that it takes the place of is then not changed either. A source
+  file in the folder of a mesos variable, where a stub would replace it,
+  now stops the function before anything is written. So do two source
+  files that would give the same page, such as `_ch.qmd` in two folders.
+
 ## saros.base 1.3.4
 
 ### Bug fixes
