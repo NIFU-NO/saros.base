@@ -54,7 +54,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
                                       password_input = "prompt",
                                       type = c("netlify", "apache"),
                                       create_main_htaccess = FALSE) {
-  remote_basepath <- stringi::stri_replace_last_regex(remote_basepath, pattern = "/", "")
+  remote_basepath <- sub("/+$", "", remote_basepath)
 
   for (rel_path_base_to_parent_of_user_restricted_folder_string in rel_path_base_to_parent_of_user_restricted_folder) {
     validate_access_folder_paths(
