@@ -1,3 +1,9 @@
+# saros.base 1.3.7
+
+## Bug fixes
+- `setup_access_restrictions(type = "netlify")` gives the `universal_usernames` access to every restricted folder, as `type = "apache"` does.
+- `setup_access_restrictions()` stops before any file is written when a row of `username_folder_matching_df` has a missing or empty folder or username, when `universal_usernames` has a missing or empty value, and when a restricted folder would have no user at all.
+
 # saros.base 1.3.6
 
 ## Changes
