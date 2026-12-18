@@ -48,6 +48,12 @@
 #'   `read_syntax_pattern = NULL` to leave the source files unchanged. A
 #'   replacement of your own is one string, or one for each of
 #'   `files_to_process`.
+#' @param search Flag. Whether the pages of the mesos groups are in the search
+#'   of a Quarto website. The default, `FALSE`, writes `search: false` to the
+#'   `_metadata.yml` of the folder of each mesos variable and of each group, so
+#'   that the pages below them are left out of the search. With `TRUE`, the
+#'   setting is not written, and a run with `TRUE` takes out what an earlier run
+#'   wrote.
 #'
 #' @return Invisibly returns a list with information about created files.
 #'
@@ -87,7 +93,8 @@ setup_mesos_structure <- function(
     read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
     read_syntax_replacement = default_read_syntax_replacement(
       files_to_process, main_directory, mesos_groups, mesos_var_subfolder
-    )) {
+    ),
+    search = FALSE) {
   ## Input validation
 
   # Validate main_directory
@@ -143,6 +150,9 @@ setup_mesos_structure <- function(
     cli::cli_abort("{.arg include_suffix} must be a string, not {.obj_type_friendly {include_suffix}}")
   }
   validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
+  if (!rlang::is_bool(search)) {
+    cli::cli_abort("{.arg search} must be TRUE or FALSE, not {.obj_type_friendly {search}}.")
+  }
 
   # The source files were not touched before GH #330, so a project that renders
   # has paths that are right already: corrected by hand, absolute, or run from
@@ -170,7 +180,8 @@ setup_mesos_structure <- function(
     files_taking_title = files_taking_title,
     subtitle_separator = subtitle_separator,
     prefix = include_prefix,
-    suffix = include_suffix
+    suffix = include_suffix,
+    search = search
   )
 
   if (adjust_paths) {
