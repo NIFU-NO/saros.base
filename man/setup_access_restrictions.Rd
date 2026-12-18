@@ -67,3 +67,11 @@ String, the path to the newly created _headers-file or .htaccess files.
 Create a _headers file for 'Netlify' publishing or a set of .htaccess and .htpasswd files (FTP)
 placed in the specific subfolders.
 }
+\details{
+The pages in the restricted folders are also taken out of the site
+search, \code{search.json} in \code{local_basepath}, with a warning that says how
+many. \code{\link[=setup_mesos]{setup_mesos()}} and \code{\link[=setup_mesos_structure]{setup_mesos_structure()}} leave the pages of the
+mesos groups out of the search from the start. This takes the jsonlite
+package. Without it, the function warns when the search lists such pages,
+and leaves the file as it is.
+}

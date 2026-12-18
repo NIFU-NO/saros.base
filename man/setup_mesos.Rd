@@ -16,7 +16,8 @@ setup_mesos(
   qmd_regex = "\\\\.qmd",
   subtitle_separator = " - ",
   prefix = "{{< include \\"",
-  suffix = "\\" >}}"
+  suffix = "\\" >}}",
+  search = FALSE
 )
 }
 \arguments{
@@ -69,6 +70,13 @@ the mesos_group. The subtitle is a concatenation of the folder name of the
 main_directory and the mesos_var label.}
 
 \item{prefix, suffix}{String for the include section of the stub qmd files.}
+
+\item{search}{Flag. Whether the pages of the mesos groups are in the search
+of a Quarto website. The default, \code{FALSE}, writes \code{search: false} to the
+\verb{_metadata.yml} of the folder of each mesos variable and of each group, so
+that the pages below them are left out of the search. With \code{TRUE}, the
+setting is not written, and a run with \code{TRUE} takes out what an earlier
+run wrote.}
 }
 \description{
 Simply create qmd-files and yml-files for mesos reports

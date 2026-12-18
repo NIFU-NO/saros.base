@@ -549,7 +549,8 @@ create_metadata_yml <- function(main_directory = character(),
                                 mesos_var_subfolder = character(),
                                 mesos_groups_pretty,
                                 mesos_groups_abbr,
-                                subtitle_separator = " - ") {
+                                subtitle_separator = " - ",
+                                search = TRUE) {
     if (length(mesos_groups_pretty) != length(mesos_groups_abbr)) cli::cli_abort("{.arg mesos_groups_pretty} must be of same length as {.arg mesos_groups_abbr}")
     ###
     main_dir <- if (is.null(main_directory)) character() else main_directory
@@ -562,6 +563,9 @@ create_metadata_yml <- function(main_directory = character(),
         if (rlang::is_string(subtitle_separator)) {
             out$title <- mesos_group_pretty
             out$subtitle <- paste(c(basename(main_dir), mesos_var_pretty, mesos_group_pretty), collapse = subtitle_separator)
+        }
+        if (!search) {
+            out$search <- FALSE
         }
         out
     }) |>
@@ -705,13 +709,32 @@ write_stub_files <- function(includes_df) {
     }
 }
 
+# Helper: Write a _metadata.yml file
+#
+# yaml::write_yaml() writes FALSE as `no`, which YAML 1.2, and so Quarto, reads
+# as a string. Logical values are written as `true` and `false` instead.
+write_metadata_file <- function(x, file) {
+    yaml::write_yaml(x = x, file = file, handlers = list(logical = function(x) {
+        out <- ifelse(x, "true", "false")
+        class(out) <- "verbatim"
+        out
+    }))
+}
+
 # Helper: Write mesos variable metadata files
-write_mesos_var_metadata <- function(main_directory, mesos_var, mesos_var_pretty) {
-    yaml::write_yaml(
-        x = list(params = list(
-            mesos_var = mesos_var,
-            mesos_var_pretty = mesos_var_pretty
-        )),
+#
+# With `search = FALSE` the pages below the folder are left out of the search of
+# a Quarto website. The group folders get the same setting.
+write_mesos_var_metadata <- function(main_directory, mesos_var, mesos_var_pretty, search = TRUE) {
+    contents <- list(params = list(
+        mesos_var = mesos_var,
+        mesos_var_pretty = mesos_var_pretty
+    ))
+    if (!search) {
+        contents$search <- FALSE
+    }
+    write_metadata_file(
+        x = contents,
         file = fs::path(if (length(main_directory)) main_directory else ".", mesos_var, "_metadata.yml")
     )
 
@@ -765,7 +788,7 @@ write_subfolder_metadata <- function(main_directory, mesos_var, mesos_var_subfol
 write_group_metadata <- function(yml_contents) {
     fs::dir_create(dirname(names(yml_contents)))
     for (i in seq_along(yml_contents)) {
-        yaml::write_yaml(x = yml_contents[[i]], file = names(yml_contents)[i])
+        write_metadata_file(x = yml_contents[[i]], file = names(yml_contents)[i])
     }
 }
 
@@ -777,7 +800,8 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
                                                files_taking_title,
                                                subtitle_separator = " - ",
                                                prefix = '{{< include \"',
-                                               suffix = '\" >}}') {
+                                               suffix = '\" >}}',
+                                               search = TRUE) {
     # Metadata for every mesos_var is extracted -- and therefore validated by
     # validate_mesos_groups_abbr() -- before the writing loop starts, so a bad
     # abbreviation in the second mesos variable does not leave the first one
@@ -834,7 +858,7 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         write_stub_files(includes_per_var[[j]])
 
         # Write _metadata.yml and index.qmd in each mesos_var folder
-        write_mesos_var_metadata(main_directory, metadata$mesos_var, metadata$mesos_var_pretty)
+        write_mesos_var_metadata(main_directory, metadata$mesos_var, metadata$mesos_var_pretty, search = search)
 
         # Write empty metadata.yml files in subfolders that are not mesos_group folders
         write_subfolder_metadata(main_directory, metadata$mesos_var, mesos_var_subfolders)
@@ -847,7 +871,8 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
             mesos_var_subfolder = mesos_var_subfolders,
             mesos_groups_pretty = metadata$mesos_groups_pretty,
             mesos_groups_abbr = metadata$mesos_groups_abbr,
-            subtitle_separator = subtitle_separator
+            subtitle_separator = subtitle_separator,
+            search = search
         )
         write_group_metadata(yml_contents)
     }
@@ -897,6 +922,12 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'     the mesos_group. The subtitle is a concatenation of the folder name of the
 #'     main_directory and the mesos_var label.
 #' @param prefix,suffix String for the include section of the stub qmd files.
+#' @param search Flag. Whether the pages of the mesos groups are in the search
+#'     of a Quarto website. The default, `FALSE`, writes `search: false` to the
+#'     `_metadata.yml` of the folder of each mesos variable and of each group, so
+#'     that the pages below them are left out of the search. With `TRUE`, the
+#'     setting is not written, and a run with `TRUE` takes out what an earlier
+#'     run wrote.
 #' @export
 setup_mesos <- function(
   main_directory = character(),
@@ -911,7 +942,8 @@ setup_mesos <- function(
   qmd_regex = "\\.qmd",
   subtitle_separator = " - ",
   prefix = '{{< include \"',
-  suffix = '\" >}}'
+  suffix = '\" >}}',
+  search = FALSE
 ) {
     ## Checks
 
@@ -944,6 +976,9 @@ setup_mesos <- function(
     if (!inherits(suffix, "character") || length(suffix) != 1) {
         cli::cli_abort("{.arg suffix} must be a string, not a {.obj_type_friendly {suffix}}")
     }
+    if (!rlang::is_bool(search)) {
+        cli::cli_abort("{.arg search} must be TRUE or FALSE, not {.obj_type_friendly {search}}.")
+    }
     if (missing(read_syntax_replacement) && rlang::is_string(read_syntax_pattern) &&
         nzchar(read_syntax_pattern)) {
         warn_mesos_page_depths(
@@ -959,7 +994,8 @@ setup_mesos <- function(
         files_taking_title = files_taking_title,
         subtitle_separator = subtitle_separator,
         prefix = prefix,
-        suffix = suffix
+        suffix = suffix,
+        search = search
     )
 
     if (is.character(read_syntax_pattern) &&

@@ -13,6 +13,13 @@ description_deps <- function(field) {
   trimws(gsub("\\(.*?\\)", "", strsplit(desc[, field], ",")[[1]]))
 }
 
+# Pattern for a call that checks for `pkg` by name: rlang's check_installed()
+# or is_installed(), or base requireNamespace(). The name has to be a string
+# literal, so that a check for one package cannot vouch for another.
+suggests_guard_pattern <- function(pkg) {
+  paste0("(check_installed|is_installed|requireNamespace)\\(\\s*[\"']", pkg, "[\"']")
+}
+
 # Tests ---------------------------------------------------------------------
 
 test_that("tibble is declared in Imports, because .onLoad() uses it", {
@@ -27,7 +34,8 @@ test_that("Suggests-only packages are used conditionally in R/", {
   # R-exts: "Packages in Suggests should be used conditionally."
   #
   # Each Suggests-only package used in a file must be named as a string literal
-  # in a check_installed() call in that same file. Associating the guard with
+  # in a check_installed(), is_installed() or requireNamespace() call in that
+  # same file (see suggests_guard_pattern()). Associating the guard with
   # the specific package -- rather than accepting any check_installed() anywhere
   # in the file -- stops one guarded package from vouching for an unguarded one.
   skip_on_cran()
@@ -56,8 +64,7 @@ test_that("Suggests-only packages are used conditionally in R/", {
     )))
 
     for (pkg in intersect(used, suggests_only)) {
-      guard <- paste0("check_installed\\(\\s*[\"']", pkg, "[\"']")
-      if (!any(grepl(guard, src))) {
+      if (!any(grepl(suggests_guard_pattern(pkg), src))) {
         offenders <- c(offenders, paste0(basename(file), ": ", pkg))
       }
     }
@@ -75,8 +82,16 @@ test_that("the Suggests guard detector rejects a cross-vouching file", {
     "haven::write_sav(data, path)" # unguarded
   )
   guarded <- function(pkg) {
-    any(grepl(paste0("check_installed\\(\\s*[\"']", pkg, "[\"']"), src))
+    any(grepl(suggests_guard_pattern(pkg), src))
   }
   expect_true(guarded("srvyr"))
+  expect_false(guarded("haven"))
+
+  # The same holds for a check that only asks whether it is installed.
+  src <- c(
+    'if (requireNamespace("jsonlite", quietly = TRUE)) jsonlite::read_json(f)',
+    "haven::write_sav(data, path)" # unguarded
+  )
+  expect_true(guarded("jsonlite"))
   expect_false(guarded("haven"))
 })
