@@ -10,7 +10,12 @@
 #'   accidental file creation in unexpected locations.
 #' @param files_to_process Character vector of paths to template QMD files to use
 #'   as the basis for creating stub files. These files should typically have
-#'   filenames starting with underscore (e.g., `_report.qmd`).
+#'   filenames starting with underscore (e.g., `_report.qmd`). They can be in
+#'   `main_directory` or anywhere else on the same drive, except in the folders
+#'   of the mesos variables. Where they are not in `main_directory`, it gets a
+#'   stub that leads on to them. If it has a file of the same name already, the
+#'   pages use that file instead. The pages are named after the files, so each
+#'   file needs a name of its own.
 #' @param mesos_groups A named list or data frame specifying the grouping structure.
 #'   - If a **named list**: names are mesos variable names, values are character
 #'     vectors of group names. Example: `list(region = c("North", "South", "East"))`
@@ -29,6 +34,20 @@
 #'   and group name. Default is `" - "`. Set to `NULL` to disable.
 #' @param include_prefix,include_suffix Strings for the include directive in stub
 #'   QMD files. Default creates Quarto-style includes: `{{< include "..." >}}`
+#' @param read_syntax_pattern,read_syntax_replacement Strings, a regex pattern to
+#'   search for in `files_to_process` and what to replace it by. **This changes
+#'   the source files.** A chapter from [draft_report()] reads its data with a
+#'   path that is right from its own folder, but the pages are rendered from the
+#'   folders of the groups. The default makes such a path lead from the pages to
+#'   the folder of the source file. When that is `main_directory`, it puts
+#'   `../../` in front of it, and one more `../` for each folder in
+#'   `mesos_var_subfolder`. It leaves absolute paths alone, as well as paths
+#'   that start with `../` or `./`, so the function can be run again on the same
+#'   files. It also leaves all paths alone in a project with
+#'   `execute-dir: project`, where they are right as they are. Set
+#'   `read_syntax_pattern = NULL` to leave the source files unchanged. A
+#'   replacement of your own is one string, or one for each of
+#'   `files_to_process`.
 #'
 #' @return Invisibly returns a list with information about created files.
 #'
@@ -64,7 +83,11 @@ setup_mesos_structure <- function(
     files_taking_title = c("index.qmd", "report.qmd"),
     subtitle_separator = " - ",
     include_prefix = '{{< include \"',
-    include_suffix = '\" >}}') {
+    include_suffix = '\" >}}',
+    read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
+    read_syntax_replacement = default_read_syntax_replacement(
+      files_to_process, main_directory, mesos_groups, mesos_var_subfolder
+    )) {
   ## Input validation
 
   # Validate main_directory
@@ -119,12 +142,27 @@ setup_mesos_structure <- function(
   if (!rlang::is_string(include_suffix)) {
     cli::cli_abort("{.arg include_suffix} must be a string, not {.obj_type_friendly {include_suffix}}")
   }
+  validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
+
+  # The source files were not touched before GH #330, so a project that renders
+  # has paths that are right already: corrected by hand, absolute, or run from
+  # the project folder. The default pattern passes over the first two, and the
+  # last one is settled here.
+  is_default <- missing(read_syntax_pattern) && missing(read_syntax_replacement)
+  adjust_paths <- isTRUE(nzchar(read_syntax_pattern)) &&
+    !is.null(read_syntax_replacement) && all(nzchar(read_syntax_replacement)) &&
+    !(is_default && runs_in_project_folder(main_directory))
+  if (adjust_paths && missing(read_syntax_replacement)) {
+    warn_mesos_page_depths(
+      files_with_match(files_to_process, read_syntax_pattern), mesos_df, mesos_var_subfolder
+    )
+  }
 
   ## Create the structure
 
   cli::cli_alert_info("Creating mesos structure in {.path {main_directory}}")
 
-  create_mesos_stubs_from_main_files(
+  is_used <- create_mesos_stubs_from_main_files(
     mesos_df = mesos_df,
     main_directory = main_directory,
     mesos_var_subfolder = mesos_var_subfolder,
@@ -135,6 +173,16 @@ setup_mesos_structure <- function(
     suffix = include_suffix
   )
 
+  if (adjust_paths) {
+    before <- lapply(files_to_process, readLines, warn = FALSE)
+    adjust_data_paths(files_to_process, read_syntax_pattern, read_syntax_replacement, is_used)
+    after <- lapply(files_to_process, readLines, warn = FALSE)
+    n_changed <- mapply(function(x, y) sum(x != y), before, after)
+    if (sum(n_changed) > 0) {
+      cli::cli_alert_info("Changed the data path on {sum(n_changed)} line{?s} of {.file {basename(files_to_process[n_changed > 0])}}, to be right from the folders of the groups")
+    }
+  }
+
   cli::cli_alert_success("Mesos structure created successfully")
 
   invisible(list(
@@ -142,6 +190,28 @@ setup_mesos_structure <- function(
     files_to_process = files_to_process,
     mesos_df = mesos_df
   ))
+}
+
+
+# Do the chunks of the pages below `path` run in the folder of the Quarto
+# project? Quarto runs them in the folder of the page unless the project sets
+# `execute-dir: project`.
+#
+# A project file that cannot be read is Quarto's to report, not a reason to stop
+# here.
+runs_in_project_folder <- function(path) {
+  root <- find_quarto_project_root(fs::path_norm(fs::path_abs(path)))
+  if (is.null(root)) {
+    return(FALSE)
+  }
+  for (file in fs::path(root, c("_quarto.yml", "_quarto.yaml"))) {
+    contents <- tryCatch(suppressWarnings(read_metadata_file(file)), error = function(e) NULL)
+    if (is.list(contents[["project"]]) &&
+      identical(contents[["project"]][["execute-dir"]], "project")) {
+      return(TRUE)
+    }
+  }
+  FALSE
 }
 
 

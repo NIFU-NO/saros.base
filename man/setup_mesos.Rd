@@ -11,7 +11,8 @@ setup_mesos(
   mesos_df,
   files_taking_title = c("index.qmd", "report.qmd"),
   read_syntax_pattern = "readRDS\\\\('",
-  read_syntax_replacement = "readRDS('../../",
+  read_syntax_replacement = default_read_syntax_replacement(files_to_process,
+    main_directory, mesos_df, mesos_var_subfolder),
   qmd_regex = "\\\\.qmd",
   subtitle_separator = " - ",
   prefix = "{{< include \\"",
@@ -27,7 +28,12 @@ mesos_var folder in where to place all mesos_group folders. A value
 containing \code{/} or \verb{\\} creates nested directories, so \code{"Rapport/Del1"}
 places the group folders in \verb{<mesos_var>/Rapport/Del1/}.}
 
-\item{files_to_process}{Character vector of files used as templates for the mesos stubs.}
+\item{files_to_process}{Character vector of files used as templates for the
+mesos stubs. They can be in \code{main_directory} or anywhere else on the same
+drive, except in the folders of the mesos variables. Where they are not
+in \code{main_directory}, it gets a stub that leads on to them. If it has a
+file of the same name already, the pages use that file instead. The pages
+are named after the files, so each file needs a name of its own.}
 
 \item{mesos_df}{List of data frames where each is a mesos variable, optionally
 with a variable label indicating its pretty name. The values in the first
@@ -45,7 +51,15 @@ be set. Optional but recommended.}
 regex pattern to search and replace in the qmd-files. If NULL, will ignore it.
 A replacement that adds to the end of what it replaces, as the default
 does, is not added a second time, so the function can be run again on the
-same files. Any other replacement is made on every run.}
+same files. Any other replacement is made on every run.
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{ The default makes the data paths lead from the pages to the folder of the
+ source file. When that is `main_directory`, it puts `../../` in front of
+ them, and one more `../` for each folder in `mesos_var_subfolder`. Set
+ `read_syntax_pattern = NULL` in a project with `execute-dir: project`,
+ where the paths are right as they are. A replacement of your own is one
+ string, or one for each of `files_to_process`.
+}\if{html}{\out{</div>}}}
 
 \item{qmd_regex}{String. Experimental feature for allowing Rmarkdown, not yet tested.}
 

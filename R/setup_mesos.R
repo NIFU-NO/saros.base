@@ -58,6 +58,332 @@ search_and_replace_files <- function(
     files
 }
 
+# Helper: How far below `main_directory` the pages of each mesos variable are
+#
+# One folder for the variable, one for each folder in `mesos_var_subfolder`, and
+# one for the group. `mesos_df` has one element per mesos variable.
+mesos_page_depths <- function(mesos_df, mesos_var_subfolder) {
+    vapply(
+        seq_along(mesos_df),
+        function(j) 2L + length(process_mesos_subfolders(mesos_var_subfolder, j)),
+        integer(1)
+    )
+}
+
+# Helper: The way from a page up to `main_directory`
+#
+# `mesos_var_subfolder` can differ between the mesos variables, but they share
+# the source files and the stubs in `main_directory`, and each of those holds
+# one path. It is then right for the pages that are the least far down, and
+# warn_mesos_page_depths() names the others (GH #329).
+path_up_from_mesos_page <- function(mesos_df, mesos_var_subfolder) {
+    depths <- mesos_page_depths(mesos_df, mesos_var_subfolder)
+    strrep("../", if (length(depths) > 0) min(depths) else 2L)
+}
+
+# Helper: Warn when one path cannot be right for all pages (GH #329)
+#
+# `files` are the names of the files that hold such a path.
+warn_mesos_page_depths <- function(files, mesos_df, mesos_var_subfolder) {
+    depths <- mesos_page_depths(mesos_df, mesos_var_subfolder)
+    if (length(files) == 0L || length(unique(depths)) < 2L) {
+        return(invisible())
+    }
+    mesos_vars <- vapply(mesos_df, function(.x) names(.x)[1], character(1))
+    cli::cli_warn(c(
+        "The mesos variables have their pages at different depths, but share the source files.",
+        "x" = "The pages of {.val {mesos_vars[depths > min(depths)]}} will not render: the paths in {.file {files}} are right for {.val {mesos_vars[depths == min(depths)]}}.",
+        "i" = "Use as many folders in {.arg mesos_var_subfolder} for every mesos variable."
+    ))
+}
+
+# Helper: The names of the files with a text that `pattern` matches
+files_with_match <- function(files, pattern) {
+    has_match <- vapply(files, FUN.VALUE = logical(1), FUN = function(.x) {
+        any(stringi::stri_detect_regex(readLines(.x, warn = FALSE), pattern))
+    })
+    basename(files[has_match])
+}
+
+# Helper: One spelling for a path, also when it does not exist yet
+#
+# A path can only be compared with another, or written relative to it, when both
+# are spelled alike. normalizePath() resolves links, and on Windows short names
+# and letter case, but only for what exists. `main_directory` need not exist, so
+# the part that does is normalised and the rest is put back.
+canonical_path <- function(path) {
+    path <- as.character(fs::path_norm(fs::path_abs(path.expand(path))))
+    rest <- character()
+    while (!file.exists(path) && dirname(path) != path) {
+        rest <- c(basename(path), rest)
+        path <- dirname(path)
+    }
+    as.character(fs::path_join(c(normalizePath(path, winslash = "/", mustWork = FALSE), rest)))
+}
+
+# Helper: The same for files, of which only the folder is looked up
+canonical_files <- function(files) {
+    folders <- vapply(dirname(files), canonical_path, character(1), USE.NAMES = FALSE)
+    file.path(folders, basename(files))
+}
+
+# Helper: Is `main_directory` given? If not, it is the working directory.
+has_main_directory <- function(main_directory) {
+    length(main_directory) > 0 && any(nzchar(main_directory))
+}
+
+# Helper: The way from `main_directory` to the folder of each source file
+#
+# Ends in a slash, and is "" for a source file that is in `main_directory`.
+path_to_mesos_sources <- function(files_to_process, main_directory) {
+    main <- canonical_path(
+        if (has_main_directory(main_directory)) fs::path_join(main_directory) else "."
+    )
+    folders <- vapply(dirname(files_to_process), canonical_path, character(1), USE.NAMES = FALSE)
+
+    # There is no relative path from one drive to another; fs::path_rel() returns
+    # something like "../../D:/reports".
+    drive <- function(path) toupper(vapply(fs::path_split(path), function(.x) .x[1], character(1)))
+    elsewhere <- drive(folders) != drive(main)
+    if (any(elsewhere)) {
+        cli::cli_abort(c(
+            "{.arg files_to_process} and {.arg main_directory} must be on the same drive, as the pages include the files with a relative path.",
+            "x" = "{.arg main_directory} is {.path {main}}.",
+            "x" = "These files are on another drive: {.file {files_to_process[elsewhere]}}."
+        ))
+    }
+
+    way <- as.character(fs::path_rel(folders, start = main))
+    ifelse(way == ".", "", paste0(way, "/"))
+}
+
+# Helper: The default of `read_syntax_replacement`, one for each source file
+#
+# The data lie next to the source file, so the path goes from the page up to
+# `main_directory` and from there to the folder of the source file. A folder
+# name can hold characters that mean something in the R string (a quote) or in
+# the replacement of a regex (a dollar sign, a backslash).
+default_read_syntax_replacement <- function(files_to_process, main_directory,
+                                            mesos_df, mesos_var_subfolder) {
+    way <- path_to_mesos_sources(files_to_process, main_directory)
+    way <- gsub("'", "\\'", way, fixed = TRUE)
+    way <- gsub("([\\\\$])", "\\\\\\1", way)
+    paste0("readRDS('", path_up_from_mesos_page(mesos_df, mesos_var_subfolder), way)
+}
+
+# Helper: Replace in each source file by its own replacement
+#
+# A source file that no page includes is left alone: the new path would be right
+# from the pages, and no longer from where the file is used.
+adjust_data_paths <- function(files, pattern, replacement, is_used) {
+    replacement <- rep_len(replacement, length(files))
+    for (one in unique(replacement[is_used])) {
+        search_and_replace_files(files[is_used & replacement == one], pattern, one)
+    }
+    invisible(files)
+}
+
+# Helper: The name under which the stubs look for each source file in
+# `main_directory`
+#
+# With a `main_directory`, every stub includes a file with an underscore in
+# front. Without one, the outermost stub includes the source file by the name it
+# has, and only a file that needs a stub of its own gets the underscore: without
+# it, Quarto would render that stub as a page.
+mesos_names_in_main <- function(files_to_process, main_directory) {
+    names <- basename(files_to_process)
+    with_underscore <- sub("^(?!_)", "_", names, perl = TRUE)
+    if (has_main_directory(main_directory)) {
+        return(with_underscore)
+    }
+    ifelse(path_to_mesos_sources(files_to_process, main_directory) == "", names, with_underscore)
+}
+
+# Helper: The stubs in `main_directory` that lead on to the source files
+#
+# The other stubs end in `main_directory`. Where the source file is there under
+# the name they look for, the chain is complete, and a stub would overwrite it
+# (GH #212). Where it is not, the chain needs one more link, or no page renders
+# (GH #331).
+#
+# Returns the stubs, and for each source file whether the pages include it.
+main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
+                                 mesos_var_subfolder, prefix, suffix) {
+    way <- path_to_mesos_sources(files_to_process, main_directory)
+    names <- mesos_names_in_main(files_to_process, main_directory)
+    up <- path_up_from_mesos_page(mesos_df, mesos_var_subfolder)
+    stubs <- data.frame(
+        path = if (has_main_directory(main_directory)) {
+            as.character(fs::path(fs::path_join(main_directory), names))
+        } else {
+            names
+        },
+        content = paste0(prefix, up, way, basename(files_to_process), suffix),
+        source = files_to_process,
+        stringsAsFactors = FALSE
+    )
+    needs_stub <- !(way == "" & names == basename(files_to_process))
+
+    # A double quote would end the path in the include. A backslash, which can
+    # be part of a name on Linux and macOS, is read as a separator by fs, so it
+    # is looked for in the path as given.
+    has_quote <- grepl("\"", paste0(way, basename(files_to_process)), fixed = TRUE)
+    has_backslash <- !is_windows() & grepl("\\", files_to_process, fixed = TRUE)
+    unusable <- needs_stub & (has_quote | has_backslash)
+    if (any(unusable)) {
+        cli::cli_abort(c(
+            "{.arg files_to_process} cannot be included from {.arg main_directory} by a path with a double quote or a backslash in it.",
+            "x" = "Such a path leads to {.file {files_to_process[unusable]}}.",
+            "i" = "Rename the folder, or keep the files in {.arg main_directory}."
+        ))
+    }
+
+    # A file that is there already and is not a stub holds someone's text. The
+    # pages include it, as they did before, and it is never written over. It can
+    # still lead on to the source file, as a stub with a text added to it does.
+    is_taken <- vapply(seq_len(nrow(stubs)), FUN.VALUE = logical(1), FUN = function(i) {
+        needs_stub[i] && file.exists(stubs$path[i]) &&
+            !is_include_stub(stubs$path[i], basename(stubs$source[i]), prefix, suffix)
+    })
+    main <- canonical_path(if (has_main_directory(main_directory)) fs::path_join(main_directory) else ".")
+    page_folders <- vapply(unique(mesos_page_depths(mesos_df, mesos_var_subfolder)), function(depth) {
+        paste(c(main, rep("page", depth)), collapse = "/")
+    }, character(1))
+    leads_on <- vapply(seq_len(nrow(stubs)), FUN.VALUE = logical(1), FUN = function(i) {
+        is_taken[i] && has_include_of(stubs$path[i], stubs$source[i], page_folders, prefix, suffix)
+    })
+    is_unused <- is_taken & !leads_on
+    if (any(leads_on)) {
+        cli::cli_inform(c(
+            "i" = "Left {.file {stubs$path[leads_on]}} as {?it is/they are}, as {?it is/they are} not written by this function. The pages include {.file {stubs$source[leads_on]}} through {?it/them}."
+        ))
+    }
+    if (any(is_unused)) {
+        cli::cli_inform(c(
+            "i" = "Left {.file {stubs$path[is_unused]}} as {?it is/they are}, as {?it is/they are} not written by this function. The pages include {?it/them}, and not {.file {stubs$source[is_unused]}}."
+        ))
+    }
+    list(stubs = stubs[needs_stub & !is_taken, , drop = FALSE], is_used = !is_unused)
+}
+
+# Helper: Does a file hold one include of a file called `name`, and nothing else?
+is_include_stub <- function(file, name, prefix, suffix) {
+    text <- trimws(paste(readLines(file, warn = FALSE), collapse = "\n"))
+    if (grepl("\n", text, fixed = TRUE) || !startsWith(text, trimws(prefix)) ||
+        !endsWith(text, trimws(suffix))) {
+        return(FALSE)
+    }
+    target <- substr(text, nchar(trimws(prefix)) + 1L, nchar(text) - nchar(trimws(suffix)))
+    identical(basename(trimws(target)), name)
+}
+
+# Helper: Is this Windows? A function of its own, so that tests can say no.
+is_windows <- function() {
+    .Platform$OS.type == "windows"
+}
+
+# Helper: Does a file include `source`, among whatever else it holds?
+#
+# Quarto resolves an include from the folder of the page, so each target is
+# resolved from `page_folders`, the folders that the pages can be in. A file of
+# the same name elsewhere does not count.
+has_include_of <- function(file, source, page_folders, prefix, suffix) {
+    lines <- readLines(file, warn = FALSE)
+    as_written <- stringi::stri_match_all_regex(
+        lines, "\\{\\{<\\s*include\\s+[\"']?([^\"'>]+?)[\"']?\\s*>\\}\\}"
+    )
+    with_prefix <- stringi::stri_match_all_regex(
+        lines, paste0("\\Q", trimws(prefix), "\\E(.+?)\\Q", trimws(suffix), "\\E")
+    )
+    targets <- trimws(unlist(lapply(c(as_written, with_prefix), function(.x) .x[, 2])))
+    targets <- unique(targets[!is.na(targets) & nzchar(targets)])
+    if (length(targets) == 0L) {
+        return(FALSE)
+    }
+    resolved <- unlist(lapply(targets, function(target) {
+        if (fs::is_absolute_path(target)) target else file.path(page_folders, target)
+    }))
+    canonical_files(source) %in% canonical_files(as.character(fs::path_norm(resolved)))
+}
+
+# Helper: Paths as the file system compares them
+#
+# Windows, and macOS by default, see `INDEX.qmd` and `index.qmd` as one file.
+# Case is left out on every system, so that the checks below give the same
+# answer everywhere. On Linux that also refuses two names that differ in case
+# only.
+same_file_key <- function(paths) {
+    tolower(paths)
+}
+
+# Helper: Refuse to write a stub over a source file
+#
+# The folders of the mesos variables get a stub for every source file, so a
+# source file that is kept in one of them would be replaced by an include of
+# itself, as in GH #212.
+validate_stubs_spare_sources <- function(paths, files_to_process) {
+    folders <- unique(dirname(paths))
+    canonical <- vapply(folders, canonical_path, character(1))
+    written <- file.path(canonical[match(dirname(paths), folders)], basename(paths))
+    lost <- files_to_process[
+        same_file_key(canonical_files(files_to_process)) %in% same_file_key(written)
+    ]
+    if (length(lost) > 0) {
+        cli::cli_abort(c(
+            "{.arg files_to_process} cannot be in a folder that gets stubs, as the stubs would overwrite them.",
+            "x" = "In such a folder: {.file {lost}}.",
+            "i" = "Keep the files in {.arg main_directory}, or in a folder of their own."
+        ))
+    }
+}
+
+# Helper: Refuse two source files for one page
+#
+# A page is named after its source file, so `a/_ch.qmd` and `b/_ch.qmd` give one
+# page, and so do `a/ch.qmd` and `a/_ch.qmd`. The stub in `main_directory` can
+# lead on to one of them only, and the other would be left out without a word.
+#
+# Source files that are in `main_directory` already need no such stub, and are
+# passed over: what their pages show does not depend on it.
+validate_one_source_per_page <- function(files_to_process, names_in_main, stubs) {
+    needs_stub <- files_to_process %in% stubs$source
+    # A file at the path of such a stub is not a second source: it is the stub
+    # from an earlier run, given along with the source file.
+    is_stub <- !needs_stub & same_file_key(names_in_main) %in% same_file_key(basename(stubs$path))
+    sources <- same_file_key(canonical_files(files_to_process))
+    pages <- sub("^_", "", names_in_main)
+    clashes <- vapply(seq_along(pages), FUN.VALUE = logical(1), FUN = function(i) {
+        same_page <- same_file_key(pages) == same_file_key(pages[i]) & !is_stub
+        same_page[i] && any(needs_stub[same_page]) && length(unique(sources[same_page])) > 1
+    })
+    if (any(clashes)) {
+        cli::cli_abort(c(
+            "Each of {.arg files_to_process} needs a name of its own, as the pages are named after them.",
+            "x" = "These files would share {.file {unique(pages[clashes])}}: {.file {files_to_process[clashes]}}.",
+            "i" = "An underscore in front makes no difference. Rename the files, or use one {.arg main_directory} for each."
+        ))
+    }
+}
+
+# Helper: Validate the pattern and the replacement for the data paths
+#
+# Any other number of replacements than one, or one for each file, would be
+# recycled, and a file would get the path of another.
+validate_read_syntax <- function(read_syntax_pattern, read_syntax_replacement,
+                                 files_to_process, call = rlang::caller_env()) {
+    if (!is.null(read_syntax_pattern) && !rlang::is_string(read_syntax_pattern)) {
+        cli::cli_abort("{.arg read_syntax_pattern} must be a string (regex) or NULL (i.e. ignore), not {.obj_type_friendly {read_syntax_pattern}}.", call = call)
+    }
+    if (!is.null(read_syntax_replacement) && (
+        !is.character(read_syntax_replacement) || anyNA(read_syntax_replacement) ||
+            !length(read_syntax_replacement) %in% c(1L, length(files_to_process)))) {
+        cli::cli_abort(c(
+            "{.arg read_syntax_replacement} must be a string, one string for each of {.arg files_to_process}, or NULL (i.e. ignore), not {.obj_type_friendly {read_syntax_replacement}}.",
+            "i" = "It has length {length(read_syntax_replacement)}, and {.arg files_to_process} has length {length(files_to_process)}."
+        ), call = call)
+    }
+}
+
 # Helper: Validate input parameters for includes creation
 validate_includes_params <- function(prefix, suffix, files_to_process) {
     if (!rlang::is_string(prefix)) cli::cli_abort("{.arg prefix} must be a string.")
@@ -167,7 +493,8 @@ create_includes_content_path_df <-
         # Levels are walked from the deepest (group folders) upwards. The
         # directory holding the authored sources is the terminus of the include
         # chain and must not receive a stub -- writing one there would overwrite
-        # the sources with an include pointing outside the tree.
+        # the sources with an include pointing outside the tree. Where the
+        # sources are kept elsewhere, main_directory_stubs() adds the last link.
         #
         # Where that directory sits depends on `main_directory`:
         #   supplied  -> it is `full_dir_path[1]`, so the outermost level is
@@ -175,8 +502,7 @@ create_includes_content_path_df <-
         #   empty     -> the sources live in the working directory, which is not
         #                part of `full_dir_path` at all, so every level here is
         #                an intermediate one and all of them need a stub.
-        has_main_directory <- length(main_directory) > 0 && any(nzchar(main_directory))
-        n_stub_levels <- if (has_main_directory) total_levels - 1L else total_levels
+        n_stub_levels <- if (has_main_directory(main_directory)) total_levels - 1L else total_levels
 
         includes_df <-
             seq_len(max(n_stub_levels, 0L)) |>
@@ -443,6 +769,7 @@ write_group_metadata <- function(yml_contents) {
     }
 }
 
+# Returns, for each of `files_to_process`, whether the pages include it
 create_mesos_stubs_from_main_files <- function(mesos_df,
                                                main_directory,
                                                mesos_var_subfolder,
@@ -457,27 +784,54 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
     # half-written (GH #244).
     metadata_per_var <- lapply(mesos_df, extract_mesos_metadata)
 
-    # For each mesos_var
-    for (j in seq_len(length(mesos_df))) {
-        # Extract metadata
+    # All the brief qmd stubs, for each mesos_var. They are made before any is
+    # written, so that a source file in the way stops the function in time.
+    files_to_process <- unname(files_to_process)
+    names_in_main <- mesos_names_in_main(files_to_process, main_directory)
+    includes_per_var <- lapply(seq_along(mesos_df), function(j) {
         metadata <- metadata_per_var[[j]]
-        mesos_var_subfolders <- process_mesos_subfolders(mesos_var_subfolder, j)
-
-        # Create all the brief qmd stubs
-        includes_df <- create_includes_content_path_df(
-            files_to_process = basename(unname(files_to_process)),
+        create_includes_content_path_df(
+            files_to_process = names_in_main,
             main_directory = main_directory,
             mesos_var = metadata$mesos_var,
-            mesos_var_subfolders = mesos_var_subfolders,
+            mesos_var_subfolders = process_mesos_subfolders(mesos_var_subfolder, j),
             mesos_groups_abbr = metadata$mesos_groups_abbr,
             mesos_groups_pretty = metadata$mesos_groups_pretty,
             files_taking_title = files_taking_title,
             prefix = prefix,
             suffix = suffix
         )
+    })
+    # The index page of each mesos variable is written as well.
+    index_pages <- vapply(metadata_per_var, FUN.VALUE = character(1), FUN = function(.x) {
+        as.character(fs::path_join(c(main_directory, .x$mesos_var, "index.qmd")))
+    })
+    validate_stubs_spare_sources(
+        c(unlist(lapply(includes_per_var, function(.x) as.character(.x$path))), index_pages),
+        files_to_process
+    )
+
+    # The link from `main_directory` to source files that are kept elsewhere
+    in_main <- main_directory_stubs(
+        files_to_process = files_to_process,
+        main_directory = main_directory,
+        mesos_df = mesos_df,
+        mesos_var_subfolder = mesos_var_subfolder,
+        prefix = prefix,
+        suffix = suffix
+    )
+    validate_one_source_per_page(files_to_process, names_in_main, in_main$stubs)
+    warn_mesos_page_depths(in_main$stubs$path, mesos_df, mesos_var_subfolder)
+    write_stub_files(in_main$stubs)
+
+    # For each mesos_var
+    for (j in seq_len(length(mesos_df))) {
+        # Extract metadata
+        metadata <- metadata_per_var[[j]]
+        mesos_var_subfolders <- process_mesos_subfolders(mesos_var_subfolder, j)
 
         # Write stub files
-        write_stub_files(includes_df)
+        write_stub_files(includes_per_var[[j]])
 
         # Write _metadata.yml and index.qmd in each mesos_var folder
         write_mesos_var_metadata(main_directory, metadata$mesos_var, metadata$mesos_var_pretty)
@@ -497,6 +851,8 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         )
         write_group_metadata(yml_contents)
     }
+
+    invisible(in_main$is_used)
 }
 
 
@@ -507,7 +863,12 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      mesos_var folder in where to place all mesos_group folders. A value
 #'      containing `/` or `\` creates nested directories, so `"Rapport/Del1"`
 #'      places the group folders in `<mesos_var>/Rapport/Del1/`.
-#' @param files_to_process Character vector of files used as templates for the mesos stubs.
+#' @param files_to_process Character vector of files used as templates for the
+#'      mesos stubs. They can be in `main_directory` or anywhere else on the same
+#'      drive, except in the folders of the mesos variables. Where they are not
+#'      in `main_directory`, it gets a stub that leads on to them. If it has a
+#'      file of the same name already, the pages use that file instead. The pages
+#'      are named after the files, so each file needs a name of its own.
 #' @param mesos_df List of data frames where each is a mesos variable, optionally
 #'      with a variable label indicating its pretty name. The values in the first
 #'      column are the mesos groups, and NA among them is silently ignored,
@@ -523,6 +884,13 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      A replacement that adds to the end of what it replaces, as the default
 #'      does, is not added a second time, so the function can be run again on the
 #'      same files. Any other replacement is made on every run.
+#'
+#'      The default makes the data paths lead from the pages to the folder of the
+#'      source file. When that is `main_directory`, it puts `../../` in front of
+#'      them, and one more `../` for each folder in `mesos_var_subfolder`. Set
+#'      `read_syntax_pattern = NULL` in a project with `execute-dir: project`,
+#'      where the paths are right as they are. A replacement of your own is one
+#'      string, or one for each of `files_to_process`.
 #' @param qmd_regex String. Experimental feature for allowing Rmarkdown, not yet tested.
 #' @param subtitle_separator String or NULL. If a string will add title and subtitle
 #'     fields to the _metadata.yml-files in the deepest child folders. The title is
@@ -537,7 +905,9 @@ setup_mesos <- function(
   mesos_df,
   files_taking_title = c("index.qmd", "report.qmd"),
   read_syntax_pattern = "readRDS\\('",
-  read_syntax_replacement = "readRDS('../../",
+  read_syntax_replacement = default_read_syntax_replacement(
+    files_to_process, main_directory, mesos_df, mesos_var_subfolder
+  ),
   qmd_regex = "\\.qmd",
   subtitle_separator = " - ",
   prefix = '{{< include \"',
@@ -564,12 +934,7 @@ setup_mesos <- function(
     if (!inherits(files_taking_title, "character")) {
         cli::cli_abort("{.arg files_taking_title} must be a character vector, not a {.obj_type_friendly {files_taking_title}}")
     }
-    if (!is.null(read_syntax_pattern) && !inherits(read_syntax_pattern, "character")) {
-        cli::cli_abort("{.arg read_syntax_pattern} must be a string (regex) or NULL (i.e. ignore), not a {.obj_type_friendly {read_syntax_pattern}}")
-    }
-    if (!is.null(read_syntax_replacement) && !inherits(read_syntax_replacement, "character")) {
-        cli::cli_abort("{.arg read_syntax_replacement} must be a string (regex) or NULL (i.e. ignore), not a {.obj_type_friendly {read_syntax_replacement}}")
-    }
+    validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
     if (!inherits(qmd_regex, "character") || length(qmd_regex) != 1) {
         cli::cli_abort("{.arg qmd_regex} must be a string, not a {.obj_type_friendly {qmd_regex}}")
     }
@@ -579,9 +944,14 @@ setup_mesos <- function(
     if (!inherits(suffix, "character") || length(suffix) != 1) {
         cli::cli_abort("{.arg suffix} must be a string, not a {.obj_type_friendly {suffix}}")
     }
+    if (missing(read_syntax_replacement) && rlang::is_string(read_syntax_pattern) &&
+        nzchar(read_syntax_pattern)) {
+        warn_mesos_page_depths(
+            files_with_match(files_to_process, read_syntax_pattern), mesos_df, mesos_var_subfolder
+        )
+    }
 
-
-    create_mesos_stubs_from_main_files(
+    is_used <- create_mesos_stubs_from_main_files(
         mesos_df = mesos_df,
         main_directory = main_directory,
         mesos_var_subfolder = mesos_var_subfolder,
@@ -595,11 +965,12 @@ setup_mesos <- function(
     if (is.character(read_syntax_pattern) &&
         is.character(read_syntax_replacement) &&
         nchar(read_syntax_pattern) > 0 &&
-        nchar(read_syntax_replacement) > 0) {
-        search_and_replace_files(
+        all(nchar(read_syntax_replacement) > 0)) {
+        adjust_data_paths(
             files = files_to_process,
             pattern = read_syntax_pattern,
-            replacement = read_syntax_replacement
+            replacement = read_syntax_replacement,
+            is_used = is_used
         )
     }
 

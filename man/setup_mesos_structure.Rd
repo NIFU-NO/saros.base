@@ -12,7 +12,10 @@ setup_mesos_structure(
   files_taking_title = c("index.qmd", "report.qmd"),
   subtitle_separator = " - ",
   include_prefix = "{{< include \\"",
-  include_suffix = "\\" >}}"
+  include_suffix = "\\" >}}",
+  read_syntax_pattern = "readRDS\\\\('(?!\\\\.\\\\.?/|[/~\\\\\\\\]|[A-Za-z]+:)",
+  read_syntax_replacement = default_read_syntax_replacement(files_to_process,
+    main_directory, mesos_groups, mesos_var_subfolder)
 )
 }
 \arguments{
@@ -23,7 +26,12 @@ accidental file creation in unexpected locations.}
 
 \item{files_to_process}{Character vector of paths to template QMD files to use
 as the basis for creating stub files. These files should typically have
-filenames starting with underscore (e.g., \verb{_report.qmd}).}
+filenames starting with underscore (e.g., \verb{_report.qmd}). They can be in
+\code{main_directory} or anywhere else on the same drive, except in the folders
+of the mesos variables. Where they are not in \code{main_directory}, it gets a
+stub that leads on to them. If it has a file of the same name already, the
+pages use that file instead. The pages are named after the files, so each
+file needs a name of its own.}
 
 \item{mesos_groups}{A named list or data frame specifying the grouping structure.
 \itemize{
@@ -49,6 +57,21 @@ and group name. Default is \code{" - "}. Set to \code{NULL} to disable.}
 
 \item{include_prefix, include_suffix}{Strings for the include directive in stub
 QMD files. Default creates Quarto-style includes: \verb{\{\{< include "..." >\}\}}}
+
+\item{read_syntax_pattern, read_syntax_replacement}{Strings, a regex pattern to
+search for in \code{files_to_process} and what to replace it by. \strong{This changes
+the source files.} A chapter from \code{\link[=draft_report]{draft_report()}} reads its data with a
+path that is right from its own folder, but the pages are rendered from the
+folders of the groups. The default makes such a path lead from the pages to
+the folder of the source file. When that is \code{main_directory}, it puts
+\verb{../../} in front of it, and one more \verb{../} for each folder in
+\code{mesos_var_subfolder}. It leaves absolute paths alone, as well as paths
+that start with \verb{../} or \verb{./}, so the function can be run again on the same
+files. It also leaves all paths alone in a project with
+\code{execute-dir: project}, where they are right as they are. Set
+\code{read_syntax_pattern = NULL} to leave the source files unchanged. A
+replacement of your own is one string, or one for each of
+\code{files_to_process}.}
 }
 \value{
 Invisibly returns a list with information about created files.
