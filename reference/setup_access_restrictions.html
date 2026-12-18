@@ -9,7 +9,7 @@ placed in the specific subfolders."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">saros.base</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.6</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">1.3.7</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -53,7 +53,7 @@ placed in the specific subfolders."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Setup files needed for basic password-based access restriction for website</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.6/R/setup_access_restrictions.R" class="external-link"><code>R/setup_access_restrictions.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NIFU-NO/saros.base/blob/v1.3.7/R/setup_access_restrictions.R" class="external-link"><code>R/setup_access_restrictions.R</code></a></small>
       <div class="d-none name"><code>setup_access_restrictions.Rd</code></div>
     </div>
 
@@ -111,12 +111,14 @@ usernames and passwords formatted with a colon between username and password.</p
 <dd><p>Data frame. If NULL (default), will use
 folder names as usernames. Otherwise, a data frame with two columns:
 "folder" and "username" where "folder" is the name of the folder and
-"username" is the username for that folder.</p></dd>
+"username" is the username for that folder. A missing or empty
+value stops the function.</p></dd>
 
 
 <dt id="arg-universal-usernames">universal_usernames<a class="anchor" aria-label="anchor" href="#arg-universal-usernames"></a></dt>
 <dd><p>Character vector. Usernames in local_main_htpasswd_path
-which always have access to folder</p></dd>
+who have access to every restricted folder. A restricted folder that
+would have no user at all stops the function.</p></dd>
 
 
 <dt id="arg-log-rounds">log_rounds<a class="anchor" aria-label="anchor" href="#arg-log-rounds"></a></dt>

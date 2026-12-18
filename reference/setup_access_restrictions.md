@@ -53,12 +53,13 @@ setup_access_restrictions(
   Data frame. If NULL (default), will use folder names as usernames.
   Otherwise, a data frame with two columns: "folder" and "username"
   where "folder" is the name of the folder and "username" is the
-  username for that folder.
+  username for that folder. A missing or empty value stops the function.
 
 - universal_usernames:
 
-  Character vector. Usernames in local_main_htpasswd_path which always
-  have access to folder
+  Character vector. Usernames in local_main_htpasswd_path who have
+  access to every restricted folder. A restricted folder that would have
+  no user at all stops the function.
 
 - log_rounds:
 
