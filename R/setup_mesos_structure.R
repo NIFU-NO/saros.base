@@ -10,7 +10,12 @@
 #'   accidental file creation in unexpected locations.
 #' @param files_to_process Character vector of paths to template QMD files to use
 #'   as the basis for creating stub files. These files should typically have
-#'   filenames starting with underscore (e.g., `_report.qmd`).
+#'   filenames starting with underscore (e.g., `_report.qmd`). They can be in
+#'   `main_directory` or anywhere else on the same drive, except in the folders
+#'   of the mesos variables. Where they are not in `main_directory`, it gets a
+#'   stub that leads on to them. If it has a file of the same name already, the
+#'   pages use that file instead. The pages are named after the files, so each
+#'   file needs a name of its own.
 #' @param mesos_groups A named list or data frame specifying the grouping structure.
 #'   - If a **named list**: names are mesos variable names, values are character
 #'     vectors of group names. Example: `list(region = c("North", "South", "East"))`
@@ -33,13 +38,16 @@
 #'   search for in `files_to_process` and what to replace it by. **This changes
 #'   the source files.** A chapter from [draft_report()] reads its data with a
 #'   path that is right from its own folder, but the pages are rendered from the
-#'   folders of the groups. The default puts one `../` in front of such a path
-#'   for each folder between `main_directory` and the pages: two, and one more
-#'   for each folder in `mesos_var_subfolder`. It leaves absolute paths alone, as
-#'   well as paths that start with `../` or `./`, so the function can be run
-#'   again on the same files. It also leaves all paths alone in a project with
+#'   folders of the groups. The default makes such a path lead from the pages to
+#'   the folder of the source file. When that is `main_directory`, it puts
+#'   `../../` in front of it, and one more `../` for each folder in
+#'   `mesos_var_subfolder`. It leaves absolute paths alone, as well as paths
+#'   that start with `../` or `./`, so the function can be run again on the same
+#'   files. It also leaves all paths alone in a project with
 #'   `execute-dir: project`, where they are right as they are. Set
-#'   `read_syntax_pattern = NULL` to leave the source files unchanged.
+#'   `read_syntax_pattern = NULL` to leave the source files unchanged. A
+#'   replacement of your own is one string, or one for each of
+#'   `files_to_process`.
 #'
 #' @return Invisibly returns a list with information about created files.
 #'
@@ -77,8 +85,8 @@ setup_mesos_structure <- function(
     include_prefix = '{{< include \"',
     include_suffix = '\" >}}',
     read_syntax_pattern = "readRDS\\('(?!\\.\\.?/|[/~\\\\]|[A-Za-z]+:)",
-    read_syntax_replacement = paste0(
-      "readRDS('", path_up_from_mesos_page(mesos_groups, mesos_var_subfolder)
+    read_syntax_replacement = default_read_syntax_replacement(
+      files_to_process, main_directory, mesos_groups, mesos_var_subfolder
     )) {
   ## Input validation
 
@@ -134,29 +142,27 @@ setup_mesos_structure <- function(
   if (!rlang::is_string(include_suffix)) {
     cli::cli_abort("{.arg include_suffix} must be a string, not {.obj_type_friendly {include_suffix}}")
   }
-  if (!is.null(read_syntax_pattern) && !rlang::is_string(read_syntax_pattern)) {
-    cli::cli_abort("{.arg read_syntax_pattern} must be a string or NULL, not {.obj_type_friendly {read_syntax_pattern}}")
-  }
-  if (!is.null(read_syntax_replacement) && !rlang::is_string(read_syntax_replacement)) {
-    cli::cli_abort("{.arg read_syntax_replacement} must be a string or NULL, not {.obj_type_friendly {read_syntax_replacement}}")
-  }
+  validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
 
   # The source files were not touched before GH #330, so a project that renders
   # has paths that are right already: corrected by hand, absolute, or run from
   # the project folder. The default pattern passes over the first two, and the
   # last one is settled here.
   is_default <- missing(read_syntax_pattern) && missing(read_syntax_replacement)
-  adjust_paths <- isTRUE(nzchar(read_syntax_pattern)) && isTRUE(nzchar(read_syntax_replacement)) &&
+  adjust_paths <- isTRUE(nzchar(read_syntax_pattern)) &&
+    !is.null(read_syntax_replacement) && all(nzchar(read_syntax_replacement)) &&
     !(is_default && runs_in_project_folder(main_directory))
   if (adjust_paths && missing(read_syntax_replacement)) {
-    warn_mesos_page_depths(files_to_process, read_syntax_pattern, mesos_df, mesos_var_subfolder)
+    warn_mesos_page_depths(
+      files_with_match(files_to_process, read_syntax_pattern), mesos_df, mesos_var_subfolder
+    )
   }
 
   ## Create the structure
 
   cli::cli_alert_info("Creating mesos structure in {.path {main_directory}}")
 
-  create_mesos_stubs_from_main_files(
+  is_used <- create_mesos_stubs_from_main_files(
     mesos_df = mesos_df,
     main_directory = main_directory,
     mesos_var_subfolder = mesos_var_subfolder,
@@ -169,7 +175,7 @@ setup_mesos_structure <- function(
 
   if (adjust_paths) {
     before <- lapply(files_to_process, readLines, warn = FALSE)
-    search_and_replace_files(files_to_process, read_syntax_pattern, read_syntax_replacement)
+    adjust_data_paths(files_to_process, read_syntax_pattern, read_syntax_replacement, is_used)
     after <- lapply(files_to_process, readLines, warn = FALSE)
     n_changed <- mapply(function(x, y) sum(x != y), before, after)
     if (sum(n_changed) > 0) {
