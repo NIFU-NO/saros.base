@@ -12,10 +12,17 @@
 #'        usernames and passwords formatted with a colon between username and password.
 #' @param username_folder_matching_df Data frame. If NULL (default), will use
 #'        folder names as usernames. Otherwise, a data frame with two columns:
-#'        "folder" and "username" where "folder" is the name of the folder and
-#'        "username" is the username for that folder.
+#'        "folder" and "username", where "username" is a user who gets that
+#'        folder. "folder" is the path of the folder from `local_basepath`,
+#'        such as `"Reports/2022/Mesos/unit_a"`, or the name of the folder
+#'        alone, such as `"unit_a"`. A name alone must fit only one of the
+#'        restricted folders: where several parents have a folder of that
+#'        name, the function stops, and the path tells them apart. A folder
+#'        can have several rows, one for each user, and a user can have
+#'        several folders. A missing or empty value stops the function.
 #' @param universal_usernames Character vector. Usernames in local_main_htpasswd_path
-#'        which always have access to folder
+#'        who have access to every restricted folder. A restricted folder that
+#'        would have no user at all stops the function.
 #' @param log_rounds Integer, number of rounds in the bcrypt algorithm. The higher the
 #'        more time consuming and harder to brute-force.
 #' @param append_users Boolean, if TRUE (default) will create new users and add them
@@ -123,12 +130,9 @@ remove_restricted_pages_from_search <- function(local_basepath,
   if (!file.exists(file)) {
     return(invisible(0L))
   }
-  # The parent folder as a path from the top of the site, without `.` or empty
-  # segments: `.` and `./` stand for the top itself, and `./Mesos/./` for `Mesos`.
-  parents <- strsplit(gsub("\\\\", "/", rel_path_base_to_parent_of_user_restricted_folder), "/", fixed = TRUE)
-  parents <- unique(vapply(parents, FUN.VALUE = character(1), FUN = function(.x) {
-    paste(.x[nzchar(.x) & .x != "."], collapse = "/")
-  }))
+  # The parent folder as a path from the top of the site: `.` and `./` stand
+  # for the top itself, and `./Mesos/./` for `Mesos`.
+  parents <- unique(site_path(rel_path_base_to_parent_of_user_restricted_folder))
   in_restricted <- function(href) {
     path <- vapply(sub("#.*$", "", href), utils::URLdecode, character(1), USE.NAMES = FALSE)
     Reduce(`|`, lapply(parents, function(parent) {
