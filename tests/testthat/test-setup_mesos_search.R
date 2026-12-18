@@ -145,8 +145,9 @@ testthat::test_that("setup_access_restrictions() takes the restricted pages out 
     testthat::expect_no_warning(restrict(root, type))
   }
 
-  # The parent folder can be written in other ways.
-  for (rel_path in c("./Mesos/", "Mesos\\")) {
+  # The parent folder can be written in other ways. A backslash separates
+  # folders only on Windows: elsewhere `Mesos\` names a folder that is not there.
+  for (rel_path in c("./Mesos/", if (.Platform$OS.type == "windows") "Mesos\\")) {
     root <- local_site_with_search(hrefs)
     testthat::expect_warning(restrict(root, rel_path = rel_path), "Took 3 entries", info = rel_path)
   }
