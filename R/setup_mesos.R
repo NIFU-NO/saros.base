@@ -224,9 +224,12 @@ main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
     )
     needs_stub <- !(way == "" & names == basename(files_to_process))
 
-    # A double quote or a backslash would end the path in the include, or escape
-    # a character of it.
-    unusable <- needs_stub & grepl("[\"\\\\]", paste0(way, basename(files_to_process)))
+    # A double quote would end the path in the include. A backslash, which can
+    # be part of a name on Linux and macOS, is read as a separator by fs, so it
+    # is looked for in the path as given.
+    has_quote <- grepl("\"", paste0(way, basename(files_to_process)), fixed = TRUE)
+    has_backslash <- !is_windows() & grepl("\\", files_to_process, fixed = TRUE)
+    unusable <- needs_stub & (has_quote | has_backslash)
     if (any(unusable)) {
         cli::cli_abort(c(
             "{.arg files_to_process} cannot be included from {.arg main_directory} by a path with a double quote or a backslash in it.",
@@ -272,6 +275,11 @@ is_include_stub <- function(file, name, prefix, suffix) {
     }
     target <- substr(text, nchar(trimws(prefix)) + 1L, nchar(text) - nchar(trimws(suffix)))
     identical(basename(trimws(target)), name)
+}
+
+# Helper: Is this Windows? A function of its own, so that tests can say no.
+is_windows <- function() {
+    .Platform$OS.type == "windows"
 }
 
 # Helper: Does a file include `source`, among whatever else it holds?

@@ -356,28 +356,28 @@ testthat::test_that("a source file that no page includes is not changed (#331)",
 })
 
 testthat::test_that("a path that an include cannot hold stops the function in time (#331)", {
-  # Folders can have such names on Linux and macOS. On Windows a backslash
-  # separates folders. The source file need not exist for the check, which
-  # comes before anything is read or written.
+  # Folders can have such names on Linux and macOS, where fs reads a backslash
+  # as a separator all the same. The source file need not exist for the check,
+  # which comes before anything is read or written.
   main <- withr::local_tempdir()
-  for (folder in c('it"s', if (.Platform$OS.type != "windows") "back\\slash")) {
-    testthat::expect_error(
-      main_directory_stubs(
-        files_to_process = file.path(dirname(main), folder, "_ch.qmd"), main_directory = main,
-        mesos_df = list(data.frame(f_uni = c("A", "B"))), mesos_var_subfolder = character(),
-        prefix = '{{< include "', suffix = '" >}}'
-      ),
-      "double quote or a backslash", info = folder
-    )
+  stubs_for <- function(folder) {
+    main_directory_stubs(
+      files_to_process = paste0(dirname(main), "/", folder, "/_ch.qmd"), main_directory = main,
+      mesos_df = list(data.frame(f_uni = c("A", "B"))), mesos_var_subfolder = character(),
+      prefix = '{{< include "', suffix = '" >}}'
+    )$stubs
+  }
+  testthat::local_mocked_bindings(is_windows = function() FALSE)
+  for (folder in c('it"s', "back\\slash")) {
+    testthat::expect_error(stubs_for(folder), "double quote or a backslash", info = folder)
   }
   testthat::expect_identical(length(fs::dir_ls(main, all = TRUE)), 0L)
   # Positive control: the same call with a plain name gives a stub.
-  stubs <- main_directory_stubs(
-    files_to_process = file.path(dirname(main), "plain", "_ch.qmd"), main_directory = main,
-    mesos_df = list(data.frame(f_uni = c("A", "B"))), mesos_var_subfolder = character(),
-    prefix = '{{< include "', suffix = '" >}}'
-  )$stubs
-  testthat::expect_identical(nrow(stubs), 1L)
+  testthat::expect_identical(nrow(stubs_for("plain")), 1L)
+
+  # On Windows a backslash separates folders.
+  testthat::local_mocked_bindings(is_windows = function() TRUE)
+  testthat::expect_match(stubs_for("back\\slash")$content, "back/slash/_ch.qmd", fixed = TRUE)
 })
 
 testthat::test_that("a source file at the place of an index page stops the function in time (#331)", {
