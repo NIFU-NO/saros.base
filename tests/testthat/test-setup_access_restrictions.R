@@ -309,32 +309,23 @@ testthat::test_that("setup_access_restrictions handles multiple rel_paths", {
   testthat::expect_true(any(grepl("folder2", content)))
 })
 
-testthat::test_that("setup_access_restrictions strips trailing slash from remote_basepath", {
-  testthat::skip_if_not_installed("fs")
-  
-  # Setup
-  temp_base <- tempdir()
-  test_dir <- file.path(temp_base, "test_slash", paste0("run_", as.integer(Sys.time())))
+testthat::test_that("setup_access_restrictions removes only trailing slashes from remote_basepath (#351)", {
+  test_dir <- withr::local_tempdir()
   local_base <- file.path(test_dir, "_site")
   rel_path <- "test"
-  abs_path <- file.path(local_base, rel_path)
-  
-  dir.create(file.path(abs_path, "folder1"), recursive = TRUE, showWarnings = FALSE)
-  
+  dir.create(file.path(local_base, rel_path, "folder1"), recursive = TRUE)
+
   password_file <- file.path(test_dir, ".test_htpasswd")
   saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("folder1", "admin"), 
+    x = data.frame(username = c("folder1", "admin"),
                    password = c("p1", "adm")),
     file = password_file,
     header = TRUE
   )
-  
-  on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
-  
-  # Run with trailing slash - should work without error
-  testthat::expect_no_error(
+
+  auth_user_file <- function(remote_basepath) {
     setup_access_restrictions(
-      remote_basepath = "/var/www/",  # Note trailing slash
+      remote_basepath = remote_basepath,
       local_basepath = local_base,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path,
       warn = FALSE,
@@ -346,9 +337,24 @@ testthat::test_that("setup_access_restrictions strips trailing slash from remote
       password_input = "8",
       type = "apache"
     )
+    content <- readLines(file.path(local_base, rel_path, "folder1", ".htaccess"))
+    grep("^AuthUserFile", content, value = TRUE)
+  }
+
+  # Each spelling of a remote folder, and the path the .htaccess should name.
+  cases <- c(
+    "/var/www/site" = "/var/www/site/test/folder1/.htpasswd",
+    "/var/www/site/" = "/var/www/site/test/folder1/.htpasswd",
+    "/home" = "/home/test/folder1/.htpasswd",
+    "/home/" = "/home/test/folder1/.htpasswd",
+    "/home//" = "/home/test/folder1/.htpasswd",
+    "/" = "/test/folder1/.htpasswd"
   )
-  
-  # File should still be created
-  htaccess_file <- file.path(abs_path, "folder1", ".htaccess")
-  testthat::expect_true(file.exists(htaccess_file))
+  for (remote in names(cases)) {
+    testthat::expect_identical(
+      auth_user_file(remote),
+      paste0('AuthUserFile "', cases[[remote]], '"'),
+      label = remote
+    )
+  }
 })
