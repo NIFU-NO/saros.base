@@ -306,6 +306,16 @@ has_include_of <- function(file, source, page_folders, prefix, suffix) {
     canonical_files(source) %in% canonical_files(as.character(fs::path_norm(resolved)))
 }
 
+# Helper: Paths as the file system compares them
+#
+# Windows, and macOS by default, see `INDEX.qmd` and `index.qmd` as one file.
+# Case is left out on every system, so that the checks below give the same
+# answer everywhere. On Linux that also refuses two names that differ in case
+# only.
+same_file_key <- function(paths) {
+    tolower(paths)
+}
+
 # Helper: Refuse to write a stub over a source file
 #
 # The folders of the mesos variables get a stub for every source file, so a
@@ -315,7 +325,9 @@ validate_stubs_spare_sources <- function(paths, files_to_process) {
     folders <- unique(dirname(paths))
     canonical <- vapply(folders, canonical_path, character(1))
     written <- file.path(canonical[match(dirname(paths), folders)], basename(paths))
-    lost <- files_to_process[canonical_files(files_to_process) %in% written]
+    lost <- files_to_process[
+        same_file_key(canonical_files(files_to_process)) %in% same_file_key(written)
+    ]
     if (length(lost) > 0) {
         cli::cli_abort(c(
             "{.arg files_to_process} cannot be in a folder that gets stubs, as the stubs would overwrite them.",
@@ -337,11 +349,11 @@ validate_one_source_per_page <- function(files_to_process, names_in_main, stubs)
     needs_stub <- files_to_process %in% stubs$source
     # A file at the path of such a stub is not a second source: it is the stub
     # from an earlier run, given along with the source file.
-    is_stub <- !needs_stub & names_in_main %in% basename(stubs$path)
-    sources <- canonical_files(files_to_process)
+    is_stub <- !needs_stub & same_file_key(names_in_main) %in% same_file_key(basename(stubs$path))
+    sources <- same_file_key(canonical_files(files_to_process))
     pages <- sub("^_", "", names_in_main)
     clashes <- vapply(seq_along(pages), FUN.VALUE = logical(1), FUN = function(i) {
-        same_page <- pages == pages[i] & !is_stub
+        same_page <- same_file_key(pages) == same_file_key(pages[i]) & !is_stub
         same_page[i] && any(needs_stub[same_page]) && length(unique(sources[same_page])) > 1
     })
     if (any(clashes)) {

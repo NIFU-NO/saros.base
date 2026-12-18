@@ -381,8 +381,28 @@ testthat::test_that("a path that an include cannot hold stops the function in ti
 })
 
 testthat::test_that("a source file at the place of an index page stops the function in time (#331)", {
+  # Windows and macOS see INDEX.qmd as the same file as index.qmd.
   for (fn in c("setup_mesos", "setup_mesos_structure")) {
-    files <- "out/f_uni/index.qmd"
+    for (files in c("out/f_uni/index.qmd", "out/f_uni/INDEX.qmd")) {
+      root <- local_files(files)
+      before <- files_and_text(root)
+      testthat::expect_error(run_on_files(fn, root, files), "cannot be in a folder that gets stubs", info = paste(fn, files))
+      testthat::expect_identical(files_and_text(root), before, info = paste(fn, files))
+    }
+  }
+})
+
+testthat::test_that("names that differ in case only count as one (#331)", {
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    # Two source files that would share a page, and its stub in main_directory
+    files <- c("a/_Ch.qmd", "b/_ch.qmd")
+    root <- local_files(files)
+    before <- files_and_text(root)
+    testthat::expect_error(run_on_files(fn, root, files), "needs a name of its own", info = fn)
+    testthat::expect_identical(files_and_text(root), before, info = fn)
+
+    # A source file where a stub for another one would be written
+    files <- c("x/_ch.qmd", "out/f_uni/_CH.qmd")
     root <- local_files(files)
     before <- files_and_text(root)
     testthat::expect_error(run_on_files(fn, root, files), "cannot be in a folder that gets stubs", info = fn)
