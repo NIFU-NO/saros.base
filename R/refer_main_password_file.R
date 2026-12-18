@@ -31,6 +31,16 @@ refer_main_password_file <- function(x = ".main_htpasswd_private",
         cli::cli_abort("Multiple entries found for username {user}.")
       }
 
+      # A user who is in the file without a password cannot be given a new
+      # one: it would not be added to the file, since the user is there
+      # already, so nobody would know it.
+      if (!is.na(indices[i]) && (is.na(passwd) || !nzchar(passwd))) {
+        cli::cli_abort(c(
+          "{.val {user}} has an empty password in {.file {x}}.",
+          "i" = "Write a password after the {.code :} on the line of {.val {user}}."
+        ))
+      }
+
       if (is.na(passwd) || !rlang::is_string(passwd) || nchar(passwd) == 0) {
         if (isFALSE(append_users)) cli::cli_abort("Unable to find password for username {user}.")
         if (password_input == "prompt") {

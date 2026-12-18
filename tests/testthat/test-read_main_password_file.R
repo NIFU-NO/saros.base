@@ -33,3 +33,90 @@ test_that("read_main_password_file works with correct format", {
   expect_equal(ncol(df), 2)
   unlink(tmp)
 })
+
+# Passwords that the defaults of read.table() did not give back as written
+# (#355): `#` began a comment, `:` split the line again, quotes quoted, `NA`
+# was missing, and a column of digits alone became numbers.
+tricky_passwords <- c(
+  a = "ab#cd", b = "ab:cd", c = "ab'cd", d = "ab\"cd", e = "NA",
+  f = " pw ", g = "0012", h = paste0("bl", intToUtf8(0xE5), "b", intToUtf8(0xE6), "r")
+)
+
+local_main_file <- function(passwords, envir = parent.frame()) {
+  file <- withr::local_tempfile(.local_envir = envir)
+  writeLines(enc2utf8(c("username:password", paste0(names(passwords), ":", passwords))), file, useBytes = TRUE)
+  file
+}
+
+test_that("read_main_password_file gives back every password as written (#355)", {
+  df <- read_main_password_file(local_main_file(tricky_passwords))
+  expect_identical(names(df), c("username", "password"))
+  expect_identical(df$username, names(tricky_passwords))
+  expect_identical(df$password, unname(tricky_passwords))
+
+  # A file whose passwords all have digits only keeps them as text.
+  df <- read_main_password_file(local_main_file(c(a = "1234", b = "0012")))
+  expect_identical(df$password, c("1234", "0012"))
+})
+
+test_that("read_main_password_file skips what it skipped before", {
+  file <- withr::local_tempfile()
+  bom <- as.raw(c(0xEF, 0xBB, 0xBF))
+  writeBin(c(bom, charToRaw("username:password\r\n\r\n# staff\r\na:pw\r\n\r\nb:qq")), file)
+  df <- read_main_password_file(file)
+  expect_identical(df, data.frame(username = c("a", "b"), password = c("pw", "qq")))
+
+  # The first line names the columns, as before.
+  writeLines(c("user:pass", "a:pw"), file)
+  expect_identical(names(read_main_password_file(file)), c("user", "pass"))
+})
+
+test_that("read_main_password_file names the lines that have no colon", {
+  file <- withr::local_tempfile()
+  writeLines(c("username:password", "a:pw", "nocolon", "# note", "b"), file)
+  expect_error(read_main_password_file(file), "Lines 3 and 5 have no")
+  writeLines(c("# only a note", ""), file)
+  expect_error(read_main_password_file(file), "no .*header line")
+})
+
+test_that("refer_main_password_file hashes each password as written (#355)", {
+  file <- local_main_file(tricky_passwords)
+  hashes <- refer_main_password_file(
+    x = file, usernames = names(tricky_passwords), log_rounds = 4,
+    append_users = FALSE, password_input = "8"
+  )
+  for (user in names(tricky_passwords)) {
+    expect_true(bcrypt::checkpw(tricky_passwords[[user]], hashes[[user]]), label = user)
+  }
+  # Positive control: the hash does not take just any password.
+  expect_false(bcrypt::checkpw("ab", hashes[["a"]]))
+})
+
+test_that("adding a user leaves the other lines of the main file as they were (#355)", {
+  file <- local_main_file(tricky_passwords)
+  before <- readLines(file, encoding = "UTF-8")
+  hashes <- refer_main_password_file(
+    x = file, usernames = c("a", "new"), log_rounds = 4,
+    append_users = TRUE, password_input = "8"
+  )
+  after <- readLines(file, encoding = "UTF-8")
+  expect_identical(after[seq_along(before)], before)
+  expect_length(after, length(before) + 1)
+  expect_match(after[length(after)], "^new:[[:alnum:]]{8}$")
+  expect_true(bcrypt::checkpw(sub("^new:", "", after[length(after)]), hashes[["new"]]))
+})
+
+test_that("a user with an empty password stops, and the main file is left alone", {
+  file <- local_main_file(c(a = "", b = "xy"))
+  before <- readLines(file)
+  for (append_users in c(TRUE, FALSE)) {
+    expect_error(
+      refer_main_password_file(
+        x = file, usernames = c("b", "a"), log_rounds = 4,
+        append_users = append_users, password_input = "8"
+      ),
+      "has an empty password"
+    )
+    expect_identical(readLines(file), before)
+  }
+})
