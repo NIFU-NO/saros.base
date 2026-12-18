@@ -355,6 +355,41 @@ testthat::test_that("a source file that no page includes is not changed (#331)",
   }
 })
 
+testthat::test_that("a path that an include cannot hold stops the function in time (#331)", {
+  # Folders can have such names on Linux and macOS. On Windows a backslash
+  # separates folders. The source file need not exist for the check, which
+  # comes before anything is read or written.
+  main <- withr::local_tempdir()
+  for (folder in c('it"s', if (.Platform$OS.type != "windows") "back\\slash")) {
+    testthat::expect_error(
+      main_directory_stubs(
+        files_to_process = file.path(dirname(main), folder, "_ch.qmd"), main_directory = main,
+        mesos_df = list(data.frame(f_uni = c("A", "B"))), mesos_var_subfolder = character(),
+        prefix = '{{< include "', suffix = '" >}}'
+      ),
+      "double quote or a backslash", info = folder
+    )
+  }
+  testthat::expect_identical(length(fs::dir_ls(main, all = TRUE)), 0L)
+  # Positive control: the same call with a plain name gives a stub.
+  stubs <- main_directory_stubs(
+    files_to_process = file.path(dirname(main), "plain", "_ch.qmd"), main_directory = main,
+    mesos_df = list(data.frame(f_uni = c("A", "B"))), mesos_var_subfolder = character(),
+    prefix = '{{< include "', suffix = '" >}}'
+  )$stubs
+  testthat::expect_identical(nrow(stubs), 1L)
+})
+
+testthat::test_that("a source file at the place of an index page stops the function in time (#331)", {
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    files <- "out/f_uni/index.qmd"
+    root <- local_files(files)
+    before <- files_and_text(root)
+    testthat::expect_error(run_on_files(fn, root, files), "cannot be in a folder that gets stubs", info = fn)
+    testthat::expect_identical(files_and_text(root), before, info = fn)
+  }
+})
+
 testthat::test_that("pages at different depths are reported for the stub in main_directory too (#331)", {
   two_vars <- list(data.frame(f_uni = c("A", "B")), data.frame(region = c("North", "South")))
   root <- local_layout(".", "out")

@@ -224,6 +224,17 @@ main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
     )
     needs_stub <- !(way == "" & names == basename(files_to_process))
 
+    # A double quote or a backslash would end the path in the include, or escape
+    # a character of it.
+    unusable <- needs_stub & grepl("[\"\\\\]", paste0(way, basename(files_to_process)))
+    if (any(unusable)) {
+        cli::cli_abort(c(
+            "{.arg files_to_process} cannot be included from {.arg main_directory} by a path with a double quote or a backslash in it.",
+            "x" = "Such a path leads to {.file {files_to_process[unusable]}}.",
+            "i" = "Rename the folder, or keep the files in {.arg main_directory}."
+        ))
+    }
+
     # A file that is there already and is not a stub holds someone's text. The
     # pages include it, as they did before, and it is never written over. It can
     # still lead on to the source file, as a stub with a text added to it does.
@@ -771,8 +782,13 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
             suffix = suffix
         )
     })
+    # The index page of each mesos variable is written as well.
+    index_pages <- vapply(metadata_per_var, FUN.VALUE = character(1), FUN = function(.x) {
+        as.character(fs::path_join(c(main_directory, .x$mesos_var, "index.qmd")))
+    })
     validate_stubs_spare_sources(
-        unlist(lapply(includes_per_var, function(.x) as.character(.x$path))), files_to_process
+        c(unlist(lapply(includes_per_var, function(.x) as.character(.x$path))), index_pages),
+        files_to_process
     )
 
     # The link from `main_directory` to source files that are kept elsewhere
