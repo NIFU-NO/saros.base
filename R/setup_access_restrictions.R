@@ -31,6 +31,13 @@
 #'        local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
 #'        Only applicable when type includes "apache". Default is FALSE.
 #'
+#' @details The pages in the restricted folders are also taken out of the site
+#'   search, `search.json` in `local_basepath`, with a warning that says how
+#'   many. [setup_mesos()] and [setup_mesos_structure()] leave the pages of the
+#'   mesos groups out of the search from the start. This takes the jsonlite
+#'   package. Without it, the function warns when the search lists such pages,
+#'   and leaves the file as it is.
+#'
 #' @return String, the path to the newly created _headers-file or .htaccess files.
 #' @export
 setup_access_restrictions <- function(remote_basepath = "/home/",
@@ -76,7 +83,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       password_input = password_input
     )
   }
-  if (any("apache" == type)) {
+  out <- if (any("apache" == type)) {
     create_htaccess(
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,
@@ -90,4 +97,69 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       create_main_htaccess = create_main_htaccess
     )
   }
+
+  remove_restricted_pages_from_search(
+    local_basepath = local_basepath,
+    rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder
+  )
+
+  if (is.null(out)) invisible(out) else out
+}
+
+# Helper: Is jsonlite installed? A function of its own, so that tests can say no.
+has_jsonlite <- function() {
+  requireNamespace("jsonlite", quietly = TRUE)
+}
+
+# Helper: Take the pages in the restricted folders out of the site search
+#
+# A Quarto website keeps the text of its pages for the search in `search.json`,
+# at the top of the site. The restricted folders are the folders in each
+# `rel_path_base_to_parent_of_user_restricted_folder`, so a page counts when its
+# path has a folder after that one. Returns the number of entries taken out.
+remove_restricted_pages_from_search <- function(local_basepath,
+                                                rel_path_base_to_parent_of_user_restricted_folder) {
+  file <- file.path(local_basepath, "search.json")
+  if (!file.exists(file)) {
+    return(invisible(0L))
+  }
+  # The parent folder as a path from the top of the site, without `.` or empty
+  # segments: `.` and `./` stand for the top itself, and `./Mesos/./` for `Mesos`.
+  parents <- strsplit(gsub("\\\\", "/", rel_path_base_to_parent_of_user_restricted_folder), "/", fixed = TRUE)
+  parents <- unique(vapply(parents, FUN.VALUE = character(1), FUN = function(.x) {
+    paste(.x[nzchar(.x) & .x != "."], collapse = "/")
+  }))
+  in_restricted <- function(href) {
+    path <- vapply(sub("#.*$", "", href), utils::URLdecode, character(1), USE.NAMES = FALSE)
+    Reduce(`|`, lapply(parents, function(parent) {
+      rest <- if (nzchar(parent)) substring(path, nchar(parent) + 2L) else path
+      (!nzchar(parent) | startsWith(path, paste0(parent, "/"))) & grepl("/", rest, fixed = TRUE)
+    }), FALSE)
+  }
+
+  if (!has_jsonlite()) {
+    text <- paste(readLines(file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    hrefs <- stringi::stri_match_all_regex(text, '"href"\\s*:\\s*"([^"]*)"')[[1]][, 2]
+    if (any(in_restricted(hrefs[!is.na(hrefs)]))) {
+      cli::cli_warn(c(
+        "The site search in {.file {file}} lists pages in the restricted folders.",
+        "i" = "Install the jsonlite package to have them taken out, or run {.fn setup_mesos} again with {.code search = FALSE} and render the site again."
+      ))
+    }
+    return(invisible(0L))
+  }
+
+  entries <- jsonlite::read_json(file, simplifyVector = FALSE)
+  hrefs <- vapply(entries, FUN.VALUE = character(1), FUN = function(.x) {
+    if (rlang::is_string(.x$href)) .x$href else ""
+  })
+  drop <- in_restricted(hrefs)
+  if (any(drop)) {
+    jsonlite::write_json(entries[!drop], file, auto_unbox = TRUE, null = "null", digits = NA, pretty = TRUE)
+    cli::cli_warn(c(
+      "Took {sum(drop)} entr{?y/ies} for pages in the restricted folders out of the site search in {.file {file}}.",
+      "i" = "Run {.fn setup_mesos} again with {.code search = FALSE} before rendering, to leave them out from the start."
+    ))
+  }
+  invisible(sum(drop))
 }

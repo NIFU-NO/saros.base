@@ -15,7 +15,8 @@ setup_mesos_structure(
   include_suffix = "\\" >}}",
   read_syntax_pattern = "readRDS\\\\('(?!\\\\.\\\\.?/|[/~\\\\\\\\]|[A-Za-z]+:)",
   read_syntax_replacement = default_read_syntax_replacement(files_to_process,
-    main_directory, mesos_groups, mesos_var_subfolder)
+    main_directory, mesos_groups, mesos_var_subfolder),
+  search = FALSE
 )
 }
 \arguments{
@@ -72,6 +73,13 @@ files. It also leaves all paths alone in a project with
 \code{read_syntax_pattern = NULL} to leave the source files unchanged. A
 replacement of your own is one string, or one for each of
 \code{files_to_process}.}
+
+\item{search}{Flag. Whether the pages of the mesos groups are in the search
+of a Quarto website. The default, \code{FALSE}, writes \code{search: false} to the
+\verb{_metadata.yml} of the folder of each mesos variable and of each group, so
+that the pages below them are left out of the search. With \code{TRUE}, the
+setting is not written, and a run with \code{TRUE} takes out what an earlier run
+wrote.}
 }
 \value{
 Invisibly returns a list with information about created files.
