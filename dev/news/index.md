@@ -471,6 +471,13 @@ behave differently is listed here as it lands.
   `create_directory_structure(create = FALSE)` does
   ([\#361](https://github.com/NIFU-NO/saros.base/issues/361)). It made
   the folders whatever `create` was.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  writes `_headers` and the `.htaccess` of each folder as UTF-8
+  ([\#362](https://github.com/NIFU-NO/saros.base/issues/362)), as it
+  writes the `.htpasswd` files. In a locale that is not UTF-8 they were
+  written in the encoding of the locale, so a username or a path with a
+  letter such as `å` was written in other bytes, and in a locale that
+  has no such letter, such as `C`, as the text `<U+00E5>`.
 
 ### Documentation
 
