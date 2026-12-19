@@ -12,7 +12,8 @@ read_main_password_file <- function(file) {
   # so that a password can hold any character: `#`, `:`, quotes, `NA` and
   # digits alone are all part of it (#355). Empty lines, lines that start
   # with `#`, and a byte order mark at the start are skipped, as before. The
-  # file is read as UTF-8, which is what write_htpasswd_file() writes.
+  # file is read as UTF-8, which is what saros.base writes since 1.3.8. Only
+  # copy_passwords_to_store() reads such a file now.
   lines <- readLines(file, warn = FALSE, encoding = "UTF-8")
   if (length(lines) > 0 && startsWith(lines[1], intToUtf8(0xFEFF))) {
     lines[1] <- substring(lines[1], 2)

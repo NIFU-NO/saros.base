@@ -79,10 +79,10 @@ test_that("read_main_password_file names the lines that have no colon", {
   expect_error(read_main_password_file(file), "no .*header line")
 })
 
-test_that("refer_main_password_file hashes each password as written (#355)", {
-  file <- local_main_file(tricky_passwords)
-  hashes <- refer_main_password_file(
-    x = file, usernames = names(tricky_passwords), log_rounds = 4,
+test_that("refer_password_store hashes each password as written (#355)", {
+  session <- memory_session(tricky_passwords)
+  hashes <- refer_password_store(
+    session, usernames = names(tricky_passwords), log_rounds = 4,
     append_users = FALSE, password_input = "8"
   )
   for (user in names(tricky_passwords)) {
@@ -92,41 +92,42 @@ test_that("refer_main_password_file hashes each password as written (#355)", {
   expect_false(bcrypt::checkpw("ab", hashes[["a"]]))
 })
 
-test_that("adding a user leaves the other lines of the main file as they were (#355)", {
-  file <- local_main_file(tricky_passwords)
-  before <- readLines(file, encoding = "UTF-8")
-  hashes <- refer_main_password_file(
-    x = file, usernames = c("a", "new"), log_rounds = 4,
+test_that("adding a user leaves the other users of the store as they were (#355)", {
+  store <- memory_store(tricky_passwords)
+  before <- memory_users(store)
+  hashes <- refer_password_store(
+    password_session(store), usernames = c("a", "new"), log_rounds = 4,
     append_users = TRUE, password_input = "8"
   )
-  after <- readLines(file, encoding = "UTF-8")
-  expect_identical(after[seq_along(before)], before)
-  expect_length(after, length(before) + 1)
-  expect_match(after[length(after)], "^new:[[:alnum:]]{8}$")
-  expect_true(bcrypt::checkpw(sub("^new:", "", after[length(after)]), hashes[["new"]]))
+  after <- memory_users(store)
+  expect_identical(after[seq_len(nrow(before)), ], before)
+  expect_identical(nrow(after), nrow(before) + 1L)
+  expect_identical(after$username[nrow(after)], "new")
+  expect_match(after$password[nrow(after)], "^[[:alnum:]]{8}$")
+  expect_true(bcrypt::checkpw(after$password[nrow(after)], hashes[["new"]]))
 })
 
-test_that("a user with an empty password stops, and the main file is left alone", {
-  file <- local_main_file(c(a = "", b = "xy"))
-  before <- readLines(file)
+test_that("a user with an empty password stops, and the store is left alone", {
+  store <- memory_store(a = "", b = "xy")
+  before <- memory_users(store)
   for (append_users in c(TRUE, FALSE)) {
     # `new` comes first, so that it would be added before the stop on `a`.
     expect_error(
-      refer_main_password_file(
-        x = file, usernames = c("new", "b", "a"), log_rounds = 4,
+      refer_password_store(
+        password_session(store), usernames = c("new", "b", "a"), log_rounds = 4,
         append_users = append_users, password_input = "8"
       ),
       "has an empty password"
     )
-    expect_identical(readLines(file), before)
+    expect_identical(memory_users(store), before)
   }
 })
 
-test_that("the main file keeps its UTF-8 in a locale that is not UTF-8 (#355)", {
-  # The file is UTF-8, so it has to be read and written as UTF-8, or a
-  # password with non-ASCII letters changes when a user is added. A locale
-  # that can hold the letter (Latin-1, CP1252) and one that cannot (C) fail
-  # in different places, so each one that can be set is tried.
+test_that("a password file is read as UTF-8 in a locale that is not UTF-8 (#355)", {
+  # The file is UTF-8, so it has to be read as UTF-8, or a password with
+  # non-ASCII letters changes on its way into the store. A locale that can
+  # hold the letter (Latin-1, CP1252) and one that cannot (C) fail in
+  # different places, so each one that can be set is tried.
   old <- Sys.getlocale("LC_CTYPE")
   withr::defer(Sys.setlocale("LC_CTYPE", old))
   candidates <- c("C", "English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1")
@@ -141,10 +142,11 @@ test_that("the main file keeps its UTF-8 in a locale that is not UTF-8 (#355)", 
     file <- local_main_file(c(h = password))
     expect_identical(read_main_password_file(file)$password, password, info = loc)
 
-    suppressWarnings(append_main_password_file(x = file, usernames = "new", plaintext_passwords = "abc"))
+    store <- memory_store()
+    suppressMessages(copy_passwords_to_store(file, password_store = store))
     expect_identical(
-      charToRaw(readLines(file, encoding = "UTF-8")[2]),
-      charToRaw(enc2utf8(paste0("h:", password))),
+      charToRaw(enc2utf8(memory_users(store)$password)),
+      charToRaw(enc2utf8(password)),
       info = loc
     )
   }
@@ -154,23 +156,17 @@ test_that("the main file keeps its UTF-8 in a locale that is not UTF-8 (#355)", 
 
 test_that("write_htpasswd_file writes what write.table wrote, for ASCII text", {
   credentials <- data.frame(username = c("a", "b"), password = c("x:y", "NA"))
-  for (header in c(FALSE, TRUE)) {
-    old_file <- withr::local_tempfile()
-    new_file <- withr::local_tempfile()
-    utils::write.table(
-      x = credentials, file = old_file, quote = FALSE, sep = ":",
-      col.names = if (header) c("username", "password") else FALSE,
-      row.names = FALSE, fileEncoding = "UTF-8"
-    )
-    write_htpasswd_file(credentials, new_file, header = header)
-    expect_identical(readBin(new_file, "raw", 1000), readBin(old_file, "raw", 1000))
-    expect_gt(length(readBin(new_file, "raw", 1000)), 5)
-  }
-  # No rows: an empty file, or the header alone.
-  empty <- credentials[0, ]
+  old_file <- withr::local_tempfile()
+  new_file <- withr::local_tempfile()
+  utils::write.table(
+    x = credentials, file = old_file, quote = FALSE, sep = ":",
+    col.names = FALSE, row.names = FALSE, fileEncoding = "UTF-8"
+  )
+  write_htpasswd_file(credentials, new_file)
+  expect_identical(readBin(new_file, "raw", 1000), readBin(old_file, "raw", 1000))
+  expect_gt(length(readBin(new_file, "raw", 1000)), 5)
+  # No rows: an empty file.
   file <- withr::local_tempfile()
-  write_htpasswd_file(empty, file, header = FALSE)
+  write_htpasswd_file(credentials[0, ], file)
   expect_identical(file.size(file), 0)
-  write_htpasswd_file(empty, file, header = TRUE)
-  expect_identical(readLines(file), "username:password")
 })

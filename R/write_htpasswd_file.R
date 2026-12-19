@@ -1,4 +1,4 @@
-write_htpasswd_file <- function(x, file, header=FALSE) {
+write_htpasswd_file <- function(x, file) {
   # Written as UTF-8 bytes. write.table(fileEncoding = "UTF-8") converts
   # through the native encoding first, so in a locale that lacks a letter
   # such as "å" the file got the text "<U+00E5>" instead.
@@ -7,6 +7,5 @@ write_htpasswd_file <- function(x, file, header=FALSE) {
   } else {
     character()
   }
-  if (isTRUE(header)) lines <- c("username:password", lines)
   writeLines(enc2utf8(lines), file, useBytes = TRUE)
 }

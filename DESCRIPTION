@@ -43,7 +43,8 @@ Imports:
 	zip,
     rstudioapi,
     bcrypt,
-    openssl
+    openssl,
+    askpass
 Suggests:
     covr,
     haven,
@@ -58,7 +59,9 @@ Suggests:
     labelled,
     testthat (>= 3.0.0),
     withr,
-    spelling
+    spelling,
+    keyring,
+    processx
 SystemRequirements: None.
 Config/testthat/edition: 3
 Encoding: UTF-8

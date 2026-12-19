@@ -8,12 +8,17 @@
 #' @param rel_path_base_to_parent_of_user_restricted_folder String, relative path
 #'        from basepath to the folder where the restricted folders are located. (E.g. the "mesos"-folder)
 #' @param warn Flag. Whether to provide warning or error if paths do not exist.
-#' @param local_main_password_path String. Path to main file containing all
-#'        usernames and passwords formatted with a colon between username and password.
-#'        The first line is the header `username:password`. Each line is split
-#'        at its first colon, so a password can hold any character, a colon
-#'        included. Empty lines and lines that start with `#` are skipped. A
-#'        user with an empty password stops the function.
+#' @param password_store The encrypted store that holds the usernames and
+#'        passwords, made with [password_store_keepassxc()] or
+#'        [password_store_keyring()]. It is read once per call, when the first
+#'        password is needed, and new users are added to it (see
+#'        `append_users`). A user with an empty password stops the function.
+#'        [copy_passwords_to_store()] copies the users of a plain-text
+#'        password file into a store.
+#' @param local_main_password_path Removed in saros.base 2.x, which no longer
+#'        reads the passwords from a plain-text file. A call that gives it
+#'        stops, and says how to copy the users of the file into a
+#'        `password_store` and how to install the 1.x line instead.
 #' @param username_folder_matching_df Data frame. If NULL (default), will use
 #'        folder names as usernames. Otherwise, a data frame with two columns:
 #'        "folder" and "username", where "username" is a user who gets that
@@ -24,13 +29,13 @@
 #'        name, the function stops, and the path tells them apart. A folder
 #'        can have several rows, one for each user, and a user can have
 #'        several folders. A missing or empty value stops the function.
-#' @param universal_usernames Character vector. Usernames in local_main_htpasswd_path
+#' @param universal_usernames Character vector. Usernames in `password_store`
 #'        who have access to every restricted folder. A restricted folder that
 #'        would have no user at all stops the function.
 #' @param log_rounds Integer, number of rounds in the bcrypt algorithm. The higher the
 #'        more time consuming and harder to brute-force.
 #' @param append_users Boolean, if TRUE (default) will create new users and add them
-#'        to local_main_password_path. See also password_input.
+#'        to `password_store`. See also password_input.
 #' @param password_input String, either "prompt" which asks the user for input.
 #'        Alternatively, a number stored as string for a generated random password of
 #'        said length: "8", "10", "12", "16". Generated passwords come from the
@@ -55,14 +60,26 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
                                       local_basepath,
                                       rel_path_base_to_parent_of_user_restricted_folder = file.path("Reports", "2022", "Mesos"),
                                       warn = TRUE,
-                                      local_main_password_path = ".main_htpasswd_public",
+                                      password_store,
                                       username_folder_matching_df = NULL,
                                       universal_usernames = c("admin"),
                                       log_rounds = 12,
                                       append_users = TRUE,
                                       password_input = "prompt",
                                       type = c("netlify", "apache"),
-                                      create_main_htaccess = FALSE) {
+                                      create_main_htaccess = FALSE,
+                                      local_main_password_path = NULL) {
+  # A call written for 1.x gives the plain-text file, or relies on its
+  # default, and so gives no store. Either stops here, before anything else.
+  if (!is.null(local_main_password_path)) {
+    stop_plain_password_file("setup_access_restrictions", file = local_main_password_path)
+  }
+  if (missing(password_store)) {
+    stop_plain_password_file("setup_access_restrictions")
+  }
+  check_password_store(password_store, fn = "setup_access_restrictions")
+  session <- password_session(password_store)
+
   remote_basepath <- sub("/+$", "", remote_basepath)
 
   for (rel_path_base_to_parent_of_user_restricted_folder_string in rel_path_base_to_parent_of_user_restricted_folder) {
@@ -86,7 +103,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
-      local_main_password_path = local_main_password_path,
+      session = session,
       username_folder_matching_df = username_folder_matching_df,
       universal_usernames = universal_usernames,
       log_rounds = log_rounds,
@@ -99,7 +116,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
-      local_main_password_path = local_main_password_path,
+      session = session,
       username_folder_matching_df = username_folder_matching_df,
       universal_usernames = universal_usernames,
       log_rounds = log_rounds,

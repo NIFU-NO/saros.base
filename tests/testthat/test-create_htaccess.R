@@ -13,14 +13,9 @@ testthat::test_that("create_htaccess creates .htaccess files with correct conten
   dir.create(file.path(abs_mesos_path, "folder2"), recursive = TRUE, showWarnings = FALSE)
 
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(
-      username = c("folder1", "folder2", "admin"),
-      password = c("pass1", "pass2", "adminpass")
-    ),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("folder1", "folder2", "admin"),
+    passwords = c("pass1", "pass2", "adminpass")
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -30,7 +25,7 @@ testthat::test_that("create_htaccess creates .htaccess files with correct conten
     remote_basepath = "/var/www",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4, # Lower rounds for faster testing
@@ -87,14 +82,9 @@ testthat::test_that("create_htaccess works with username_folder_matching_df", {
   )
 
   # Create password file with all users
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(
-      username = c("user1", "user2", "user3", "admin"),
-      password = c("p1", "p2", "p3", "adm")
-    ),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("user1", "user2", "user3", "admin"),
+    passwords = c("p1", "p2", "p3", "adm")
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -104,7 +94,7 @@ testthat::test_that("create_htaccess works with username_folder_matching_df", {
     remote_basepath = "/home",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = matching_df,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -138,11 +128,9 @@ testthat::test_that("create_htaccess returns invisibly", {
 
   dir.create(file.path(abs_path, "folder1"), recursive = TRUE, showWarnings = FALSE)
 
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = "folder1", password = "pass1"),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = "folder1",
+    passwords = "pass1"
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -151,7 +139,7 @@ testthat::test_that("create_htaccess returns invisibly", {
     remote_basepath = "/test",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     universal_usernames = character(0),
     log_rounds = 4,
     append_users = FALSE,
@@ -173,11 +161,9 @@ testthat::test_that("create_htaccess creates main .htaccess when create_main_hta
   dir.create(file.path(abs_mesos_path, "folder1"), recursive = TRUE, showWarnings = FALSE)
 
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = "folder1", password = "pass1"),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = "folder1",
+    passwords = "pass1"
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -187,7 +173,7 @@ testthat::test_that("create_htaccess creates main .htaccess when create_main_hta
     remote_basepath = "/var/www",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     universal_usernames = character(0),
     log_rounds = 4,
     append_users = FALSE,
@@ -224,11 +210,9 @@ testthat::test_that("create_htaccess does not create main .htaccess when create_
 
   dir.create(file.path(abs_path, "folder1"), recursive = TRUE, showWarnings = FALSE)
 
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = "folder1", password = "pass1"),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = "folder1",
+    passwords = "pass1"
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -238,7 +222,7 @@ testthat::test_that("create_htaccess does not create main .htaccess when create_
     remote_basepath = "/test",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     universal_usernames = character(0),
     log_rounds = 4,
     append_users = FALSE,
@@ -273,11 +257,9 @@ testthat::test_that("create_main_htaccess_file merges with existing .htaccess", 
   writeLines(existing_content, main_htaccess)
 
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = "folder1", password = "pass1"),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = "folder1",
+    passwords = "pass1"
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -287,7 +269,7 @@ testthat::test_that("create_main_htaccess_file merges with existing .htaccess", 
     remote_basepath = "/test",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     universal_usernames = character(0),
     log_rounds = 4,
     append_users = FALSE,
@@ -328,11 +310,9 @@ testthat::test_that("create_main_htaccess_file does not duplicate security heade
   writeLines(existing_content, main_htaccess)
 
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = "folder1", password = "pass1"),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = "folder1",
+    passwords = "pass1"
   )
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -342,7 +322,7 @@ testthat::test_that("create_main_htaccess_file does not duplicate security heade
     remote_basepath = "/test",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     universal_usernames = character(0),
     log_rounds = 4,
     append_users = FALSE,
@@ -390,17 +370,11 @@ restricted_folder_htaccess <- function(envir = parent.frame()) {
   root <- withr::local_tempdir(.local_envir = envir)
   site <- file.path(root, "_site")
   dir.create(file.path(site, "Reports", "Mesos", "school_a"), recursive = TRUE)
-  main_pw <- file.path(root, "main_pw")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = "school_a", password = "pass1"),
-    file = main_pw,
-    header = TRUE
-  )
   suppressMessages(saros.base::setup_access_restrictions(
     remote_basepath = "/var/www",
     local_basepath = site,
     rel_path_base_to_parent_of_user_restricted_folder = "Reports/Mesos",
-    local_main_password_path = main_pw,
+    password_store = memory_store(school_a = "pass1"),
     universal_usernames = character(),
     log_rounds = 4,
     append_users = FALSE,

@@ -47,6 +47,14 @@ jobs:
           extra-packages: any::rcmdcheck, local::.
           needs: check
 
+      # keepassxc-cli, so that the tests of password_store_keepassxc() run.
+      - name: Install KeePassXC
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends keepassxc
+          keepassxc-cli --version
+
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true

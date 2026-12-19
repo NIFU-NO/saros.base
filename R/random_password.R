@@ -1,4 +1,4 @@
-# Passwords for `refer_main_password_file()`, drawn from the operating system's
+# Passwords for `refer_password_store()`, drawn from the operating system's
 # cryptographic random number generator through `openssl` (GH #284).
 #
 # Not `sample()`. R's own generator is the one `set.seed()` seeds, and analysis
