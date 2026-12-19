@@ -26,6 +26,7 @@
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/check_variable_labels.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/convert_mesos_groups_to_df.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/copy_folder_contents_to_dir.html</loc></url>
+<url><loc>https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/create_directory_structure.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/create_email_credentials.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/create_r_files.html</loc></url>
@@ -49,6 +50,7 @@
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/insert_chunk.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/is_string.html</loc></url>
+<url><loc>https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/read_default_draft_report_args.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/remove_entry_from_sidebar.html</loc></url>

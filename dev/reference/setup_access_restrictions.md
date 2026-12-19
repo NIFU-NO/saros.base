@@ -12,14 +12,15 @@ setup_access_restrictions(
   rel_path_base_to_parent_of_user_restricted_folder = file.path("Reports", "2022",
     "Mesos"),
   warn = TRUE,
-  local_main_password_path = ".main_htpasswd_public",
+  password_store,
   username_folder_matching_df = NULL,
   universal_usernames = c("admin"),
   log_rounds = 12,
   append_users = TRUE,
   password_input = "prompt",
   type = c("netlify", "apache"),
-  create_main_htaccess = FALSE
+  create_main_htaccess = FALSE,
+  local_main_password_path = NULL
 )
 ```
 
@@ -43,14 +44,17 @@ setup_access_restrictions(
 
   Flag. Whether to provide warning or error if paths do not exist.
 
-- local_main_password_path:
+- password_store:
 
-  String. Path to main file containing all usernames and passwords
-  formatted with a colon between username and password. The first line
-  is the header `username:password`. Each line is split at its first
-  colon, so a password can hold any character, a colon included. Empty
-  lines and lines that start with `#` are skipped. A user with an empty
+  The encrypted store that holds the usernames and passwords, made with
+  [`password_store_keepassxc()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md)
+  or
+  [`password_store_keyring()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md).
+  It is read once per call, when the first password is needed, and new
+  users are added to it (see `append_users`). A user with an empty
   password stops the function.
+  [`copy_passwords_to_store()`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md)
+  copies the users of a plain-text password file into a store.
 
 - username_folder_matching_df:
 
@@ -67,9 +71,9 @@ setup_access_restrictions(
 
 - universal_usernames:
 
-  Character vector. Usernames in local_main_htpasswd_path who have
-  access to every restricted folder. A restricted folder that would have
-  no user at all stops the function.
+  Character vector. Usernames in `password_store` who have access to
+  every restricted folder. A restricted folder that would have no user
+  at all stops the function.
 
 - log_rounds:
 
@@ -79,7 +83,7 @@ setup_access_restrictions(
 - append_users:
 
   Boolean, if TRUE (default) will create new users and add them to
-  local_main_password_path. See also password_input.
+  `password_store`. See also password_input.
 
 - password_input:
 
@@ -101,6 +105,13 @@ setup_access_restrictions(
   Logical. If TRUE, creates a main .htaccess file in local_basepath with
   security headers (HSTS, X-Content-Type-Options, X-Frame-Options,
   etc.). Only applicable when type includes "apache". Default is FALSE.
+
+- local_main_password_path:
+
+  Removed in saros.base 2.x, which no longer reads the passwords from a
+  plain-text file. A call that gives it stops, and says how to copy the
+  users of the file into a `password_store` and how to install the 1.x
+  line instead.
 
 ## Value
 

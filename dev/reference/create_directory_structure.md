@@ -82,100 +82,100 @@ No return value, called for side effects
 
 ``` r
 struct <- create_directory_structure(path = tempdir(), create = FALSE)
-#> /tmp/RtmpKTS30t/Administration
-#> /tmp/RtmpKTS30t/Administration/Application
-#> /tmp/RtmpKTS30t/Administration/Application/Call
-#> /tmp/RtmpKTS30t/Administration/Application/Formalities
-#> /tmp/RtmpKTS30t/Administration/Application/CVs
-#> /tmp/RtmpKTS30t/Administration/Application/Collaboration and cooperation
+#> /tmp/RtmpbmQkuz/Administration
+#> /tmp/RtmpbmQkuz/Administration/Application
+#> /tmp/RtmpbmQkuz/Administration/Application/Call
+#> /tmp/RtmpbmQkuz/Administration/Application/Formalities
+#> /tmp/RtmpbmQkuz/Administration/Application/CVs
+#> /tmp/RtmpbmQkuz/Administration/Application/Collaboration and cooperation
 #> agreements
-#> /tmp/RtmpKTS30t/Administration/Application/Application
-#> /tmp/RtmpKTS30t/Administration/Application/Pre-analysis
-#> /tmp/RtmpKTS30t/Administration/Application/For submission
-#> /tmp/RtmpKTS30t/Administration/Budget
-#> /tmp/RtmpKTS30t/Administration/Contracts and agreements
-#> /tmp/RtmpKTS30t/Administration/Invoices, accounting and receipts
-#> /tmp/RtmpKTS30t/Administration/Status reports
-#> /tmp/RtmpKTS30t/Administration/Logo and graphical materials
-#> /tmp/RtmpKTS30t/Administration/Internal meetings
-#> /tmp/RtmpKTS30t/Administration/Internal meetings/Meeting agendas and
+#> /tmp/RtmpbmQkuz/Administration/Application/Application
+#> /tmp/RtmpbmQkuz/Administration/Application/Pre-analysis
+#> /tmp/RtmpbmQkuz/Administration/Application/For submission
+#> /tmp/RtmpbmQkuz/Administration/Budget
+#> /tmp/RtmpbmQkuz/Administration/Contracts and agreements
+#> /tmp/RtmpbmQkuz/Administration/Invoices, accounting and receipts
+#> /tmp/RtmpbmQkuz/Administration/Status reports
+#> /tmp/RtmpbmQkuz/Administration/Logo and graphical materials
+#> /tmp/RtmpbmQkuz/Administration/Internal meetings
+#> /tmp/RtmpbmQkuz/Administration/Internal meetings/Meeting agendas and
 #> invitations
-#> /tmp/RtmpKTS30t/Administration/Internal meetings/Internal presentations
-#> /tmp/RtmpKTS30t/Administration/Internal meetings/Minutes
-#> /tmp/RtmpKTS30t/Materials
-#> /tmp/RtmpKTS30t/Materials/Overall planning
-#> /tmp/RtmpKTS30t/Materials/Consent form
-#> /tmp/RtmpKTS30t/Materials/Ethical-GDPR approval
-#> /tmp/RtmpKTS30t/Materials/Survey questionnaires
-#> /tmp/RtmpKTS30t/Materials/Interview guides
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Staff
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Pupils
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Parents
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Researchers
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Leaders
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Teachers
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Principals
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Students
-#> /tmp/RtmpKTS30t/Materials/Interview guides/Population
-#> /tmp/RtmpKTS30t/Materials/Request of data from
-#> /tmp/RtmpKTS30t/Materials/Literature review-design
-#> /tmp/RtmpKTS30t/Materials/Intervention materials
-#> /tmp/RtmpKTS30t/Materials/Randomizing participants
-#> /tmp/RtmpKTS30t/Materials/Chapter overviews
-#> /tmp/RtmpKTS30t/Literature
-#> /tmp/RtmpKTS30t/Literature/Topic has policy relevance
-#> /tmp/RtmpKTS30t/Literature/Pure theory and framework
-#> /tmp/RtmpKTS30t/Literature/Similar empirical studies
-#> /tmp/RtmpKTS30t/Literature/Similar instruments and guides for data collection
-#> /tmp/RtmpKTS30t/Literature/Relevant analytic methodology
-#> /tmp/RtmpKTS30t/Literature/Unprocessed (remove from here)
-#> /tmp/RtmpKTS30t/Data
-#> /tmp/RtmpKTS30t/Data/Population data
-#> /tmp/RtmpKTS30t/Data/Population data/Codebook
-#> /tmp/RtmpKTS30t/Data/Sampling frame
-#> /tmp/RtmpKTS30t/Data/Registry data
-#> /tmp/RtmpKTS30t/Data/Collected respondent lists
-#> /tmp/RtmpKTS30t/Data/Respondent list for survey system
-#> /tmp/RtmpKTS30t/Data/Downloaded response data
-#> /tmp/RtmpKTS30t/Data/Downloaded response data/Codebook
-#> /tmp/RtmpKTS30t/Data/Qualitative data
-#> /tmp/RtmpKTS30t/Data/Qualitative data/Interview recordings
-#> /tmp/RtmpKTS30t/Data/Qualitative data/Observational notes
-#> /tmp/RtmpKTS30t/Data/Text corpus
-#> /tmp/RtmpKTS30t/Data/PDF-reports
-#> /tmp/RtmpKTS30t/Data/Prepared data
-#> /tmp/RtmpKTS30t/Data/Prepared data/Codebooks
-#> /tmp/RtmpKTS30t/Saros_SSN
-#> /tmp/RtmpKTS30t/Saros_SSN/Scripts
-#> /tmp/RtmpKTS30t/Saros_SSN/Resources
-#> /tmp/RtmpKTS30t/Saros_SSN/Draft generations
-#> /tmp/RtmpKTS30t/Saros_SSN/Draft generations/main
-#> /tmp/RtmpKTS30t/Saros_SSN/Draft generations/Reports
-#> /tmp/RtmpKTS30t/Saros_SSN/Drafts in editing
-#> /tmp/RtmpKTS30t/Saros_SSN/Drafts in editing/main
-#> /tmp/RtmpKTS30t/Saros_SSN/Drafts in editing/Reports
-#> /tmp/RtmpKTS30t/Saros_SSN/Completed drafts
-#> /tmp/RtmpKTS30t/Saros_SSN/Completed drafts/main
-#> /tmp/RtmpKTS30t/Saros_SSN/Completed drafts/Reports
-#> /tmp/RtmpKTS30t/Publications
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Cover letter
+#> /tmp/RtmpbmQkuz/Administration/Internal meetings/Internal presentations
+#> /tmp/RtmpbmQkuz/Administration/Internal meetings/Minutes
+#> /tmp/RtmpbmQkuz/Materials
+#> /tmp/RtmpbmQkuz/Materials/Overall planning
+#> /tmp/RtmpbmQkuz/Materials/Consent form
+#> /tmp/RtmpbmQkuz/Materials/Ethical-GDPR approval
+#> /tmp/RtmpbmQkuz/Materials/Survey questionnaires
+#> /tmp/RtmpbmQkuz/Materials/Interview guides
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Staff
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Pupils
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Parents
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Researchers
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Leaders
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Teachers
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Principals
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Students
+#> /tmp/RtmpbmQkuz/Materials/Interview guides/Population
+#> /tmp/RtmpbmQkuz/Materials/Request of data from
+#> /tmp/RtmpbmQkuz/Materials/Literature review-design
+#> /tmp/RtmpbmQkuz/Materials/Intervention materials
+#> /tmp/RtmpbmQkuz/Materials/Randomizing participants
+#> /tmp/RtmpbmQkuz/Materials/Chapter overviews
+#> /tmp/RtmpbmQkuz/Literature
+#> /tmp/RtmpbmQkuz/Literature/Topic has policy relevance
+#> /tmp/RtmpbmQkuz/Literature/Pure theory and framework
+#> /tmp/RtmpbmQkuz/Literature/Similar empirical studies
+#> /tmp/RtmpbmQkuz/Literature/Similar instruments and guides for data collection
+#> /tmp/RtmpbmQkuz/Literature/Relevant analytic methodology
+#> /tmp/RtmpbmQkuz/Literature/Unprocessed (remove from here)
+#> /tmp/RtmpbmQkuz/Data
+#> /tmp/RtmpbmQkuz/Data/Population data
+#> /tmp/RtmpbmQkuz/Data/Population data/Codebook
+#> /tmp/RtmpbmQkuz/Data/Sampling frame
+#> /tmp/RtmpbmQkuz/Data/Registry data
+#> /tmp/RtmpbmQkuz/Data/Collected respondent lists
+#> /tmp/RtmpbmQkuz/Data/Respondent list for survey system
+#> /tmp/RtmpbmQkuz/Data/Downloaded response data
+#> /tmp/RtmpbmQkuz/Data/Downloaded response data/Codebook
+#> /tmp/RtmpbmQkuz/Data/Qualitative data
+#> /tmp/RtmpbmQkuz/Data/Qualitative data/Interview recordings
+#> /tmp/RtmpbmQkuz/Data/Qualitative data/Observational notes
+#> /tmp/RtmpbmQkuz/Data/Text corpus
+#> /tmp/RtmpbmQkuz/Data/PDF-reports
+#> /tmp/RtmpbmQkuz/Data/Prepared data
+#> /tmp/RtmpbmQkuz/Data/Prepared data/Codebooks
+#> /tmp/RtmpbmQkuz/Saros_SSN
+#> /tmp/RtmpbmQkuz/Saros_SSN/Scripts
+#> /tmp/RtmpbmQkuz/Saros_SSN/Resources
+#> /tmp/RtmpbmQkuz/Saros_SSN/Draft generations
+#> /tmp/RtmpbmQkuz/Saros_SSN/Draft generations/main
+#> /tmp/RtmpbmQkuz/Saros_SSN/Draft generations/Reports
+#> /tmp/RtmpbmQkuz/Saros_SSN/Drafts in editing
+#> /tmp/RtmpbmQkuz/Saros_SSN/Drafts in editing/main
+#> /tmp/RtmpbmQkuz/Saros_SSN/Drafts in editing/Reports
+#> /tmp/RtmpbmQkuz/Saros_SSN/Completed drafts
+#> /tmp/RtmpbmQkuz/Saros_SSN/Completed drafts/main
+#> /tmp/RtmpbmQkuz/Saros_SSN/Completed drafts/Reports
+#> /tmp/RtmpbmQkuz/Publications
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Cover letter
 #> & response to reviewers
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Manuscript
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Analysis
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Figures for
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Manuscript
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Analysis
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Figures for
 #> submission
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Tables for
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Tables for
 #> submission
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Appendix
-#> /tmp/RtmpKTS30t/Publications/Paper1-Short title (author initials)/Online
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Appendix
+#> /tmp/RtmpbmQkuz/Publications/Paper1-Short title (author initials)/Online
 #> supplementary materials
-#> /tmp/RtmpKTS30t/Outreach
-#> /tmp/RtmpKTS30t/Outreach/Research conference presentation
-#> /tmp/RtmpKTS30t/Outreach/Research conference poster
-#> /tmp/RtmpKTS30t/Outreach/Stakeholders and reference group
-#> /tmp/RtmpKTS30t/Outreach/Stakeholders' communication channels
-#> /tmp/RtmpKTS30t/Outreach/Practitioners and special interest channels
-#> /tmp/RtmpKTS30t/Outreach/Public through mass media channels
-#> /tmp/RtmpKTS30t/Other
+#> /tmp/RtmpbmQkuz/Outreach
+#> /tmp/RtmpbmQkuz/Outreach/Research conference presentation
+#> /tmp/RtmpbmQkuz/Outreach/Research conference poster
+#> /tmp/RtmpbmQkuz/Outreach/Stakeholders and reference group
+#> /tmp/RtmpbmQkuz/Outreach/Stakeholders' communication channels
+#> /tmp/RtmpbmQkuz/Outreach/Practitioners and special interest channels
+#> /tmp/RtmpbmQkuz/Outreach/Public through mass media channels
+#> /tmp/RtmpbmQkuz/Other
 ```

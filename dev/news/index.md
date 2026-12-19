@@ -15,8 +15,8 @@ behave differently is listed here as it lands.
   [`set.seed()`](https://rdrr.io/r/base/Random.html)
   ([\#284](https://github.com/NIFU-NO/saros.base/issues/284)). A script
   that set a seed to get the same generated passwords on every run now
-  gets new ones each time. Passwords already stored in the main password
-  file are read from there as before, so existing users keep theirs.
+  gets new ones each time. Passwords already stored are read as before,
+  so existing users keep theirs.
 - The per-folder `.htaccess` files written by
   `setup_access_restrictions(type = "apache")` no longer end with
   `AddHandler server-parsed .html`
@@ -78,6 +78,29 @@ behave differently is listed here as it lands.
   `search = TRUE` to keep the pages in the search. A run with `TRUE`
   also takes out what an earlier run wrote.
 - [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  and
+  [`create_email_credentials()`](https://nifu-no.github.io/saros.base/dev/reference/create_email_credentials.md)
+  no longer read the usernames and passwords from a plain-text file
+  ([\#283](https://github.com/NIFU-NO/saros.base/issues/283)). Anyone
+  who could read that file could open every restricted page. The two
+  functions now read them from an encrypted store, given as the new
+  argument `password_store`, and
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  adds new users to it.
+  [`password_store_keepassxc()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md)
+  makes a store in a KeePass database, which KeePass and KeePassXC can
+  open;
+  [`password_store_keyring()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md)
+  makes one with the keyring package. A call that gives
+  `local_main_password_path`, or that gives no `password_store`, as
+  every call written for 1.x does, stops with a message that says what
+  to do. To move a site: copy the users of its file into a store once
+  with
+  [`copy_passwords_to_store()`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md),
+  pass the store as `password_store`, and delete the file. To keep using
+  the file, stay on the 1.x line: `pak::pak("NIFU-NO/saros.base@v1")`
+  installs its latest version.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   stops when a folder name in `username_folder_matching_df$folder` fits
   restricted folders under more than one parent
   ([\#334](https://github.com/NIFU-NO/saros.base/issues/334)). Each of
@@ -110,6 +133,17 @@ behave differently is listed here as it lands.
   not changed.
 - [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   sets search default off.
+- Encrypted stores for the passwords of a site
+  ([\#283](https://github.com/NIFU-NO/saros.base/issues/283)):
+  [`password_store_keepassxc()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md),
+  [`password_store_keyring()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md),
+  and
+  [`copy_passwords_to_store()`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md)
+  to move the users of a plain-text file into one. A KeePass database is
+  read and written with `keepassxc-cli`, the command-line tool of
+  KeePassXC, through the processx package, and its password is asked for
+  once per call and never written to a file. The processx and keyring
+  packages are suggested, not required.
 
 ### Bug fixes
 
@@ -430,11 +464,12 @@ behave differently is listed here as it lands.
   line of each `.htaccess` named a password file that is not there. A
   path that ended in `/`, such as the default `"/home/"`, came out
   right.
-- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
-  and
-  [`create_email_credentials()`](https://nifu-no.github.io/saros.base/dev/reference/create_email_credentials.md)
-  now read every password in the main password file as written
-  ([\#355](https://github.com/NIFU-NO/saros.base/issues/355)). The file
+- A main password file is read with every password as written
+  ([\#355](https://github.com/NIFU-NO/saros.base/issues/355)). That is
+  the plain-text file of 1.x, which
+  [`copy_passwords_to_store()`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md)
+  copies into a password store
+  ([\#283](https://github.com/NIFU-NO/saros.base/issues/283)). The file
   was read with the defaults of
   [`read.table()`](https://rdrr.io/r/utils/read.table.html), so the text
   after a `#` was dropped, a `:` or a quote in any password stopped the
@@ -444,18 +479,20 @@ behave differently is listed here as it lands.
   nowhere. A run that added a user also wrote back what had been read,
   so that `ab#cd` became `ab` in the file, and other users could lose
   their passwords to new random ones. Empty lines, lines that start with
-  `#`, and a byte order mark are skipped as before. The file is read and
-  written as UTF-8, so that a password with letters such as `å` no
-  longer changes in a locale that is not UTF-8. In a locale that has no
-  such letter, such as `C`, the file got the text `<U+00E5>` in its
-  place, and so did a username with such a letter in the `.htpasswd`
-  files.
-  [`?setup_access_restrictions`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
-  now describes the file, including its `username:password` header line.
+  `#`, and a byte order mark are skipped as before. The file is read as
+  UTF-8, so that a password with letters such as `å` no longer changes
+  in a locale that is not UTF-8, and the `.htpasswd` files are written
+  as UTF-8. In a locale that has no such letter, such as `C`, the file
+  got the text `<U+00E5>` in its place, and so did a username with such
+  a letter in the `.htpasswd` files.
+  [`?copy_passwords_to_store`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md)
+  describes the file, including its `username:password` header line.
 - [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
-  stops when a user in the main password file has an empty password. It
-  made a new random password for that user, which was not added to the
-  file and so was known to nobody.
+  stops when a user has an empty password in the password store, and
+  [`copy_passwords_to_store()`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md)
+  when one has an empty password in the file. Before, the user got a new
+  random password, which was not added to the file and so was known to
+  nobody.
 - [`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md)
   now writes the R files of its template
   ([\#359](https://github.com/NIFU-NO/saros.base/issues/359)). It kept
