@@ -122,28 +122,55 @@ test_that("a user with an empty password stops, and the main file is left alone"
   }
 })
 
-test_that("the main file is read as UTF-8 in a locale that is not UTF-8 (#355)", {
-  # write_htpasswd_file() writes UTF-8, so the file has to be read as UTF-8
-  # too, or a password with non-ASCII letters changes when a user is added.
+test_that("the main file keeps its UTF-8 in a locale that is not UTF-8 (#355)", {
+  # The file is UTF-8, so it has to be read and written as UTF-8, or a
+  # password with non-ASCII letters changes when a user is added. A locale
+  # that can hold the letter (Latin-1, CP1252) and one that cannot (C) fail
+  # in different places, so each one that can be set is tried.
   old <- Sys.getlocale("LC_CTYPE")
   withr::defer(Sys.setlocale("LC_CTYPE", old))
-  candidates <- c("English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1", "C")
-  set <- FALSE
-  for (loc in candidates) {
-    if (nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc))) && !isTRUE(l10n_info()[["UTF-8"]])) {
-      set <- TRUE
-      break
-    }
-  }
-  skip_if_not(set, "No locale that is not UTF-8 could be set.")
-
+  candidates <- c("C", "English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1")
   password <- tricky_passwords[["h"]]
-  file <- local_main_file(c(h = password))
-  expect_identical(read_main_password_file(file)$password, password)
+  tried <- character()
+  for (loc in candidates) {
+    if (!nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc))) ||
+      isTRUE(l10n_info()[["UTF-8"]])) {
+      next
+    }
+    tried <- c(tried, loc)
+    file <- local_main_file(c(h = password))
+    expect_identical(read_main_password_file(file)$password, password, info = loc)
 
-  suppressWarnings(append_main_password_file(x = file, usernames = "new", plaintext_passwords = "abc"))
-  expect_identical(
-    charToRaw(readLines(file, encoding = "UTF-8")[2]),
-    charToRaw(enc2utf8(paste0("h:", password)))
-  )
+    suppressWarnings(append_main_password_file(x = file, usernames = "new", plaintext_passwords = "abc"))
+    expect_identical(
+      charToRaw(readLines(file, encoding = "UTF-8")[2]),
+      charToRaw(enc2utf8(paste0("h:", password))),
+      info = loc
+    )
+  }
+  Sys.setlocale("LC_CTYPE", old)
+  skip_if(length(tried) == 0, "No locale that is not UTF-8 could be set.")
+})
+
+test_that("write_htpasswd_file writes what write.table wrote, for ASCII text", {
+  credentials <- data.frame(username = c("a", "b"), password = c("x:y", "NA"))
+  for (header in c(FALSE, TRUE)) {
+    old_file <- withr::local_tempfile()
+    new_file <- withr::local_tempfile()
+    utils::write.table(
+      x = credentials, file = old_file, quote = FALSE, sep = ":",
+      col.names = if (header) c("username", "password") else FALSE,
+      row.names = FALSE, fileEncoding = "UTF-8"
+    )
+    write_htpasswd_file(credentials, new_file, header = header)
+    expect_identical(readBin(new_file, "raw", 1000), readBin(old_file, "raw", 1000))
+    expect_gt(length(readBin(new_file, "raw", 1000)), 5)
+  }
+  # No rows: an empty file, or the header alone.
+  empty <- credentials[0, ]
+  file <- withr::local_tempfile()
+  write_htpasswd_file(empty, file, header = FALSE)
+  expect_identical(file.size(file), 0)
+  write_htpasswd_file(empty, file, header = TRUE)
+  expect_identical(readLines(file), "username:password")
 })
