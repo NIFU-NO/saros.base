@@ -11,8 +11,7 @@ testthat::test_that("create_r_files() honours r_add_file_scope", {
       file_name = "01_script",
       file_scope = "SCOPE TEXT",
       folder_scope = "FOLDER SCOPE",
-      optional = 1L,
-      r_files_source_path = "x"
+      optional = 1L
     ),
     file = source_csv,
     row.names = FALSE
@@ -32,8 +31,8 @@ testthat::test_that("create_r_files() honours r_add_file_scope", {
     r_add_file_scope = FALSE
   )
 
-  written <- fs::path(with_scope, "01_script.R")
-  omitted <- fs::path(without_scope, "01_script.R")
+  written <- fs::path(with_scope, "01_folder", "01_script.R")
+  omitted <- fs::path(without_scope, "01_folder", "01_script.R")
 
   # The placeholder file is created either way ...
   testthat::expect_true(fs::file_exists(written))

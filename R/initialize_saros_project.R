@@ -11,14 +11,18 @@
 #' @param numbering_name_separator String. Separator between numbering part and name.
 #' @param case String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
 #' @param replacement_list named character vector. Each name in this vector will be replaced with its `"{{value}}"` in the structure_path file
-#' @param create Boolean. Defaults to TRUE in initialize_saros_project(), FALSE in create_directory_structure().
+#' @param create Flag. Whether to make the folders, and in `initialize_saros_project()`
+#'   the R files of `r_files_out_path`. With `FALSE` nothing is written, and the
+#'   path of each folder is listed instead.
 #' @param count_existing_folders Boolean. Defaults to FALSE.
 #' @param r_files_source_path String, path to where to find CSV-field containing the columns folder_name, folder_scope, file_name, file_scope. If NULL, defaults to system.file("templates", "r_files.csv")).
 #' @param r_files_out_path String, path to where to place R placeholder files. If NULL, will not create any.
+#'   Each file is placed in the folder named in its `folder_name` column.
 #' @param r_add_file_scope Flag. Whether to add value from column 'file_scope' to beginning of each file. Default to TRUE.
 #' @param r_prefix_file_scope String to add before file_scope. Defaults to "### "
 #' @param r_add_folder_scope_as_README Flag. Whether to create README file in each folder with the folder_scope column cell in r_files_source_path. Defaults to FALSE.
-#' @param r_optionals Flag. Whether to add files marked as 1 (or TRUE) in the optional column. Defaults to TRUE.
+#' @param r_optionals Flag. Whether to add files marked as 1 (or TRUE) in the optional column
+#'   (`Optional` in the template). Defaults to TRUE.
 #'
 #' @return Returns invisibly `path`
 #' @export
@@ -69,13 +73,13 @@ initialize_saros_project <-
         numbering_parent_child_separator = numbering_parent_child_separator,
         case = case,
         replacement_list = replacement_list,
-        create = TRUE,
+        create = create,
         count_existing_folders = count_existing_folders
       )
 
 
 
-    if (!is.null(r_files_out_path)) {
+    if (isTRUE(create) && !is.null(r_files_out_path)) {
       create_r_files(
         r_files_out_path = r_files_out_path,
         r_files_source_path = r_files_source_path,

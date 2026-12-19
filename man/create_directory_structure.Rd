@@ -38,7 +38,9 @@ create_directory_structure(
 
 \item{replacement_list}{named character vector. Each name in this vector will be replaced with its \code{"{{value}}"} in the structure_path file}
 
-\item{create}{Boolean. Defaults to TRUE in initialize_saros_project(), FALSE in create_directory_structure().}
+\item{create}{Flag. Whether to make the folders, and in \code{initialize_saros_project()}
+the R files of \code{r_files_out_path}. With \code{FALSE} nothing is written, and the
+path of each folder is listed instead.}
 
 \item{count_existing_folders}{Boolean. Defaults to FALSE.}
 }

@@ -73,7 +73,7 @@ saros.base::initialize_saros_project(
   path = project_path, 
   structure_path = project_structure_yaml_path, 
   replacement_list = c("prosjekt_initialer" = project_initials),
-  numbering_prefix = "global_max",
+  numbering_prefix = "max_global",
   numbering_inheritance = TRUE,
   word_separator = NULL,
   numbering_name_separator = " ",
