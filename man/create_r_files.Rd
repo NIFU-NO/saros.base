@@ -20,11 +20,13 @@ create_r_files(
 )
 }
 \arguments{
-\item{r_files_out_path}{String, path to where to place R placeholder files. If NULL, will not create any.}
+\item{r_files_out_path}{String, path to where to place R placeholder files. If NULL, will not create any.
+Each file is placed in the folder named in its \code{folder_name} column.}
 
 \item{r_files_source_path}{String, path to where to find CSV-field containing the columns folder_name, folder_scope, file_name, file_scope. If NULL, defaults to system.file("templates", "r_files.csv")).}
 
-\item{r_optionals}{Flag. Whether to add files marked as 1 (or TRUE) in the optional column. Defaults to TRUE.}
+\item{r_optionals}{Flag. Whether to add files marked as 1 (or TRUE) in the optional column
+(\code{Optional} in the template). Defaults to TRUE.}
 
 \item{r_add_file_scope}{Flag. Whether to add value from column 'file_scope' to beginning of each file. Default to TRUE.}
 
