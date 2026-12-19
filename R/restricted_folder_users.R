@@ -19,7 +19,9 @@ site_path <- function(x) {
 # when a folder would have no user.
 #
 # Returns a data frame with one row per folder: `parent` as given, `name`,
-# `path` from the top of the site, and the list column `users`.
+# `path` from the top of the site, and the list column `users`. Its attribute
+# `unmatched` holds the rows of `username_folder_matching_df` that fit none of
+# the folders (`folder` and `username`), or NULL without the data frame.
 restricted_folder_users <- function(local_basepath,
                                     rel_path_base_to_parent_of_user_restricted_folder,
                                     username_folder_matching_df = NULL,
@@ -65,8 +67,12 @@ restricted_folder_users <- function(local_basepath,
     folders$users <- lapply(seq_len(nrow(folders)), function(i) {
       map_user[map_path == folders$path[i] | (by_name & map_path == folders$name[i])]
     })
+    fits_a_folder <- map_path %in% folders$path | (by_name & map_path %in% folders$name)
+    unmatched <- data.frame(folder = map_folder[!fits_a_folder], username = map_user[!fits_a_folder],
+                            stringsAsFactors = FALSE)
   } else {
     folders$users <- as.list(folders$name)
+    unmatched <- NULL
   }
 
   folders$users <- lapply(folders$users, function(.x) unique(c(.x, universal_usernames)))
@@ -77,5 +83,30 @@ restricted_folder_users <- function(local_basepath,
       "i" = "Give each such folder a user in {.arg username_folder_matching_df}, or name the users who get every folder in {.arg universal_usernames}."
     ))
   }
+  attr(folders, "unmatched") <- unmatched
   folders
+}
+
+# Helper: Warn about the rows of `username_folder_matching_df` that fit none of
+# the restricted folders, as restricted_folder_users() leaves them out (GH
+# #211). Such a row may be meant, for a group that got no folder, or a typing
+# error that leaves its user without the folder.
+warn_unmatched_folder_rows <- function(unmatched, max_shown = 10L) {
+  if (is.null(unmatched) || nrow(unmatched) == 0) {
+    return(invisible(unmatched))
+  }
+  shown <- utils::head(unmatched, max_shown)
+  lines <- vapply(seq_len(nrow(shown)), FUN.VALUE = character(1), FUN = function(k) {
+    cli::format_inline("{.val {shown$folder[k]}} for {.val {shown$username[k]}}")
+  })
+  lines <- gsub("([{}])", "\\1\\1", lines)
+  if (nrow(unmatched) > max_shown) {
+    lines <- c(lines, paste0("and ", nrow(unmatched) - max_shown, " more"))
+  }
+  cli::cli_warn(c(
+    "{nrow(unmatched)} row{?s} of {.arg username_folder_matching_df} fit{?s/} none of the restricted folders, and {?is/are} left out:",
+    rlang::set_names(lines, rep("*", length(lines))),
+    "i" = "A {.field folder} is the path of a folder from {.arg local_basepath}, such as {.val Reports/2022/Mesos/unit_a}, or the name of the folder alone."
+  ))
+  invisible(unmatched)
 }

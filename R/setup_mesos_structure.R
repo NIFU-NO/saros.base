@@ -55,7 +55,12 @@
 #'   setting is not written, and a run with `TRUE` takes out what an earlier run
 #'   wrote.
 #'
-#' @return Invisibly returns a list with information about created files.
+#' @return Invisibly returns a list with `main_directory`, `files_to_process`,
+#'   `mesos_df` (the groups as the data frames that [setup_mesos()] takes) and
+#'   `left_out`. A group name that is NA or empty is left out, and the function
+#'   says how many it left out of each mesos variable. `left_out` is a data
+#'   frame of them, with the columns `mesos_var`, `group` (`NA`), `n` and
+#'   `reason`, and no rows when nothing was left out.
 #'
 #' @export
 #'
@@ -194,12 +199,24 @@ setup_mesos_structure <- function(
     }
   }
 
+  # The group names that convert_mesos_groups_to_df() dropped as NA or empty
+  # (GH #211): what was given for each mesos variable, less what it kept.
+  legacy <- is_legacy_format(mesos_groups)
+  n_given <- if (is.data.frame(mesos_groups) && !legacy) {
+    rep(nrow(mesos_groups), ncol(mesos_groups))
+  } else {
+    vapply(mesos_groups, NROW, integer(1), USE.NAMES = FALSE)
+  }
+  left_out <- mesos_df_left_out(mesos_df, n_before = n_given, reason = "no group name (NA or empty)")
+  inform_left_out(left_out, unit = if (legacy) "row" else "value")
+
   cli::cli_alert_success("Mesos structure created successfully")
 
   invisible(list(
     main_directory = main_directory,
     files_to_process = files_to_process,
-    mesos_df = mesos_df
+    mesos_df = mesos_df,
+    left_out = left_out
   ))
 }
 

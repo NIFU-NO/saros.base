@@ -168,3 +168,48 @@ testthat::test_that("missing or empty values in the mapping or the universal use
     testthat::expect_error(restrict_access(root, NULL, type, universal = c("admin", "")), "missing or empty", info = type)
   }
 })
+
+testthat::test_that("rows of the mapping that fit no restricted folder are listed in one warning (#211)", {
+  map <- data.frame(
+    folder = c("nested/nord/syk", "nested/sor/syk", "hus", "nested/sor/vest", "ost"),
+    username = c("nord", "sor", "hus", "vest", "ost")
+  )
+  root <- local_access_site()
+  # Both outputs at once: the rows are reported once, not by each writer.
+  warnings <- testthat::capture_warnings(restrict_access(root, map, c("apache", "netlify")))
+  testthat::expect_length(warnings, 1)
+  msg <- gsub("\\s+", " ", warnings)
+  testthat::expect_match(msg, "2 rows of `username_folder_matching_df` fit none of the restricted folders, and are left out", fixed = TRUE)
+  testthat::expect_match(msg, "\"nested/sor/vest\" for \"vest\"", fixed = TRUE)
+  testthat::expect_match(msg, "\"ost\" for \"ost\"", fixed = TRUE)
+  # The rows that fit are used as before.
+  for (type in c("apache", "netlify")) {
+    testthat::expect_identical(folder_users(root, type), list(
+      "nested/nord/syk" = c("admin", "nord"),
+      "nested/sor/syk" = c("admin", "sor"),
+      "nested/sor/hus" = c("admin", "hus")
+    ), info = type)
+  }
+
+  # Positive control: without those rows there is nothing to warn about.
+  root <- local_access_site()
+  testthat::expect_no_warning(restrict_access(root, map[1:3, ], c("apache", "netlify")))
+  # Nor without a mapping, where each folder is its own user.
+  root <- local_access_site()
+  testthat::expect_no_warning(restrict_access(root, NULL, "apache"))
+})
+
+testthat::test_that("the warning about rows that fit no folder lists at most ten of them", {
+  unmatched <- data.frame(folder = paste0("f", 1:12), username = paste0("u", 1:12))
+  msg <- gsub("\\s+", " ", conditionMessage(testthat::expect_warning(warn_unmatched_folder_rows(unmatched))))
+  testthat::expect_match(msg, "12 rows of", fixed = TRUE)
+  testthat::expect_match(msg, "\"f10\" for \"u10\"", fixed = TRUE)
+  testthat::expect_no_match(msg, "\"f11\"", fixed = TRUE)
+  testthat::expect_match(msg, "and 2 more", fixed = TRUE)
+  # A brace in a folder name is shown as it is.
+  msg <- conditionMessage(testthat::expect_warning(
+    warn_unmatched_folder_rows(data.frame(folder = "a{b}", username = "u"))
+  ))
+  testthat::expect_match(msg, "1 row of", fixed = TRUE)
+  testthat::expect_match(msg, "a{b}", fixed = TRUE)
+})

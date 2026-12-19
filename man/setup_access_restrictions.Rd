@@ -48,7 +48,9 @@ alone, such as \code{"unit_a"}. A name alone must fit only one of the
 restricted folders: where several parents have a folder of that
 name, the function stops, and the path tells them apart. A folder
 can have several rows, one for each user, and a user can have
-several folders. A missing or empty value stops the function.}
+several folders. A missing or empty value stops the function. A row
+that fits none of the restricted folders is left out, with a warning
+that lists it.}
 
 \item{universal_usernames}{Character vector. Usernames in \code{password_store}
 who have access to every restricted folder. A restricted folder that

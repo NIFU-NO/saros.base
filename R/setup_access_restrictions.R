@@ -28,7 +28,9 @@
 #'        restricted folders: where several parents have a folder of that
 #'        name, the function stops, and the path tells them apart. A folder
 #'        can have several rows, one for each user, and a user can have
-#'        several folders. A missing or empty value stops the function.
+#'        several folders. A missing or empty value stops the function. A row
+#'        that fits none of the restricted folders is left out, with a warning
+#'        that lists it.
 #' @param universal_usernames Character vector. Usernames in `password_store`
 #'        who have access to every restricted folder. A restricted folder that
 #'        would have no user at all stops the function.
@@ -95,6 +97,18 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       !all(c("folder", "username") %in% colnames(username_folder_matching_df)))) {
     cli::cli_abort("{.arg username_folder_matching_df} must be a data.frame with columns 'folder' and 'username', not {.obj_type_friendly {username_folder_matching_df}}.")
     ## Assume df has multiple usernames per folder, and multiple folders per username
+  }
+
+  # Both writers leave out the rows of the mapping that fit no folder, so they
+  # are reported once, here, before either writes (GH #211).
+  if (any(c("netlify", "apache") %in% type)) {
+    folders <- restricted_folder_users(
+      local_basepath = local_basepath,
+      rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
+      username_folder_matching_df = username_folder_matching_df,
+      universal_usernames = universal_usernames
+    )
+    warn_unmatched_folder_rows(attr(folders, "unmatched"))
   }
 
 
