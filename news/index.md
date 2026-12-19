@@ -1,5 +1,36 @@
 # Changelog
 
+## saros.base 1.3.8
+
+### Bug fixes
+
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  and
+  [`create_email_credentials()`](https://nifu-no.github.io/saros.base/reference/create_email_credentials.md)
+  now read every password in the main password file as written
+  ([\#355](https://github.com/NIFU-NO/saros.base/issues/355)). The file
+  was read with the defaults of
+  [`read.table()`](https://rdrr.io/r/utils/read.table.html), so the text
+  after a `#` was dropped, a `:` or a quote in any password stopped the
+  reading or left users out, a password `NA` was taken as missing, and a
+  file whose passwords all had digits only was read as numbers. A user
+  whose password was not read got a new random password that was stored
+  nowhere. A run that added a user also wrote back what had been read,
+  so that `ab#cd` became `ab` in the file, and other users could lose
+  their passwords to new random ones. Empty lines, lines that start with
+  `#`, and a byte order mark are skipped as before. The file is read and
+  written as UTF-8, so that a password with letters such as `å` no
+  longer changes in a locale that is not UTF-8. In a locale that has no
+  such letter, such as `C`, the file got the text `<U+00E5>` in its
+  place, and so did a username with such a letter in the `.htpasswd`
+  files.
+  [`?setup_access_restrictions`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  now describes the file, including its `username:password` header line.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/reference/setup_access_restrictions.md)
+  stops when a user in the main password file has an empty password. It
+  made a new random password for that user, which was not added to the
+  file and so was known to nobody.
+
 ## saros.base 1.3.7
 
 ### Bug fixes
