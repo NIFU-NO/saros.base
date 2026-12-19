@@ -118,7 +118,7 @@ local_site_with_search <- function(hrefs, parent = "Mesos", envir = parent.frame
 restrict <- function(root, type = "netlify", rel_path = "Mesos") {
   saros.base::setup_access_restrictions(
     remote_basepath = "/home", local_basepath = file.path(root, "_site"),
-    rel_path_base_to_parent_of_user_restricted_folder = rel_path, warn = FALSE,
+    rel_path_base_to_parent_of_user_restricted_folder = rel_path,
     password_store = memory_store(A = "a", B = "b", admin = "c"), universal_usernames = "admin",
     log_rounds = 4, append_users = FALSE, password_input = "8", type = type
   )

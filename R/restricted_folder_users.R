@@ -27,7 +27,17 @@ restricted_folder_users <- function(local_basepath,
                                     username_folder_matching_df = NULL,
                                     universal_usernames = "admin") {
   parents <- rel_path_base_to_parent_of_user_restricted_folder
-  names_by_parent <- lapply(file.path(local_basepath, parents), obtain_mesos_folders_from_parent_folder)
+  # Named here, as obtain_mesos_folders_from_parent_folder() can only say that
+  # its `x` does not exist (GH #368).
+  parent_dirs <- file.path(local_basepath, parents)
+  absent <- !dir.exists(parent_dirs)
+  if (any(absent)) {
+    cli::cli_abort(c(
+      "{.arg rel_path_base_to_parent_of_user_restricted_folder} names {cli::qty(sum(absent))}{?a folder/folders} that {?does/do} not exist: {.path {parent_dirs[absent]}}.",
+      "i" = "It is the path from {.arg local_basepath} to the folder that holds the restricted folders."
+    ))
+  }
+  names_by_parent <- lapply(parent_dirs, obtain_mesos_folders_from_parent_folder)
   folders <- data.frame(
     parent = rep(parents, lengths(names_by_parent)),
     name = as.character(unlist(names_by_parent, use.names = FALSE)),

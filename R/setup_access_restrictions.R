@@ -7,7 +7,9 @@
 #' @param local_basepath String. Local folder for website, typically "_site".
 #' @param rel_path_base_to_parent_of_user_restricted_folder String, relative path
 #'        from basepath to the folder where the restricted folders are located. (E.g. the "mesos"-folder)
-#' @param warn Flag. Whether to provide warning or error if paths do not exist.
+#' @param warn Removed in saros.base 2.x. It never had an effect: a folder in
+#'        `rel_path_base_to_parent_of_user_restricted_folder` that does not
+#'        exist stops the function. A call that gives it stops, and says so.
 #' @param password_store The encrypted store that holds the usernames and
 #'        passwords, made with [password_store_keepassxc()] or
 #'        [password_store_keyring()]. It is read once per call, when the first
@@ -61,7 +63,7 @@
 setup_access_restrictions <- function(remote_basepath = "/home/",
                                       local_basepath,
                                       rel_path_base_to_parent_of_user_restricted_folder = file.path("Reports", "2022", "Mesos"),
-                                      warn = TRUE,
+                                      warn = NULL,
                                       password_store,
                                       username_folder_matching_df = NULL,
                                       universal_usernames = c("admin"),
@@ -80,17 +82,26 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     stop_plain_password_file("setup_access_restrictions")
   }
   check_password_store(password_store, fn = "setup_access_restrictions")
+  # `warn` was never passed on, so a missing folder stopped whatever it said
+  # (GH #368). It keeps its place among the arguments, so that a 1.x call
+  # that gives it by position stops here too, rather than binding its value
+  # to the next argument.
+  if (!is.null(warn)) {
+    cli::cli_abort(c(
+      "{.arg warn} was removed in saros.base 2.x.",
+      "i" = "It never had an effect: a folder in {.arg rel_path_base_to_parent_of_user_restricted_folder} that does not exist stops the function. Leave {.arg warn} out of the call.",
+      "i" = "To stay on the 1.x line of saros.base instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+    ))
+  }
   session <- password_session(password_store)
 
   remote_basepath <- sub("/+$", "", remote_basepath)
 
-  for (rel_path_base_to_parent_of_user_restricted_folder_string in rel_path_base_to_parent_of_user_restricted_folder) {
-    validate_access_folder_paths(
-      remote_basepath = remote_basepath,
-      local_basepath = local_basepath,
-      rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder
-    )
-  }
+  validate_access_folder_paths(
+    remote_basepath = remote_basepath,
+    local_basepath = local_basepath,
+    rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder
+  )
 
   if (!is.null(username_folder_matching_df) &&
     (!inherits(username_folder_matching_df, "data.frame") ||

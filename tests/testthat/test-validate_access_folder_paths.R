@@ -32,12 +32,16 @@ testthat::test_that("validate_access_folder_paths validates all path arguments",
     )
   )
   
-  # Test warn = TRUE (should warn instead of abort)
-  testthat::expect_warning(
+  # A parent path that is not text gets a message about it (#368). Its
+  # check used to call the error function before choosing it, and stopped
+  # with "could not find function".
+  err <- testthat::expect_error(
     validate_access_folder_paths(
-      remote_basepath = NULL,
+      remote_basepath = "/home/",
       local_basepath = "_site",
-      warn = TRUE
-    )
+      rel_path_base_to_parent_of_user_restricted_folder = 1
+    ),
+    "must be a character vector"
   )
+  testthat::expect_no_match(conditionMessage(err), "could not find", fixed = TRUE)
 })
