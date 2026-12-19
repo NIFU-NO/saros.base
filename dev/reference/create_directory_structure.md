@@ -65,8 +65,10 @@ create_directory_structure(
 
 - create:
 
-  Boolean. Defaults to TRUE in initialize_saros_project(), FALSE in
-  create_directory_structure().
+  Flag. Whether to make the folders, and in
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  the R files of `r_files_out_path`. With `FALSE` nothing is written,
+  and the path of each folder is listed instead.
 
 - count_existing_folders:
 
@@ -80,100 +82,100 @@ No return value, called for side effects
 
 ``` r
 struct <- create_directory_structure(path = tempdir(), create = FALSE)
-#> /tmp/RtmpMb8A8r/Administration
-#> /tmp/RtmpMb8A8r/Administration/Application
-#> /tmp/RtmpMb8A8r/Administration/Application/Call
-#> /tmp/RtmpMb8A8r/Administration/Application/Formalities
-#> /tmp/RtmpMb8A8r/Administration/Application/CVs
-#> /tmp/RtmpMb8A8r/Administration/Application/Collaboration and cooperation
+#> /tmp/RtmpDiA2yW/Administration
+#> /tmp/RtmpDiA2yW/Administration/Application
+#> /tmp/RtmpDiA2yW/Administration/Application/Call
+#> /tmp/RtmpDiA2yW/Administration/Application/Formalities
+#> /tmp/RtmpDiA2yW/Administration/Application/CVs
+#> /tmp/RtmpDiA2yW/Administration/Application/Collaboration and cooperation
 #> agreements
-#> /tmp/RtmpMb8A8r/Administration/Application/Application
-#> /tmp/RtmpMb8A8r/Administration/Application/Pre-analysis
-#> /tmp/RtmpMb8A8r/Administration/Application/For submission
-#> /tmp/RtmpMb8A8r/Administration/Budget
-#> /tmp/RtmpMb8A8r/Administration/Contracts and agreements
-#> /tmp/RtmpMb8A8r/Administration/Invoices, accounting and receipts
-#> /tmp/RtmpMb8A8r/Administration/Status reports
-#> /tmp/RtmpMb8A8r/Administration/Logo and graphical materials
-#> /tmp/RtmpMb8A8r/Administration/Internal meetings
-#> /tmp/RtmpMb8A8r/Administration/Internal meetings/Meeting agendas and
+#> /tmp/RtmpDiA2yW/Administration/Application/Application
+#> /tmp/RtmpDiA2yW/Administration/Application/Pre-analysis
+#> /tmp/RtmpDiA2yW/Administration/Application/For submission
+#> /tmp/RtmpDiA2yW/Administration/Budget
+#> /tmp/RtmpDiA2yW/Administration/Contracts and agreements
+#> /tmp/RtmpDiA2yW/Administration/Invoices, accounting and receipts
+#> /tmp/RtmpDiA2yW/Administration/Status reports
+#> /tmp/RtmpDiA2yW/Administration/Logo and graphical materials
+#> /tmp/RtmpDiA2yW/Administration/Internal meetings
+#> /tmp/RtmpDiA2yW/Administration/Internal meetings/Meeting agendas and
 #> invitations
-#> /tmp/RtmpMb8A8r/Administration/Internal meetings/Internal presentations
-#> /tmp/RtmpMb8A8r/Administration/Internal meetings/Minutes
-#> /tmp/RtmpMb8A8r/Materials
-#> /tmp/RtmpMb8A8r/Materials/Overall planning
-#> /tmp/RtmpMb8A8r/Materials/Consent form
-#> /tmp/RtmpMb8A8r/Materials/Ethical-GDPR approval
-#> /tmp/RtmpMb8A8r/Materials/Survey questionnaires
-#> /tmp/RtmpMb8A8r/Materials/Interview guides
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Staff
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Pupils
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Parents
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Researchers
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Leaders
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Teachers
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Principals
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Students
-#> /tmp/RtmpMb8A8r/Materials/Interview guides/Population
-#> /tmp/RtmpMb8A8r/Materials/Request of data from
-#> /tmp/RtmpMb8A8r/Materials/Literature review-design
-#> /tmp/RtmpMb8A8r/Materials/Intervention materials
-#> /tmp/RtmpMb8A8r/Materials/Randomizing participants
-#> /tmp/RtmpMb8A8r/Materials/Chapter overviews
-#> /tmp/RtmpMb8A8r/Literature
-#> /tmp/RtmpMb8A8r/Literature/Topic has policy relevance
-#> /tmp/RtmpMb8A8r/Literature/Pure theory and framework
-#> /tmp/RtmpMb8A8r/Literature/Similar empirical studies
-#> /tmp/RtmpMb8A8r/Literature/Similar instruments and guides for data collection
-#> /tmp/RtmpMb8A8r/Literature/Relevant analytic methodology
-#> /tmp/RtmpMb8A8r/Literature/Unprocessed (remove from here)
-#> /tmp/RtmpMb8A8r/Data
-#> /tmp/RtmpMb8A8r/Data/Population data
-#> /tmp/RtmpMb8A8r/Data/Population data/Codebook
-#> /tmp/RtmpMb8A8r/Data/Sampling frame
-#> /tmp/RtmpMb8A8r/Data/Registry data
-#> /tmp/RtmpMb8A8r/Data/Collected respondent lists
-#> /tmp/RtmpMb8A8r/Data/Respondent list for survey system
-#> /tmp/RtmpMb8A8r/Data/Downloaded response data
-#> /tmp/RtmpMb8A8r/Data/Downloaded response data/Codebook
-#> /tmp/RtmpMb8A8r/Data/Qualitative data
-#> /tmp/RtmpMb8A8r/Data/Qualitative data/Interview recordings
-#> /tmp/RtmpMb8A8r/Data/Qualitative data/Observational notes
-#> /tmp/RtmpMb8A8r/Data/Text corpus
-#> /tmp/RtmpMb8A8r/Data/PDF-reports
-#> /tmp/RtmpMb8A8r/Data/Prepared data
-#> /tmp/RtmpMb8A8r/Data/Prepared data/Codebooks
-#> /tmp/RtmpMb8A8r/Saros_SSN
-#> /tmp/RtmpMb8A8r/Saros_SSN/Scripts
-#> /tmp/RtmpMb8A8r/Saros_SSN/Resources
-#> /tmp/RtmpMb8A8r/Saros_SSN/Draft generations
-#> /tmp/RtmpMb8A8r/Saros_SSN/Draft generations/main
-#> /tmp/RtmpMb8A8r/Saros_SSN/Draft generations/Reports
-#> /tmp/RtmpMb8A8r/Saros_SSN/Drafts in editing
-#> /tmp/RtmpMb8A8r/Saros_SSN/Drafts in editing/main
-#> /tmp/RtmpMb8A8r/Saros_SSN/Drafts in editing/Reports
-#> /tmp/RtmpMb8A8r/Saros_SSN/Completed drafts
-#> /tmp/RtmpMb8A8r/Saros_SSN/Completed drafts/main
-#> /tmp/RtmpMb8A8r/Saros_SSN/Completed drafts/Reports
-#> /tmp/RtmpMb8A8r/Publications
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Cover letter
+#> /tmp/RtmpDiA2yW/Administration/Internal meetings/Internal presentations
+#> /tmp/RtmpDiA2yW/Administration/Internal meetings/Minutes
+#> /tmp/RtmpDiA2yW/Materials
+#> /tmp/RtmpDiA2yW/Materials/Overall planning
+#> /tmp/RtmpDiA2yW/Materials/Consent form
+#> /tmp/RtmpDiA2yW/Materials/Ethical-GDPR approval
+#> /tmp/RtmpDiA2yW/Materials/Survey questionnaires
+#> /tmp/RtmpDiA2yW/Materials/Interview guides
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Staff
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Pupils
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Parents
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Researchers
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Leaders
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Teachers
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Principals
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Students
+#> /tmp/RtmpDiA2yW/Materials/Interview guides/Population
+#> /tmp/RtmpDiA2yW/Materials/Request of data from
+#> /tmp/RtmpDiA2yW/Materials/Literature review-design
+#> /tmp/RtmpDiA2yW/Materials/Intervention materials
+#> /tmp/RtmpDiA2yW/Materials/Randomizing participants
+#> /tmp/RtmpDiA2yW/Materials/Chapter overviews
+#> /tmp/RtmpDiA2yW/Literature
+#> /tmp/RtmpDiA2yW/Literature/Topic has policy relevance
+#> /tmp/RtmpDiA2yW/Literature/Pure theory and framework
+#> /tmp/RtmpDiA2yW/Literature/Similar empirical studies
+#> /tmp/RtmpDiA2yW/Literature/Similar instruments and guides for data collection
+#> /tmp/RtmpDiA2yW/Literature/Relevant analytic methodology
+#> /tmp/RtmpDiA2yW/Literature/Unprocessed (remove from here)
+#> /tmp/RtmpDiA2yW/Data
+#> /tmp/RtmpDiA2yW/Data/Population data
+#> /tmp/RtmpDiA2yW/Data/Population data/Codebook
+#> /tmp/RtmpDiA2yW/Data/Sampling frame
+#> /tmp/RtmpDiA2yW/Data/Registry data
+#> /tmp/RtmpDiA2yW/Data/Collected respondent lists
+#> /tmp/RtmpDiA2yW/Data/Respondent list for survey system
+#> /tmp/RtmpDiA2yW/Data/Downloaded response data
+#> /tmp/RtmpDiA2yW/Data/Downloaded response data/Codebook
+#> /tmp/RtmpDiA2yW/Data/Qualitative data
+#> /tmp/RtmpDiA2yW/Data/Qualitative data/Interview recordings
+#> /tmp/RtmpDiA2yW/Data/Qualitative data/Observational notes
+#> /tmp/RtmpDiA2yW/Data/Text corpus
+#> /tmp/RtmpDiA2yW/Data/PDF-reports
+#> /tmp/RtmpDiA2yW/Data/Prepared data
+#> /tmp/RtmpDiA2yW/Data/Prepared data/Codebooks
+#> /tmp/RtmpDiA2yW/Saros_SSN
+#> /tmp/RtmpDiA2yW/Saros_SSN/Scripts
+#> /tmp/RtmpDiA2yW/Saros_SSN/Resources
+#> /tmp/RtmpDiA2yW/Saros_SSN/Draft generations
+#> /tmp/RtmpDiA2yW/Saros_SSN/Draft generations/main
+#> /tmp/RtmpDiA2yW/Saros_SSN/Draft generations/Reports
+#> /tmp/RtmpDiA2yW/Saros_SSN/Drafts in editing
+#> /tmp/RtmpDiA2yW/Saros_SSN/Drafts in editing/main
+#> /tmp/RtmpDiA2yW/Saros_SSN/Drafts in editing/Reports
+#> /tmp/RtmpDiA2yW/Saros_SSN/Completed drafts
+#> /tmp/RtmpDiA2yW/Saros_SSN/Completed drafts/main
+#> /tmp/RtmpDiA2yW/Saros_SSN/Completed drafts/Reports
+#> /tmp/RtmpDiA2yW/Publications
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Cover letter
 #> & response to reviewers
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Manuscript
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Analysis
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Figures for
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Manuscript
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Analysis
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Figures for
 #> submission
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Tables for
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Tables for
 #> submission
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Appendix
-#> /tmp/RtmpMb8A8r/Publications/Paper1-Short title (author initials)/Online
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Appendix
+#> /tmp/RtmpDiA2yW/Publications/Paper1-Short title (author initials)/Online
 #> supplementary materials
-#> /tmp/RtmpMb8A8r/Outreach
-#> /tmp/RtmpMb8A8r/Outreach/Research conference presentation
-#> /tmp/RtmpMb8A8r/Outreach/Research conference poster
-#> /tmp/RtmpMb8A8r/Outreach/Stakeholders and reference group
-#> /tmp/RtmpMb8A8r/Outreach/Stakeholders' communication channels
-#> /tmp/RtmpMb8A8r/Outreach/Practitioners and special interest channels
-#> /tmp/RtmpMb8A8r/Outreach/Public through mass media channels
-#> /tmp/RtmpMb8A8r/Other
+#> /tmp/RtmpDiA2yW/Outreach
+#> /tmp/RtmpDiA2yW/Outreach/Research conference presentation
+#> /tmp/RtmpDiA2yW/Outreach/Research conference poster
+#> /tmp/RtmpDiA2yW/Outreach/Stakeholders and reference group
+#> /tmp/RtmpDiA2yW/Outreach/Stakeholders' communication channels
+#> /tmp/RtmpDiA2yW/Outreach/Practitioners and special interest channels
+#> /tmp/RtmpDiA2yW/Outreach/Public through mass media channels
+#> /tmp/RtmpDiA2yW/Other
 ```

@@ -456,6 +456,21 @@ behave differently is listed here as it lands.
   stops when a user in the main password file has an empty password. It
   made a new random password for that user, which was not added to the
   file and so was known to nobody.
+- [`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md)
+  now writes the R files of its template
+  ([\#359](https://github.com/NIFU-NO/saros.base/issues/359)). It kept
+  no row of `r_files.csv`, which has no column `r_files_source_path`, so
+  it wrote nothing and gave no warning, and neither did
+  `initialize_saros_project(r_files_out_path = )`. Each file is now
+  written into the folder of its `folder_name`, `r_optionals = FALSE`
+  leaves out the files marked optional, as documented, where it kept
+  only those, and the README of each folder holds the scope of that
+  folder. A file or README that exists is left as it is.
+- `initialize_saros_project(create = FALSE)` now writes nothing and
+  lists the folders instead, as
+  `create_directory_structure(create = FALSE)` does
+  ([\#361](https://github.com/NIFU-NO/saros.base/issues/361)). It made
+  the folders whatever `create` was.
 
 ### Documentation
 
@@ -475,6 +490,10 @@ behave differently is listed here as it lands.
   real names and points to the new page. `vig_08_adopting_saros`
   described variants 2 and 3 without saying that they are for mesos
   reports.
+- The call to
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  in `vig_02_project_setup` passed `numbering_prefix = "global_max"`,
+  which stops with an error. It is `"max_global"`.
 
 ## saros.base 1.3.0
 

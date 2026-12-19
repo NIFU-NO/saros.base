@@ -26,7 +26,8 @@ create_r_files(
 - r_files_out_path:
 
   String, path to where to place R placeholder files. If NULL, will not
-  create any.
+  create any. Each file is placed in the folder named in its
+  `folder_name` column.
 
 - r_files_source_path:
 
@@ -37,7 +38,7 @@ create_r_files(
 - r_optionals:
 
   Flag. Whether to add files marked as 1 (or TRUE) in the optional
-  column. Defaults to TRUE.
+  column (`Optional` in the template). Defaults to TRUE.
 
 - r_add_file_scope:
 

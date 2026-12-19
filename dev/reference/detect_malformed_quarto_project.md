@@ -28,16 +28,36 @@ A data.frame with columns: type, path, details
 
 ``` r
 detect_malformed_quarto_project(tempdir())
-#>                type                                                   path
-#> 1 missing_index.qmd                                        /tmp/RtmpMb8A8r
-#> 2 missing_index.qmd /tmp/RtmpMb8A8r/bslib-24b7b805bf86b0f225b9f1af4449d8cd
-#> 3 missing_index.qmd                                /tmp/RtmpMb8A8r/downlit
-#> 4 missing_index.qmd                        /tmp/RtmpMb8A8r/example_project
-#> 5 missing_index.qmd                /tmp/RtmpMb8A8r/example_project/Chapter
-#>                     details
-#> 1 No index.qmd in subfolder
-#> 2 No index.qmd in subfolder
-#> 3 No index.qmd in subfolder
-#> 4 No index.qmd in subfolder
-#> 5 No index.qmd in subfolder
+#>                 type                                                   path
+#> 1  missing_index.qmd                                        /tmp/RtmpDiA2yW
+#> 2  missing_index.qmd               /tmp/RtmpDiA2yW/analyze_model_bivariates
+#> 3  missing_index.qmd                  /tmp/RtmpDiA2yW/analyze_model_effects
+#> 4  missing_index.qmd                           /tmp/RtmpDiA2yW/analyze_text
+#> 5  missing_index.qmd /tmp/RtmpDiA2yW/bslib-24b7b805bf86b0f225b9f1af4449d8cd
+#> 6  missing_index.qmd                      /tmp/RtmpDiA2yW/configure_project
+#> 7  missing_index.qmd                          /tmp/RtmpDiA2yW/describe_data
+#> 8  missing_index.qmd                                /tmp/RtmpDiA2yW/downlit
+#> 9  missing_index.qmd                        /tmp/RtmpDiA2yW/example_project
+#> 10 missing_index.qmd                /tmp/RtmpDiA2yW/example_project/Chapter
+#> 11 missing_index.qmd                               /tmp/RtmpDiA2yW/finalize
+#> 12 missing_index.qmd                      /tmp/RtmpDiA2yW/generate_chapters
+#> 13 missing_index.qmd                            /tmp/RtmpDiA2yW/plan_design
+#> 14 missing_index.qmd                              /tmp/RtmpDiA2yW/prep_data
+#> 15 missing_index.qmd                      /tmp/RtmpDiA2yW/validate_measures
+#>                      details
+#> 1  No index.qmd in subfolder
+#> 2  No index.qmd in subfolder
+#> 3  No index.qmd in subfolder
+#> 4  No index.qmd in subfolder
+#> 5  No index.qmd in subfolder
+#> 6  No index.qmd in subfolder
+#> 7  No index.qmd in subfolder
+#> 8  No index.qmd in subfolder
+#> 9  No index.qmd in subfolder
+#> 10 No index.qmd in subfolder
+#> 11 No index.qmd in subfolder
+#> 12 No index.qmd in subfolder
+#> 13 No index.qmd in subfolder
+#> 14 No index.qmd in subfolder
+#> 15 No index.qmd in subfolder
 ```

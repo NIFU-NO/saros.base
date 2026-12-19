@@ -127,7 +127,8 @@
 
 
 <dt id="arg-r-files-out-path">r_files_out_path<a class="anchor" aria-label="anchor" href="#arg-r-files-out-path"></a></dt>
-<dd><p>String, path to where to place R placeholder files. If NULL, will not create any.</p></dd>
+<dd><p>String, path to where to place R placeholder files. If NULL, will not create any.
+Each file is placed in the folder named in its <code>folder_name</code> column.</p></dd>
 
 
 <dt id="arg-r-files-source-path">r_files_source_path<a class="anchor" aria-label="anchor" href="#arg-r-files-source-path"></a></dt>
@@ -135,7 +136,8 @@
 
 
 <dt id="arg-r-optionals">r_optionals<a class="anchor" aria-label="anchor" href="#arg-r-optionals"></a></dt>
-<dd><p>Flag. Whether to add files marked as 1 (or TRUE) in the optional column. Defaults to TRUE.</p></dd>
+<dd><p>Flag. Whether to add files marked as 1 (or TRUE) in the optional column
+(<code>Optional</code> in the template). Defaults to TRUE.</p></dd>
 
 
 <dt id="arg-r-add-file-scope">r_add_file_scope<a class="anchor" aria-label="anchor" href="#arg-r-add-file-scope"></a></dt>
@@ -151,7 +153,9 @@
 
 
 <dt id="arg-create">create<a class="anchor" aria-label="anchor" href="#arg-create"></a></dt>
-<dd><p>Boolean. Defaults to TRUE in initialize_saros_project(), FALSE in create_directory_structure().</p></dd>
+<dd><p>Flag. Whether to make the folders, and in <code>initialize_saros_project()</code>
+the R files of <code>r_files_out_path</code>. With <code>FALSE</code> nothing is written, and the
+path of each folder is listed instead.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -162,7 +166,7 @@
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">initialize_saros_project</span><span class="op">(</span>path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> RtmpMb8A8r</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> RtmpDiA2yW</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

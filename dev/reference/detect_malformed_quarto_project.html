@@ -95,18 +95,38 @@ Future versions will add more checks.</p></li>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">detect_malformed_quarto_project</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                type                                                   path</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 missing_index.qmd                                        /tmp/RtmpMb8A8r</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 missing_index.qmd /tmp/RtmpMb8A8r/bslib-24b7b805bf86b0f225b9f1af4449d8cd</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 missing_index.qmd                                /tmp/RtmpMb8A8r/downlit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 missing_index.qmd                        /tmp/RtmpMb8A8r/example_project</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 missing_index.qmd                /tmp/RtmpMb8A8r/example_project/Chapter</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>                     details</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1 No index.qmd in subfolder</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2 No index.qmd in subfolder</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3 No index.qmd in subfolder</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4 No index.qmd in subfolder</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5 No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                 type                                                   path</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  missing_index.qmd                                        /tmp/RtmpDiA2yW</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  missing_index.qmd               /tmp/RtmpDiA2yW/analyze_model_bivariates</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  missing_index.qmd                  /tmp/RtmpDiA2yW/analyze_model_effects</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  missing_index.qmd                           /tmp/RtmpDiA2yW/analyze_text</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  missing_index.qmd /tmp/RtmpDiA2yW/bslib-24b7b805bf86b0f225b9f1af4449d8cd</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  missing_index.qmd                      /tmp/RtmpDiA2yW/configure_project</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  missing_index.qmd                          /tmp/RtmpDiA2yW/describe_data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  missing_index.qmd                                /tmp/RtmpDiA2yW/downlit</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  missing_index.qmd                        /tmp/RtmpDiA2yW/example_project</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 missing_index.qmd                /tmp/RtmpDiA2yW/example_project/Chapter</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 missing_index.qmd                               /tmp/RtmpDiA2yW/finalize</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 missing_index.qmd                      /tmp/RtmpDiA2yW/generate_chapters</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 missing_index.qmd                            /tmp/RtmpDiA2yW/plan_design</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 missing_index.qmd                              /tmp/RtmpDiA2yW/prep_data</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 missing_index.qmd                      /tmp/RtmpDiA2yW/validate_measures</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>                      details</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 7  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 8  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 9  No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 10 No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 11 No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 12 No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 13 No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 14 No index.qmd in subfolder</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 15 No index.qmd in subfolder</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
