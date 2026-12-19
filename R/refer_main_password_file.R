@@ -20,6 +20,17 @@ refer_main_password_file <- function(x = ".main_htpasswd_private",
   # Get passwords for matched users (NA for unmatched)
   passwords <- master_table$password[indices]
 
+  # A user who is in the file without a password cannot be given a new one:
+  # it would not be added to the file, since the user is there already, so
+  # nobody would know it. Checked for all users before any is added.
+  empty <- !is.na(indices) & (is.na(passwords) | !nzchar(passwords))
+  if (any(empty)) {
+    cli::cli_abort(c(
+      "{.val {unique(usernames[empty])}} {?has/have} an empty password in {.file {x}}.",
+      "i" = "Write a password after the {.code :} on the line of each."
+    ))
+  }
+
   # Process each user
   out <-
     lapply(seq_along(usernames), FUN = function(i) {
