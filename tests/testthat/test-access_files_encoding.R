@@ -1,7 +1,8 @@
 test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is not UTF-8 (#362)", {
   # The files are written as UTF-8 bytes. Before, cat() and writeLines()
-  # went through the native encoding, which wrote a letter that the locale
-  # lacks (in C) as the text "<U+00E5>".
+  # went through the native encoding: in CP1252 the letter became the one
+  # byte of that encoding, and in C, which lacks it, the text "<U+00E5>".
+  # Both locales are tried where they can be set.
   old <- Sys.getlocale("LC_CTYPE")
   withr::defer(Sys.setlocale("LC_CTYPE", old))
   user <- intToUtf8(c(98, 108, 0xE5)) # "bla" with a ring above the a
