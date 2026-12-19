@@ -260,3 +260,34 @@ testthat::test_that("a parent folder that does not exist stops, naming the argum
   err <- testthat::expect_error(restrict_access(root, NULL, "apache", parents = c("nested/ost", "nested/vest")))
   testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "names folders that do not exist", fixed = TRUE)
 })
+
+testthat::test_that("a `type` the function does not know stops before anything is written (#371)", {
+  for (type in list("Apache", "nginx", c("apache", "iis"), character(0), NA_character_, 1)) {
+    root <- local_access_site()
+    testthat::expect_error(restrict_access(root, NULL, type), "`type` must", info = deparse(type))
+    testthat::expect_identical(files_written(root), character(0), info = deparse(type))
+  }
+  root <- local_access_site()
+  err <- testthat::expect_error(restrict_access(root, NULL, "Apache"))
+  testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "Did you mean \"apache\"?", fixed = TRUE)
+
+  # Positive controls: each known type writes its output, and the default
+  # writes both.
+  root <- local_access_site()
+  restrict_access(root, NULL, "apache")
+  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  testthat::expect_false(file.exists(file.path(root, "_site", "_headers")))
+  root <- local_access_site()
+  restrict_access(root, NULL, "netlify")
+  testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
+  testthat::expect_false(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  root <- local_access_site()
+  saros.base::setup_access_restrictions(
+    remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
+    rel_path_base_to_parent_of_user_restricted_folder = c("nested/nord", "nested/sor"),
+    password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
+    log_rounds = 4, append_users = FALSE, password_input = "8"
+  )
+  testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
+  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+})

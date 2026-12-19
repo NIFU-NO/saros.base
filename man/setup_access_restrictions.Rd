@@ -71,7 +71,9 @@ operating system's cryptographic random number generator, so they do
 not depend on \code{set.seed()} and differ on every run.}
 
 \item{type}{Character vector. "netlify" will create _headers file used for Netlify.
-"apache" will create .htaccess and .htpasswd files used for general FTP-servers.}
+"apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+Both are written by default. Any other value, or none, stops the
+function before anything is written.}
 
 \item{create_main_htaccess}{Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).

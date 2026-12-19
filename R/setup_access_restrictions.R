@@ -47,6 +47,8 @@
 #'        not depend on `set.seed()` and differ on every run.
 #' @param type Character vector. "netlify" will create _headers file used for Netlify.
 #'        "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+#'        Both are written by default. Any other value, or none, stops the
+#'        function before anything is written.
 #' @param create_main_htaccess Logical. If TRUE, creates a main .htaccess file in
 #'        local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
 #'        Only applicable when type includes "apache". Default is FALSE.
@@ -93,6 +95,12 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       "i" = "To stay on the 1.x line of saros.base instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
     ))
   }
+  # `type` was not checked, so a value the function does not know wrote
+  # neither output and said nothing (GH #371).
+  if (length(type) == 0) {
+    cli::cli_abort("{.arg type} must name at least one of {.val netlify} and {.val apache}.")
+  }
+  type <- rlang::arg_match(type, c("netlify", "apache"), multiple = TRUE)
   session <- password_session(password_store)
 
   remote_basepath <- sub("/+$", "", remote_basepath)
@@ -112,15 +120,13 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
 
   # Both writers leave out the rows of the mapping that fit no folder, so they
   # are reported once, here, before either writes (GH #211).
-  if (any(c("netlify", "apache") %in% type)) {
-    folders <- restricted_folder_users(
-      local_basepath = local_basepath,
-      rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
-      username_folder_matching_df = username_folder_matching_df,
-      universal_usernames = universal_usernames
-    )
-    warn_unmatched_folder_rows(attr(folders, "unmatched"))
-  }
+  folders <- restricted_folder_users(
+    local_basepath = local_basepath,
+    rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
+    username_folder_matching_df = username_folder_matching_df,
+    universal_usernames = universal_usernames
+  )
+  warn_unmatched_folder_rows(attr(folders, "unmatched"))
 
 
   if (any("netlify" == type)) {
