@@ -647,8 +647,9 @@ extract_mesos_metadata <- function(mesos_df_entry) {
     # borrowed abbreviation is neither empty nor duplicated.
     #
     # `keep` is derived from the group names because a missing group name is
-    # what makes a row unusable, and `?setup_mesos` documents that NA in
-    # `mesos_df` is silently ignored. The abbreviation column is indexed by that
+    # what makes a row unusable, and `?setup_mesos` documents that a row with
+    # NA there is left out. setup_mesos() reports those rows, counting them with
+    # the same test (GH #211). The abbreviation column is indexed by that
     # same mask rather than filtered on its own, so the row's abbreviation goes
     # with the row.
     mesos_groups_pretty <- as.character(mesos_df_entry[[1]])
@@ -896,8 +897,11 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      are named after the files, so each file needs a name of its own.
 #' @param mesos_df List of data frames where each is a mesos variable, optionally
 #'      with a variable label indicating its pretty name. The values in the first
-#'      column are the mesos groups, and NA among them is silently ignored,
-#'      dropping the row. An optional second column gives each group's
+#'      column are the mesos groups. A row where it is NA is left out, and the
+#'      function says how many it left out, and returns them in `left_out`.
+#'      [mesos_df_from_data()] makes this list from the data of the survey,
+#'      leaving out groups with too few respondents. An optional second column
+#'      gives each group's
 #'      abbreviation, which names its folder; supply one for every group, as an
 #'      abbreviation that is NA or empty is an error naming the group it belongs
 #'      to. Omit the column entirely to have abbreviations generated from the
@@ -928,6 +932,10 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'     that the pages below them are left out of the search. With `TRUE`, the
 #'     setting is not written, and a run with `TRUE` takes out what an earlier
 #'     run wrote.
+#' @return A list with `files_renamed`, which is `files_to_process`, and
+#'     `left_out`, a data frame of the rows of `mesos_df` that were left out,
+#'     with the columns `mesos_var`, `group` (`NA`), `n` (the number of rows)
+#'     and `reason`. It has no rows when nothing was left out.
 #' @export
 setup_mesos <- function(
   main_directory = character(),
@@ -1010,8 +1018,18 @@ setup_mesos <- function(
         )
     }
 
+    # The rows that extract_mesos_metadata() dropped, with the same test
+    # (GH #211). Counted once the folders are written, as by then every entry
+    # has been used as a data frame.
+    left_out <- unnamed_left_out(
+        mesos_var = vapply(mesos_df, function(df) names(df)[1], character(1)),
+        n = vapply(mesos_df, function(df) sum(is.na(as.character(df[[1]]))), integer(1)),
+        reason = "no group name (NA)"
+    )
+    inform_left_out(left_out, unit = "row")
 
     list(
-        files_renamed = files_to_process
+        files_renamed = files_to_process,
+        left_out = left_out
     )
 }

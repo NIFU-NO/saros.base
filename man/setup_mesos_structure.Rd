@@ -82,7 +82,12 @@ setting is not written, and a run with \code{TRUE} takes out what an earlier run
 wrote.}
 }
 \value{
-Invisibly returns a list with information about created files.
+Invisibly returns a list with \code{main_directory}, \code{files_to_process},
+\code{mesos_df} (the groups as the data frames that \code{\link[=setup_mesos]{setup_mesos()}} takes) and
+\code{left_out}. A group name that is NA or empty is left out, and the function
+says how many it left out of each mesos variable. \code{left_out} is a data
+frame of them, with the columns \code{mesos_var}, \code{group} (\code{NA}), \code{n} and
+\code{reason}, and no rows when nothing was left out.
 }
 \description{
 This is an improved, easier-to-use version of \code{\link[=setup_mesos]{setup_mesos()}}. It creates the

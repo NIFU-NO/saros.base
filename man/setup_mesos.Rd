@@ -38,8 +38,11 @@ are named after the files, so each file needs a name of its own.}
 
 \item{mesos_df}{List of data frames where each is a mesos variable, optionally
 with a variable label indicating its pretty name. The values in the first
-column are the mesos groups, and NA among them is silently ignored,
-dropping the row. An optional second column gives each group's
+column are the mesos groups. A row where it is NA is left out, and the
+function says how many it left out, and returns them in \code{left_out}.
+\code{\link[=mesos_df_from_data]{mesos_df_from_data()}} makes this list from the data of the survey,
+leaving out groups with too few respondents. An optional second column
+gives each group's
 abbreviation, which names its folder; supply one for every group, as an
 abbreviation that is NA or empty is an error naming the group it belongs
 to. Omit the column entirely to have abbreviations generated from the
@@ -77,6 +80,12 @@ of a Quarto website. The default, \code{FALSE}, writes \code{search: false} to t
 that the pages below them are left out of the search. With \code{TRUE}, the
 setting is not written, and a run with \code{TRUE} takes out what an earlier
 run wrote.}
+}
+\value{
+A list with \code{files_renamed}, which is \code{files_to_process}, and
+\code{left_out}, a data frame of the rows of \code{mesos_df} that were left out,
+with the columns \code{mesos_var}, \code{group} (\code{NA}), \code{n} (the number of rows)
+and \code{reason}. It has no rows when nothing was left out.
 }
 \description{
 Simply create qmd-files and yml-files for mesos reports
