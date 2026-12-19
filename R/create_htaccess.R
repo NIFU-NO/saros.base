@@ -121,7 +121,9 @@ Require valid-user'
         ".htaccess"
       )
 
-      writeLines(text = content, con = outpath)
+      # As UTF-8 bytes, so that a non-ASCII letter in the path or the folder
+      # name stays UTF-8 in a locale that is not (#362).
+      writeLines(text = enc2utf8(content), con = outpath, useBytes = TRUE)
 
       ### .htpasswd
 
