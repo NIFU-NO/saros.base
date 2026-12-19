@@ -110,13 +110,40 @@ test_that("a user with an empty password stops, and the main file is left alone"
   file <- local_main_file(c(a = "", b = "xy"))
   before <- readLines(file)
   for (append_users in c(TRUE, FALSE)) {
+    # `new` comes first, so that it would be added before the stop on `a`.
     expect_error(
       refer_main_password_file(
-        x = file, usernames = c("b", "a"), log_rounds = 4,
+        x = file, usernames = c("new", "b", "a"), log_rounds = 4,
         append_users = append_users, password_input = "8"
       ),
       "has an empty password"
     )
     expect_identical(readLines(file), before)
   }
+})
+
+test_that("the main file is read as UTF-8 in a locale that is not UTF-8 (#355)", {
+  # write_htpasswd_file() writes UTF-8, so the file has to be read as UTF-8
+  # too, or a password with non-ASCII letters changes when a user is added.
+  old <- Sys.getlocale("LC_CTYPE")
+  withr::defer(Sys.setlocale("LC_CTYPE", old))
+  candidates <- c("English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1", "C")
+  set <- FALSE
+  for (loc in candidates) {
+    if (nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc))) && !isTRUE(l10n_info()[["UTF-8"]])) {
+      set <- TRUE
+      break
+    }
+  }
+  skip_if_not(set, "No locale that is not UTF-8 could be set.")
+
+  password <- tricky_passwords[["h"]]
+  file <- local_main_file(c(h = password))
+  expect_identical(read_main_password_file(file)$password, password)
+
+  suppressWarnings(append_main_password_file(x = file, usernames = "new", plaintext_passwords = "abc"))
+  expect_identical(
+    charToRaw(readLines(file, encoding = "UTF-8")[2]),
+    charToRaw(enc2utf8(paste0("h:", password)))
+  )
 })

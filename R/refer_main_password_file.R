@@ -20,6 +20,17 @@ refer_main_password_file <- function(x = ".main_htpasswd_private",
   # Get passwords for matched users (NA for unmatched)
   passwords <- master_table$password[indices]
 
+  # A user who is in the file without a password cannot be given a new one:
+  # it would not be added to the file, since the user is there already, so
+  # nobody would know it. Checked for all users before any is added.
+  empty <- !is.na(indices) & (is.na(passwords) | !nzchar(passwords))
+  if (any(empty)) {
+    cli::cli_abort(c(
+      "{.val {unique(usernames[empty])}} {?has/have} an empty password in {.file {x}}.",
+      "i" = "Write a password after the {.code :} on the line of each."
+    ))
+  }
+
   # Process each user
   out <-
     lapply(seq_along(usernames), FUN = function(i) {
@@ -29,16 +40,6 @@ refer_main_password_file <- function(x = ".main_htpasswd_private",
       # Check for duplicates (shouldn't happen with match, but keep for safety)
       if (sum(master_table$username == user, na.rm = TRUE) > 1) {
         cli::cli_abort("Multiple entries found for username {user}.")
-      }
-
-      # A user who is in the file without a password cannot be given a new
-      # one: it would not be added to the file, since the user is there
-      # already, so nobody would know it.
-      if (!is.na(indices[i]) && (is.na(passwd) || !nzchar(passwd))) {
-        cli::cli_abort(c(
-          "{.val {user}} has an empty password in {.file {x}}.",
-          "i" = "Write a password after the {.code :} on the line of {.val {user}}."
-        ))
       }
 
       if (is.na(passwd) || !rlang::is_string(passwd) || nchar(passwd) == 0) {
