@@ -84,7 +84,7 @@ create_htaccess <-
   function(remote_basepath = "/home/",
            local_basepath = fs::path(tempdir(), "_site"),
            rel_path_base_to_parent_of_user_restricted_folder = fs::path(tempdir(), "Reports", "2022", "Mesos"),
-           local_main_password_path = ".main_htpasswd_public",
+           session,
            username_folder_matching_df = NULL,
            universal_usernames = c("admin"),
            log_rounds = 12,
@@ -127,8 +127,8 @@ Require valid-user'
 
       ### .htpasswd
 
-      credentials <- refer_main_password_file(
-        x = local_main_password_path,
+      credentials <- refer_password_store(
+        session = session,
         usernames = folders$users[[k]],
         log_rounds = log_rounds,
         append_users = append_users,
@@ -147,8 +147,7 @@ Require valid-user'
           parent,
           folder_name,
           ".htpasswd"
-        ),
-        header = FALSE
+        )
       )
     })
 

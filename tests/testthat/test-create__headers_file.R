@@ -13,12 +13,9 @@ testthat::test_that("create__headers_file creates _headers file with correct for
   dir.create(file.path(abs_mesos_path, "folder2"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("folder1", "folder2", "admin"), 
-                   password = c("pass1", "pass2", "adminpass")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("folder1", "folder2", "admin"),
+    passwords = c("pass1", "pass2", "adminpass")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -28,7 +25,7 @@ testthat::test_that("create__headers_file creates _headers file with correct for
     remote_basepath = "/home",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -67,12 +64,9 @@ testthat::test_that("create__headers_file includes correct authentication format
   dir.create(file.path(abs_path, "secure_folder"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("secure_folder", "admin"), 
-                   password = c("pass1", "adminpass")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("secure_folder", "admin"),
+    passwords = c("pass1", "adminpass")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -82,7 +76,7 @@ testthat::test_that("create__headers_file includes correct authentication format
     remote_basepath = "/home",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -129,12 +123,9 @@ testthat::test_that("create__headers_file works with username_folder_matching_df
   )
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("john", "jane", "bob", "admin"), 
-                   password = c("p1", "p2", "p3", "adm")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("john", "jane", "bob", "admin"),
+    passwords = c("p1", "p2", "p3", "adm")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -144,7 +135,7 @@ testthat::test_that("create__headers_file works with username_folder_matching_df
     remote_basepath = "/var/www",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = matching_df,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -192,12 +183,9 @@ testthat::test_that("create__headers_file includes universal usernames in all fo
   dir.create(file.path(abs_path, "area2"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("area1", "area2", "superadmin", "moderator"), 
-                   password = c("p1", "p2", "super", "mod")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("area1", "area2", "superadmin", "moderator"),
+    passwords = c("p1", "p2", "super", "mod")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -207,7 +195,7 @@ testthat::test_that("create__headers_file includes universal usernames in all fo
     remote_basepath = "/home",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = NULL,
     universal_usernames = c("superadmin", "moderator"),
     log_rounds = 4,
@@ -247,12 +235,9 @@ testthat::test_that("create__headers_file creates proper file paths", {
   
   dir.create(file.path(abs_path, "target"), recursive = TRUE, showWarnings = FALSE)
   
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("target", "admin"), 
-                   password = c("pass", "adm")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("target", "admin"),
+    passwords = c("pass", "adm")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -261,7 +246,7 @@ testthat::test_that("create__headers_file creates proper file paths", {
     remote_basepath = "/home",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    local_main_password_path = password_file,
+    session = saros.base:::password_session(password_store),
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,

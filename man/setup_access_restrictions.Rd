@@ -10,14 +10,15 @@ setup_access_restrictions(
   rel_path_base_to_parent_of_user_restricted_folder = file.path("Reports", "2022",
     "Mesos"),
   warn = TRUE,
-  local_main_password_path = ".main_htpasswd_public",
+  password_store,
   username_folder_matching_df = NULL,
   universal_usernames = c("admin"),
   log_rounds = 12,
   append_users = TRUE,
   password_input = "prompt",
   type = c("netlify", "apache"),
-  create_main_htaccess = FALSE
+  create_main_htaccess = FALSE,
+  local_main_password_path = NULL
 )
 }
 \arguments{
@@ -30,12 +31,13 @@ from basepath to the folder where the restricted folders are located. (E.g. the 
 
 \item{warn}{Flag. Whether to provide warning or error if paths do not exist.}
 
-\item{local_main_password_path}{String. Path to main file containing all
-usernames and passwords formatted with a colon between username and password.
-The first line is the header \code{username:password}. Each line is split
-at its first colon, so a password can hold any character, a colon
-included. Empty lines and lines that start with \verb{#} are skipped. A
-user with an empty password stops the function.}
+\item{password_store}{The encrypted store that holds the usernames and
+passwords, made with \code{\link[=password_store_keepassxc]{password_store_keepassxc()}} or
+\code{\link[=password_store_keyring]{password_store_keyring()}}. It is read once per call, when the first
+password is needed, and new users are added to it (see
+\code{append_users}). A user with an empty password stops the function.
+\code{\link[=copy_passwords_to_store]{copy_passwords_to_store()}} copies the users of a plain-text
+password file into a store.}
 
 \item{username_folder_matching_df}{Data frame. If NULL (default), will use
 folder names as usernames. Otherwise, a data frame with two columns:
@@ -48,7 +50,7 @@ name, the function stops, and the path tells them apart. A folder
 can have several rows, one for each user, and a user can have
 several folders. A missing or empty value stops the function.}
 
-\item{universal_usernames}{Character vector. Usernames in local_main_htpasswd_path
+\item{universal_usernames}{Character vector. Usernames in \code{password_store}
 who have access to every restricted folder. A restricted folder that
 would have no user at all stops the function.}
 
@@ -56,7 +58,7 @@ would have no user at all stops the function.}
 more time consuming and harder to brute-force.}
 
 \item{append_users}{Boolean, if TRUE (default) will create new users and add them
-to local_main_password_path. See also password_input.}
+to \code{password_store}. See also password_input.}
 
 \item{password_input}{String, either "prompt" which asks the user for input.
 Alternatively, a number stored as string for a generated random password of
@@ -70,6 +72,11 @@ not depend on \code{set.seed()} and differ on every run.}
 \item{create_main_htaccess}{Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
 Only applicable when type includes "apache". Default is FALSE.}
+
+\item{local_main_password_path}{Removed in saros.base 2.x, which no longer
+reads the passwords from a plain-text file. A call that gives it
+stops, and says how to copy the users of the file into a
+\code{password_store} and how to install the 1.x line instead.}
 }
 \value{
 String, the path to the newly created _headers-file or .htaccess files.

@@ -1,26 +1,19 @@
-testthat::test_that("refer_main_password_file", {
-  file <- tempfile(fileext = ".htpasswd_private")
-  saros.base:::write_htpasswd_file(x = data.frame(username = "test", password = "test"), file = file)
+testthat::test_that("refer_password_store", {
+  session <- memory_session(test = "test")
   if (interactive()) {
-    saros.base:::refer_main_password_file(x = file, usernames = "test2", append_users = TRUE, password_input = "prompt") |>
+    saros.base:::refer_password_store(session, usernames = "test2", append_users = TRUE, password_input = "prompt") |>
       testthat::expect_equal(expected = NULL)
   }
-  saros.base:::refer_main_password_file(x = file, usernames = "test3", append_users = TRUE, password_input = "12") |>
+  saros.base:::refer_password_store(session, usernames = "test3", append_users = TRUE, password_input = "12") |>
     testthat::expect_type("character")
 })
 
-testthat::test_that("refer_main_password_file vectorization works with multiple users", {
-  # Create a password file with multiple users
-  file <- tempfile(fileext = ".htpasswd_private")
-  users_df <- data.frame(
-    username = c("user1", "user2", "user3"),
-    password = c("pass1", "pass2", "pass3")
-  )
-  saros.base:::write_htpasswd_file(x = users_df, file = file, header = TRUE)
+testthat::test_that("refer_password_store vectorization works with multiple users", {
+  session <- memory_session(user1 = "pass1", user2 = "pass2", user3 = "pass3")
 
   # Test retrieving multiple existing users at once
-  result <- saros.base:::refer_main_password_file(
-    x = file,
+  result <- saros.base:::refer_password_store(
+    session,
     usernames = c("user1", "user2", "user3")
   )
 
@@ -29,8 +22,8 @@ testthat::test_that("refer_main_password_file vectorization works with multiple 
   testthat::expect_named(result, c("user1", "user2", "user3"))
 
   # Test retrieving a subset of users
-  result_subset <- saros.base:::refer_main_password_file(
-    x = file,
+  result_subset <- saros.base:::refer_password_store(
+    session,
     usernames = c("user2", "user3")
   )
 
@@ -39,8 +32,8 @@ testthat::test_that("refer_main_password_file vectorization works with multiple 
   testthat::expect_named(result_subset, c("user2", "user3"))
 
   # Test single user (still works)
-  result_single <- saros.base:::refer_main_password_file(
-    x = file,
+  result_single <- saros.base:::refer_password_store(
+    session,
     usernames = "user1"
   )
 
@@ -49,19 +42,14 @@ testthat::test_that("refer_main_password_file vectorization works with multiple 
   testthat::expect_named(result_single, "user1")
 })
 
-testthat::test_that("refer_main_password_file handles missing users correctly", {
-  # Create a password file with some users
-  file <- tempfile(fileext = ".htpasswd_private")
-  users_df <- data.frame(
-    username = c("existing1", "existing2"),
-    password = c("pass1", "pass2")
-  )
-  saros.base:::write_htpasswd_file(x = users_df, file = file, header = TRUE)
+testthat::test_that("refer_password_store handles missing users correctly", {
+  store <- memory_store(existing1 = "pass1", existing2 = "pass2")
+  session <- saros.base:::password_session(store)
 
   # Test error when user not found and append_users = FALSE
   testthat::expect_error(
-    saros.base:::refer_main_password_file(
-      x = file,
+    saros.base:::refer_password_store(
+      session,
       usernames = "nonexistent",
       append_users = FALSE
     ),
@@ -69,8 +57,8 @@ testthat::test_that("refer_main_password_file handles missing users correctly", 
   )
 
   # Test appending new user with generated password
-  result <- saros.base:::refer_main_password_file(
-    x = file,
+  result <- saros.base:::refer_password_store(
+    session,
     usernames = "newuser",
     append_users = TRUE,
     password_input = "8"
@@ -80,50 +68,52 @@ testthat::test_that("refer_main_password_file handles missing users correctly", 
   testthat::expect_length(result, 1)
   testthat::expect_named(result, "newuser")
 
-  # Verify the user was actually added to the file
-  updated_table <- saros.base:::read_main_password_file(file = file)
-  testthat::expect_true("newuser" %in% updated_table$username)
+  # Verify the user was actually added to the store, with the password hashed
+  added <- memory_users(store)
+  testthat::expect_true("newuser" %in% added$username)
+  testthat::expect_true(bcrypt::checkpw(added$password[added$username == "newuser"], result[["newuser"]]))
 })
 
 testthat::test_that("setup_access_restrictions validates arguments correctly", {
   testthat::skip_if_not_installed("fs")
-  
+
   # Test that invalid username_folder_matching_df is rejected
   temp_base <- tempdir()
   test_dir <- file.path(temp_base, "test_validate", paste0("run_", as.integer(Sys.time())))
   local_base <- file.path(test_dir, "_site")
-  
+
   dir.create(local_base, recursive = TRUE, showWarnings = FALSE)
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
-  
+
   # Invalid dataframe - wrong columns
   bad_df <- data.frame(wrong = "col1", names = "col2")
-  
+
   testthat::expect_error(
     setup_access_restrictions(
       remote_basepath = "/home",
       local_basepath = local_base,
       rel_path_base_to_parent_of_user_restricted_folder = "test",
-      local_main_password_path = ".test",
+      password_store = memory_store(),
       username_folder_matching_df = bad_df,
       type = "netlify"
     ),
     "username_folder_matching_df"
   )
-  
+
   # Not a dataframe
   testthat::expect_error(
     setup_access_restrictions(
       remote_basepath = "/home",
       local_basepath = local_base,
       rel_path_base_to_parent_of_user_restricted_folder = "test",
-      local_main_password_path = ".test",
+      password_store = memory_store(),
       username_folder_matching_df = list(a = 1, b = 2),
       type = "netlify"
     ),
     "username_folder_matching_df"
   )
 })
+
 
 testthat::test_that("setup_access_restrictions creates netlify _headers file", {
   testthat::skip_if_not_installed("fs")
@@ -138,12 +128,9 @@ testthat::test_that("setup_access_restrictions creates netlify _headers file", {
   dir.create(file.path(abs_path, "folder1"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("folder1", "admin"), 
-                   password = c("pass1", "adminpass")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("folder1", "admin"),
+    passwords = c("pass1", "adminpass")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -154,7 +141,7 @@ testthat::test_that("setup_access_restrictions creates netlify _headers file", {
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
     warn = FALSE,
-    local_main_password_path = password_file,
+    password_store = password_store,
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -181,12 +168,9 @@ testthat::test_that("setup_access_restrictions creates apache .htaccess files", 
   dir.create(file.path(abs_path, "folder1"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("folder1", "admin"), 
-                   password = c("pass1", "adminpass")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("folder1", "admin"),
+    passwords = c("pass1", "adminpass")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -197,7 +181,7 @@ testthat::test_that("setup_access_restrictions creates apache .htaccess files", 
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
     warn = FALSE,
-    local_main_password_path = password_file,
+    password_store = password_store,
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -228,12 +212,9 @@ testthat::test_that("setup_access_restrictions can create both types simultaneou
   dir.create(file.path(abs_path, "area1"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("area1", "admin"), 
-                   password = c("pass1", "adminpass")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("area1", "admin"),
+    passwords = c("pass1", "adminpass")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -244,7 +225,7 @@ testthat::test_that("setup_access_restrictions can create both types simultaneou
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
     warn = FALSE,
-    local_main_password_path = password_file,
+    password_store = password_store,
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -275,12 +256,9 @@ testthat::test_that("setup_access_restrictions handles multiple rel_paths", {
   dir.create(file.path(local_base, rel_path2, "folder2"), recursive = TRUE, showWarnings = FALSE)
   
   # Create password file
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("folder1", "folder2", "admin"), 
-                   password = c("p1", "p2", "adm")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("folder1", "folder2", "admin"),
+    passwords = c("p1", "p2", "adm")
   )
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
@@ -291,7 +269,7 @@ testthat::test_that("setup_access_restrictions handles multiple rel_paths", {
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = c(rel_path1, rel_path2),
     warn = FALSE,
-    local_main_password_path = password_file,
+    password_store = password_store,
     username_folder_matching_df = NULL,
     universal_usernames = "admin",
     log_rounds = 4,
@@ -315,12 +293,9 @@ testthat::test_that("setup_access_restrictions removes only trailing slashes fro
   rel_path <- "test"
   dir.create(file.path(local_base, rel_path, "folder1"), recursive = TRUE)
 
-  password_file <- file.path(test_dir, ".test_htpasswd")
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("folder1", "admin"),
-                   password = c("p1", "adm")),
-    file = password_file,
-    header = TRUE
+  password_store <- saros.base:::password_store_memory(
+    usernames = c("folder1", "admin"),
+    passwords = c("p1", "adm")
   )
 
   auth_user_file <- function(remote_basepath) {
@@ -329,7 +304,7 @@ testthat::test_that("setup_access_restrictions removes only trailing slashes fro
       local_basepath = local_base,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path,
       warn = FALSE,
-      local_main_password_path = password_file,
+      password_store = password_store,
       username_folder_matching_df = NULL,
       universal_usernames = "admin",
       log_rounds = 4,

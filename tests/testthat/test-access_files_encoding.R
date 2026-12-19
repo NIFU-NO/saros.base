@@ -18,11 +18,7 @@ test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is no
     root <- withr::local_tempdir()
     site <- file.path(root, "_site")
     for (p in c("Mesos/a", "Mesos/b")) dir.create(file.path(site, p), recursive = TRUE)
-    main_file <- file.path(root, "pw")
-    saros.base:::write_htpasswd_file(
-      data.frame(username = c("a", "b", user), password = c("pa", "pb", "pc")),
-      file = main_file, header = TRUE
-    )
+    store <- saros.base:::password_store_memory(c("a", "b", user), c("pa", "pb", "pc"))
 
     if (!nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc))) ||
       isTRUE(l10n_info()[["UTF-8"]])) {
@@ -32,7 +28,7 @@ test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is no
     setup_access_restrictions(
       remote_basepath = basepath, local_basepath = site,
       rel_path_base_to_parent_of_user_restricted_folder = "Mesos", warn = FALSE,
-      local_main_password_path = main_file, universal_usernames = user,
+      password_store = store, universal_usernames = user,
       log_rounds = 4, append_users = FALSE, password_input = "8",
       type = c("netlify", "apache")
     )

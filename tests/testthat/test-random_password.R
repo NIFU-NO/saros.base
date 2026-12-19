@@ -6,25 +6,24 @@
 # the same passwords, which anyone who knew the seed and the order of the users
 # could recreate. Drawing from it also advanced the session's random stream.
 #
-# The first three tests go through `refer_main_password_file()` and
-# `setup_access_restrictions()`, not `random_password()` alone, because the
-# defect was in what those functions called. A test of the helper by itself
-# would pass with the old `sample()` call still in place.
+# The first three tests go through `refer_password_store()` (before 2.x
+# `refer_main_password_file()`) and `setup_access_restrictions()`, not
+# `random_password()` alone, because the defect was in what those functions
+# called. A test of the helper by itself would pass with the old `sample()`
+# call still in place.
 
-# The password generated for one new user, read back from the main password
-# file. `log_rounds = 4` keeps bcrypt fast; it has no bearing on the password.
-generated_password <- function(user = "new_user", length = "12",
-                               envir = parent.frame()) {
-  file <- withr::local_tempfile(.local_envir = envir)
-  writeLines("username:password", file)
-  saros.base:::refer_main_password_file(
-    x = file,
+# The password generated for one new user, read back from the password store.
+# `log_rounds = 4` keeps bcrypt fast; it has no bearing on the password.
+generated_password <- function(user = "new_user", length = "12") {
+  store <- memory_store()
+  saros.base:::refer_password_store(
+    saros.base:::password_session(store),
     usernames = user,
     append_users = TRUE,
     password_input = length,
     log_rounds = 4
   )
-  table <- saros.base:::read_main_password_file(file = file)
+  table <- memory_users(store)
   table$password[table$username == user]
 }
 
@@ -58,19 +57,18 @@ testthat::test_that("setup_access_restrictions() passwords do not repeat after s
     root <- withr::local_tempdir()
     site <- file.path(root, "_site")
     dir.create(file.path(site, "Reports", "Mesos", "school_a"), recursive = TRUE)
-    main_pw <- file.path(root, "main_pw")
-    writeLines("username:password", main_pw)
+    store <- memory_store()
     set.seed(2026)
     suppressMessages(saros.base::setup_access_restrictions(
       local_basepath = site,
       rel_path_base_to_parent_of_user_restricted_folder = "Reports/Mesos",
-      local_main_password_path = main_pw,
+      password_store = store,
       universal_usernames = character(),
       password_input = "12",
       log_rounds = 4,
       type = type
     ))
-    saros.base:::read_main_password_file(file = main_pw)
+    memory_users(store)
   }
 
   withr::local_preserve_seed()

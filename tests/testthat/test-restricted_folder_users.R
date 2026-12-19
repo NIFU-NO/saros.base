@@ -8,13 +8,6 @@ local_access_site <- function(envir = parent.frame()) {
   for (p in c("nested/nord/syk", "nested/sor/syk", "nested/sor/hus")) {
     dir.create(file.path(site, p), recursive = TRUE)
   }
-  saros.base:::write_htpasswd_file(
-    x = data.frame(
-      username = c("nord", "sor", "hus", "syk", "admin"),
-      password = c("n", "s", "h", "y", "a")
-    ),
-    file = file.path(root, "passwords"), header = TRUE
-  )
   root
 }
 
@@ -22,7 +15,8 @@ restrict_access <- function(root, map, type, universal = "admin", parents = c("n
   saros.base::setup_access_restrictions(
     remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
     rel_path_base_to_parent_of_user_restricted_folder = parents,
-    warn = FALSE, local_main_password_path = file.path(root, "passwords"),
+    warn = FALSE,
+    password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
     username_folder_matching_df = map, universal_usernames = universal,
     log_rounds = 4, append_users = FALSE, password_input = "8", type = type
   )
