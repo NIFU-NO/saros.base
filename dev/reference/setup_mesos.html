@@ -106,8 +106,11 @@ are named after the files, so each file needs a name of its own.</p></dd>
 <dt id="arg-mesos-df">mesos_df<a class="anchor" aria-label="anchor" href="#arg-mesos-df"></a></dt>
 <dd><p>List of data frames where each is a mesos variable, optionally
 with a variable label indicating its pretty name. The values in the first
-column are the mesos groups, and NA among them is silently ignored,
-dropping the row. An optional second column gives each group's
+column are the mesos groups. A row where it is NA is left out, and the
+function says how many it left out, and returns them in <code>left_out</code>.
+<code><a href="mesos_df_from_data.html">mesos_df_from_data()</a></code> makes this list from the data of the survey,
+leaving out groups with too few respondents. An optional second column
+gives each group's
 abbreviation, which names its folder; supply one for every group, as an
 abbreviation that is NA or empty is an error naming the group it belongs
 to. Omit the column entirely to have abbreviations generated from the
@@ -157,6 +160,13 @@ setting is not written, and a run with <code>TRUE</code> takes out what an earli
 run wrote.</p></dd>
 
 </dl></div>
+    <div class="section level2">
+    <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
+    <p>A list with <code>files_renamed</code>, which is <code>files_to_process</code>, and
+<code>left_out</code>, a data frame of the rows of <code>mesos_df</code> that were left out,
+with the columns <code>mesos_var</code>, <code>group</code> (<code>NA</code>), <code>n</code> (the number of rows)
+and <code>reason</code>. It has no rows when nothing was left out.</p>
+    </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>

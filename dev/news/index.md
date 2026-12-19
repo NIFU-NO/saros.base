@@ -144,6 +144,23 @@ behave differently is listed here as it lands.
   KeePassXC, through the processx package, and its password is asked for
   once per call and never written to a file. The processx and keyring
   packages are suggested, not required.
+- The functions now say which mesos groups they leave out, and why
+  ([\#211](https://github.com/NIFU-NO/saros.base/issues/211)). The new
+  [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+  makes the `mesos_df` for
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  from the data of the survey. It leaves out the groups with fewer than
+  `min_n` respondents and the respondents with no group, and lists them
+  in a message and in the table `left_out`.
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  leaves out the rows of `mesos_df` whose group is NA, and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  the group names that are NA or empty. Both did so silently before. Now
+  they say how many they left out of each mesos variable and return them
+  as `left_out`.
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  warns about the rows of `username_folder_matching_df` that fit none of
+  the restricted folders. It left those out silently before.
 
 ### Bug fixes
 

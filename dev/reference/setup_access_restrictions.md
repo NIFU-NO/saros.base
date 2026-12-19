@@ -67,7 +67,8 @@ setup_access_restrictions(
   folders: where several parents have a folder of that name, the
   function stops, and the path tells them apart. A folder can have
   several rows, one for each user, and a user can have several folders.
-  A missing or empty value stops the function.
+  A missing or empty value stops the function. A row that fits none of
+  the restricted folders is left out, with a warning that lists it.
 
 - universal_usernames:
 

@@ -112,7 +112,13 @@ setup_mesos_structure(
 
 ## Value
 
-Invisibly returns a list with information about created files.
+Invisibly returns a list with `main_directory`, `files_to_process`,
+`mesos_df` (the groups as the data frames that
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+takes) and `left_out`. A group name that is NA or empty is left out, and
+the function says how many it left out of each mesos variable.
+`left_out` is a data frame of them, with the columns `mesos_var`,
+`group` (`NA`), `n` and `reason`, and no rows when nothing was left out.
 
 ## Examples
 

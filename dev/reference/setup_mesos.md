@@ -49,8 +49,11 @@ setup_mesos(
 
   List of data frames where each is a mesos variable, optionally with a
   variable label indicating its pretty name. The values in the first
-  column are the mesos groups, and NA among them is silently ignored,
-  dropping the row. An optional second column gives each group's
+  column are the mesos groups. A row where it is NA is left out, and the
+  function says how many it left out, and returns them in `left_out`.
+  [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+  makes this list from the data of the survey, leaving out groups with
+  too few respondents. An optional second column gives each group's
   abbreviation, which names its folder; supply one for every group, as
   an abbreviation that is NA or empty is an error naming the group it
   belongs to. Omit the column entirely to have abbreviations generated
@@ -99,3 +102,10 @@ setup_mesos(
   group, so that the pages below them are left out of the search. With
   `TRUE`, the setting is not written, and a run with `TRUE` takes out
   what an earlier run wrote.
+
+## Value
+
+A list with `files_renamed`, which is `files_to_process`, and
+`left_out`, a data frame of the rows of `mesos_df` that were left out,
+with the columns `mesos_var`, `group` (`NA`), `n` (the number of rows)
+and `reason`. It has no rows when nothing was left out.
