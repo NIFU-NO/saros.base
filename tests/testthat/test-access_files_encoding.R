@@ -1,0 +1,53 @@
+test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is not UTF-8 (#362)", {
+  # The files are written as UTF-8 bytes. Before, cat() and writeLines()
+  # went through the native encoding, which wrote a letter that the locale
+  # lacks (in C) as the text "<U+00E5>".
+  old <- Sys.getlocale("LC_CTYPE")
+  withr::defer(Sys.setlocale("LC_CTYPE", old))
+  user <- intToUtf8(c(98, 108, 0xE5)) # "bla" with a ring above the a
+  basepath <- paste0("/var/www/", user)
+  has_bytes <- function(file, text) {
+    grepl(text, rawToChar(readBin(file, "raw", 1e5)), fixed = TRUE, useBytes = TRUE)
+  }
+
+  candidates <- c("C", "English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1")
+  tried <- character()
+  for (loc in candidates) {
+    Sys.setlocale("LC_CTYPE", old)
+    root <- withr::local_tempdir()
+    site <- file.path(root, "_site")
+    for (p in c("Mesos/a", "Mesos/b")) dir.create(file.path(site, p), recursive = TRUE)
+    main_file <- file.path(root, "pw")
+    saros.base:::write_htpasswd_file(
+      data.frame(username = c("a", "b", user), password = c("pa", "pb", "pc")),
+      file = main_file, header = TRUE
+    )
+
+    if (!nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", loc))) ||
+      isTRUE(l10n_info()[["UTF-8"]])) {
+      next
+    }
+    tried <- c(tried, loc)
+    setup_access_restrictions(
+      remote_basepath = basepath, local_basepath = site,
+      rel_path_base_to_parent_of_user_restricted_folder = "Mesos", warn = FALSE,
+      local_main_password_path = main_file, universal_usernames = user,
+      log_rounds = 4, append_users = FALSE, password_input = "8",
+      type = c("netlify", "apache")
+    )
+    Sys.setlocale("LC_CTYPE", old)
+
+    headers <- file.path(site, "_headers")
+    htaccess <- file.path(site, "Mesos", "a", ".htaccess")
+    # Positive controls: the files hold the rules at all.
+    expect_true(has_bytes(headers, "Mesos/a/*"), info = loc)
+    expect_true(has_bytes(htaccess, "AuthUserFile"), info = loc)
+
+    expect_true(has_bytes(headers, enc2utf8(paste0(" ", user, ":$2"))), info = loc)
+    expect_true(has_bytes(htaccess, enc2utf8(paste0('"', basepath, "/Mesos/a/.htpasswd\""))), info = loc)
+    expect_false(has_bytes(headers, "<U+"), info = loc)
+    expect_false(has_bytes(htaccess, "<U+"), info = loc)
+  }
+  Sys.setlocale("LC_CTYPE", old)
+  skip_if(length(tried) == 0, "No locale that is not UTF-8 could be set.")
+})

@@ -37,7 +37,12 @@ create__headers_file <- function(remote_basepath = "/home/", # Not used in this 
 
   out_file <- stringi::stri_c(local_basepath, .Platform$file.sep, "_headers") # No file.path because of _headers lacking extension
   out <- unlist(out)
-  cat(out, file = out_file, sep = "\n")
+  # Written as UTF-8 bytes. cat() went through the native encoding, so in a
+  # locale that lacks a letter of a username it wrote the text "<U+00E5>" in
+  # its place (#362). The bytes are otherwise those cat(sep = "\n") wrote,
+  # which is a newline alone when there are no folders.
+  if (length(out) == 0) out <- ""
+  writeLines(enc2utf8(out), out_file, useBytes = TRUE)
 
   out_file
 }
