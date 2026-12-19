@@ -1,7 +1,7 @@
 create__headers_file <- function(remote_basepath = "/home/", # Not used in this function, included for consistency
                                  local_basepath = fs::path(tempdir(), "_site"),
                                  rel_path_base_to_parent_of_user_restricted_folder = fs::path(tempdir(), "Reports", "2022", "Mesos"),
-                                 local_main_password_path = ".main_htpasswd_public",
+                                 session,
                                  username_folder_matching_df = NULL,
                                  universal_usernames = c("admin"),
                                  log_rounds = 12,
@@ -18,8 +18,8 @@ create__headers_file <- function(remote_basepath = "/home/", # Not used in this 
     lapply(seq_len(nrow(folders)), FUN = function(k) {
       user_names <- folders$users[[k]]
 
-      credentials <- refer_main_password_file(
-        x = local_main_password_path,
+      credentials <- refer_password_store(
+        session = session,
         usernames = user_names,
         log_rounds = log_rounds,
         append_users = append_users,

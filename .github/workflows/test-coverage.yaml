@@ -29,6 +29,13 @@ jobs:
           extra-packages: any::covr, any::xml2
           needs: coverage
 
+      # keepassxc-cli, so that the tests of password_store_keepassxc() run.
+      - name: Install KeePassXC
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends keepassxc
+          keepassxc-cli --version
+
       - name: Test coverage
         run: |
           cov <- covr::package_coverage(

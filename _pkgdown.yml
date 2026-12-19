@@ -43,6 +43,8 @@ reference:
   contents:
   - setup_access_restrictions
   - create_email_credentials
+  - password_store_keepassxc
+  - copy_passwords_to_store
   - detect_malformed_quarto_project
 - title: Project startup tools - main wrapper functions
   desc: For project templates (might be dropped in favour of 3rd party packages focusing

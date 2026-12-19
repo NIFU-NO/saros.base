@@ -8,11 +8,12 @@ create_email_credentials(
   email_data_frame,
   email_col = "email",
   username_col = "username",
-  local_main_password_path = ".htpasswd_private",
+  password_store,
   ignore_missing_emails = FALSE,
   email_body = "Login credentials are \\nUsername: {username},\\nPassword: {password}",
   email_subject = "User credentials for website example.net.",
-  ...
+  ...,
+  local_main_password_path = NULL
 )
 }
 \arguments{
@@ -22,13 +23,20 @@ create_email_credentials(
 
 \item{username_col}{String, name of username column in email_data_frame}
 
-\item{local_main_password_path}{Path to a local .htpasswd file containing username:password header and : as separator.}
+\item{password_store}{The encrypted store that holds the usernames and
+passwords, made with \code{\link[=password_store_keepassxc]{password_store_keepassxc()}} or
+\code{\link[=password_store_keyring]{password_store_keyring()}}, as for \code{\link[=setup_access_restrictions]{setup_access_restrictions()}}.}
 
-\item{ignore_missing_emails}{Flag, defaults to FALSE. Whether usernames existing in password file but not email file will result in warnings.}
+\item{ignore_missing_emails}{Flag, defaults to FALSE. Whether usernames existing in the password store but not email file will result in warnings.}
 
-\item{email_body, email_subject}{String, subject line and email body respectively. Supports glue syntax referring to columns found in the email data frame or password file.}
+\item{email_body, email_subject}{String, subject line and email body respectively. Supports glue syntax referring to columns found in the email data frame, and to \code{password}.}
 
 \item{...}{Dynamic dots forwarded to quarto::quarto_render}
+
+\item{local_main_password_path}{Removed in saros.base 2.x, which no longer
+reads the passwords from a plain-text file. A call that gives it stops,
+and says how to copy the users of the file into a \code{password_store} and
+how to install the 1.x line instead.}
 }
 \value{
 Data.frame

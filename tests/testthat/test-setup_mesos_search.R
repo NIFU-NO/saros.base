@@ -112,10 +112,6 @@ local_site_with_search <- function(hrefs, parent = "Mesos", envir = parent.frame
     )
   })
   jsonlite::write_json(entries, file.path(site, "search.json"), auto_unbox = TRUE, pretty = TRUE)
-  saros.base:::write_htpasswd_file(
-    x = data.frame(username = c("A", "B", "admin"), password = c("a", "b", "c")),
-    file = file.path(root, "passwords"), header = TRUE
-  )
   root
 }
 
@@ -123,7 +119,7 @@ restrict <- function(root, type = "netlify", rel_path = "Mesos") {
   saros.base::setup_access_restrictions(
     remote_basepath = "/home", local_basepath = file.path(root, "_site"),
     rel_path_base_to_parent_of_user_restricted_folder = rel_path, warn = FALSE,
-    local_main_password_path = file.path(root, "passwords"), universal_usernames = "admin",
+    password_store = memory_store(A = "a", B = "b", admin = "c"), universal_usernames = "admin",
     log_rounds = 4, append_users = FALSE, password_input = "8", type = type
   )
 }

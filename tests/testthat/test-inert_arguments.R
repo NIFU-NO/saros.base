@@ -50,45 +50,40 @@ testthat::test_that("create_r_files() honours r_add_file_scope", {
 })
 
 ################################################################################
-# Password file in the format read_main_password_file() expects.
-local_password_file <- function(usernames, envir = parent.frame()) {
-  path <- withr::local_tempfile(.local_envir = envir)
-  writeLines(
-    c("username:password", paste0(usernames, ":secret", seq_along(usernames))),
-    path
-  )
-  path
+# A password store holding these users.
+local_password_store <- function(usernames) {
+  saros.base:::password_store_memory(usernames, paste0("secret", seq_along(usernames)))
 }
 
 testthat::test_that("create_email_credentials() warns about credentialled users with no email", {
   # "ada" has a password but no email address, so would silently receive nothing.
-  password_file <- local_password_file(c("ada", "grace"))
+  password_store <- local_password_store(c("ada", "grace"))
   emails <- data.frame(username = "grace", email = "grace@example.net")
 
   testthat::expect_warning(
     saros.base::create_email_credentials(
       email_data_frame = emails,
-      local_main_password_path = password_file
+      password_store = password_store
     ),
     regexp = "ada"
   )
 })
 
 testthat::test_that("create_email_credentials() honours ignore_missing_emails", {
-  password_file <- local_password_file(c("ada", "grace"))
+  password_store <- local_password_store(c("ada", "grace"))
   emails <- data.frame(username = "grace", email = "grace@example.net")
 
   testthat::expect_no_warning(
     saros.base::create_email_credentials(
       email_data_frame = emails,
-      local_main_password_path = password_file,
+      password_store = password_store,
       ignore_missing_emails = TRUE
     )
   )
 })
 
 testthat::test_that("create_email_credentials() is silent when every account has an email", {
-  password_file <- local_password_file(c("ada", "grace"))
+  password_store <- local_password_store(c("ada", "grace"))
   emails <- data.frame(
     username = c("ada", "grace"),
     email = c("ada@example.net", "grace@example.net")
@@ -97,14 +92,14 @@ testthat::test_that("create_email_credentials() is silent when every account has
   testthat::expect_no_warning(
     saros.base::create_email_credentials(
       email_data_frame = emails,
-      local_main_password_path = password_file
+      password_store = password_store
     )
   )
 })
 
 testthat::test_that("create_email_credentials() still warns in the original direction", {
   # Pre-existing behaviour: an email row with no matching password entry.
-  password_file <- local_password_file("grace")
+  password_store <- local_password_store("grace")
   emails <- data.frame(
     username = c("grace", "hopper"),
     email = c("grace@example.net", "hopper@example.net")
@@ -113,7 +108,7 @@ testthat::test_that("create_email_credentials() still warns in the original dire
   testthat::expect_warning(
     saros.base::create_email_credentials(
       email_data_frame = emails,
-      local_main_password_path = password_file
+      password_store = password_store
     ),
     regexp = "hopper"
   )
