@@ -46,7 +46,11 @@ setup_access_restrictions(
 - local_main_password_path:
 
   String. Path to main file containing all usernames and passwords
-  formatted with a colon between username and password.
+  formatted with a colon between username and password. The first line
+  is the header `username:password`. Each line is split at its first
+  colon, so a password can hold any character, a colon included. Empty
+  lines and lines that start with `#` are skipped. A user with an empty
+  password stops the function.
 
 - username_folder_matching_df:
 

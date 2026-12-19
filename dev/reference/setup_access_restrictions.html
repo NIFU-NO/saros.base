@@ -104,7 +104,11 @@ from basepath to the folder where the restricted folders are located. (E.g. the 
 
 <dt id="arg-local-main-password-path">local_main_password_path<a class="anchor" aria-label="anchor" href="#arg-local-main-password-path"></a></dt>
 <dd><p>String. Path to main file containing all
-usernames and passwords formatted with a colon between username and password.</p></dd>
+usernames and passwords formatted with a colon between username and password.
+The first line is the header <code>username:password</code>. Each line is split
+at its first colon, so a password can hold any character, a colon
+included. Empty lines and lines that start with <code>#</code> are skipped. A
+user with an empty password stops the function.</p></dd>
 
 
 <dt id="arg-username-folder-matching-df">username_folder_matching_df<a class="anchor" aria-label="anchor" href="#arg-username-folder-matching-df"></a></dt>
