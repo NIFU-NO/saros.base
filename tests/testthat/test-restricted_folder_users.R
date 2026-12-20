@@ -98,7 +98,10 @@ testthat::test_that("the rules and server paths use `/` between folders, however
   expected <- c("nested/nord/syk", "nested/sor/syk", "nested/sor/hus")
   for (parents in spellings) {
     root <- local_access_site()
-    restrict_access(root, NULL, c("netlify", "apache"), parents = parents)
+    testthat::expect_warning(
+      restrict_access(root, NULL, c("netlify", "apache"), parents = parents),
+      "Wrote the files of both Netlify and Apache"
+    )
     site <- file.path(root, "_site")
     rules <- grep("/\\*$", readLines(file.path(site, "_headers")), value = TRUE)
     testthat::expect_setequal(rules, paste0(expected, "/*"))
@@ -141,5 +144,40 @@ testthat::test_that("missing or empty values in the mapping or the universal use
     }
     root <- local_access_site()
     testthat::expect_error(restrict_access(root, NULL, type, universal = c("admin", "")), "missing or empty", info = type)
+  }
+})
+
+testthat::test_that("writing the files of both servers warns, and says which to delete (#375)", {
+  # The default writes both, as before, and warns once.
+  root <- local_access_site()
+  warnings <- testthat::capture_warnings(saros.base::setup_access_restrictions(
+    remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
+    rel_path_base_to_parent_of_user_restricted_folder = c("nested/nord", "nested/sor"),
+    warn = FALSE, local_main_password_path = file.path(root, "passwords"),
+    universal_usernames = "admin", log_rounds = 4, append_users = FALSE, password_input = "8"
+  ))
+  testthat::expect_length(warnings, 1)
+  msg <- gsub("\\s+", " ", warnings)
+  testthat::expect_match(msg, "Wrote the files of both Netlify and Apache", fixed = TRUE)
+  # cli quotes the file names, in whatever quotes the session uses.
+  testthat::expect_match(msg, "on Apache, delete \\W?_headers\\W?;")
+  testthat::expect_match(msg, "on Netlify, delete the \\W?\\.htaccess\\W? and \\W?\\.htpasswd\\W? files")
+  testthat::expect_match(msg, "type = \"netlify\"", fixed = TRUE)
+  # The files are the same as before: both servers' files are written.
+  testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
+  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htpasswd")))
+
+  # Both given, in either order, warns the same way.
+  for (type in list(c("netlify", "apache"), c("apache", "netlify"))) {
+    root <- local_access_site()
+    testthat::expect_warning(restrict_access(root, NULL, type), "Wrote the files of both Netlify and Apache", info = deparse(type))
+  }
+
+  # One server's files alone give no warning.
+  for (type in c("netlify", "apache")) {
+    root <- local_access_site()
+    testthat::expect_no_warning(restrict_access(root, NULL, type))
+    testthat::expect_true(length(files_written(root)) > 0, info = type)
   }
 })

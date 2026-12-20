@@ -33,6 +33,10 @@
 #'        not depend on `set.seed()` and differ on every run.
 #' @param type Character vector. "netlify" will create _headers file used for Netlify.
 #'        "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+#'        Both are written by default, with a warning: a site is served by
+#'        one server, and the files of the other would be files of the site
+#'        like any other. Give the one of the site, or delete the files of the
+#'        other before publishing.
 #' @param create_main_htaccess Logical. If TRUE, creates a main .htaccess file in
 #'        local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
 #'        Only applicable when type includes "apache". Default is FALSE.
@@ -103,6 +107,11 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       create_main_htaccess = create_main_htaccess
     )
   }
+  # The default writes the files of both servers into the one site, which is
+  # served by one of them (GH #375). The output stays as it is on 1.x.
+  if (any("netlify" == type) && any("apache" == type)) {
+    warn_files_of_both_servers(local_basepath)
+  }
 
   remove_restricted_pages_from_search(
     local_basepath = local_basepath,
@@ -110,6 +119,16 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
   )
 
   if (is.null(out)) invisible(out) else out
+}
+
+# Helper: Say that the files of both servers were written, and which to delete.
+warn_files_of_both_servers <- function(local_basepath) {
+  cli::cli_warn(c(
+    "Wrote the files of both Netlify and Apache into {.path {local_basepath}}: {.file _headers} for Netlify, and {.file .htaccess} and {.file .htpasswd} for Apache.",
+    "i" = "A site is served by one server, which treats the files of the other as files of the site like any other. Apache, for instance, serves {.file _headers} at {.code /_headers}.",
+    "i" = "Publish the files of one server: on Apache, delete {.file _headers}; on Netlify, delete the {.file .htaccess} and {.file .htpasswd} files.",
+    "i" = "To write the files of one server only, give {.code type = \"netlify\"} or {.code type = \"apache\"}."
+  ))
 }
 
 # Helper: Is jsonlite installed? A function of its own, so that tests can say no.
