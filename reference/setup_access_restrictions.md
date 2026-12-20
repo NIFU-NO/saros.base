@@ -88,7 +88,10 @@ setup_access_restrictions(
 
   Character vector. "netlify" will create \_headers file used for
   Netlify. "apache" will create .htaccess and .htpasswd files used for
-  general FTP-servers.
+  general FTP-servers. Both are written by default, with a warning: a
+  site is served by one server, and the files of the other would be
+  files of the site like any other. Give the one of the site, or delete
+  the files of the other before publishing.
 
 - create_main_htaccess:
 
