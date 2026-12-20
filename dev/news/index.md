@@ -125,8 +125,27 @@ behave differently is listed here as it lands.
   stops when `type` is empty or names a type it does not know
   ([\#371](https://github.com/NIFU-NO/saros.base/issues/371)). Before,
   such a value, such as a misspelling, wrote neither `_headers` nor
-  `.htaccess`, and said nothing. `type` is one or both of `"netlify"`
-  and `"apache"`, as before, and both are written by default.
+  `.htaccess`, and said nothing. `type` is `"netlify"` or `"apache"`,
+  and a call gives one of them
+  ([\#375](https://github.com/NIFU-NO/saros.base/issues/375), next
+  entry).
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  writes the files of one server per call, and `type` has no default
+  ([\#375](https://github.com/NIFU-NO/saros.base/issues/375)). The
+  default was `c("netlify", "apache")`, which put `_headers` for Netlify
+  and `.htaccess` and `.htpasswd` for Apache into the same site. A site
+  is served by one server, and that server treats the files of the other
+  as files of the site like any other: Apache, for instance, serves
+  `_headers` at `/_headers`. A call now names the server of the site,
+  `"netlify"` or `"apache"`. A call that gives no `type`, as a 1.x call
+  that relied on the default does, or that gives more than one, stops
+  before anything is written, with a message that says what to do. For a
+  site that moves to another server, run the function again with that
+  type, and delete the files of the old one. A site that was published
+  with both keeps them until they are deleted: `_headers` on Apache,
+  `.htaccess` and `.htpasswd` on Netlify. To keep the default of 1.x,
+  stay on the 1.x line: `pak::pak("NIFU-NO/saros.base@v1")` installs its
+  latest version.
 
 ### New features
 

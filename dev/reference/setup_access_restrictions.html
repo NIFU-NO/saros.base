@@ -76,7 +76,7 @@ placed in the specific subfolders.</p>
 <span>  log_rounds <span class="op">=</span> <span class="fl">12</span>,</span>
 <span>  append_users <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  password_input <span class="op">=</span> <span class="st">"prompt"</span>,</span>
-<span>  type <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"netlify"</span>, <span class="st">"apache"</span><span class="op">)</span>,</span>
+<span>  <span class="va">type</span>,</span>
 <span>  create_main_htaccess <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  local_main_password_path <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -155,16 +155,20 @@ not depend on <code><a href="https://rdrr.io/r/base/Random.html" class="external
 
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
-<dd><p>Character vector. "netlify" will create _headers file used for Netlify.
+<dd><p>String, the server of the site, which has to be given.
+"netlify" will create _headers file used for Netlify.
 "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
-Both are written by default. Any other value, or none, stops the
-function before anything is written.</p></dd>
+A call names one of them: a site is served by one server, and the
+files of another would be files of the site like any other. For a
+site that moves to another server, run the function again with that
+type, and delete the files of the old one. Any other value, more
+than one, or none, stops the function before anything is written.</p></dd>
 
 
 <dt id="arg-create-main-htaccess">create_main_htaccess<a class="anchor" aria-label="anchor" href="#arg-create-main-htaccess"></a></dt>
 <dd><p>Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
-Only applicable when type includes "apache". Default is FALSE.</p></dd>
+Only applicable when type is "apache". Default is FALSE.</p></dd>
 
 
 <dt id="arg-local-main-password-path">local_main_password_path<a class="anchor" aria-label="anchor" href="#arg-local-main-password-path"></a></dt>

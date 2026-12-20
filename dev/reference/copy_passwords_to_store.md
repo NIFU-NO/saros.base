@@ -61,6 +61,10 @@ store <- password_store_keepassxc("site_users.kdbx", group = "saros")
 copy_passwords_to_store(".main_htpasswd_public", password_store = store)
 
 # Then, in place of local_main_password_path:
-setup_access_restrictions(local_basepath = "_site", password_store = store)
+setup_access_restrictions(
+  local_basepath = "_site",
+  password_store = store,
+  type = "apache"
+)
 } # }
 ```
