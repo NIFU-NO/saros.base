@@ -9,7 +9,7 @@ setup_access_restrictions(
   local_basepath,
   rel_path_base_to_parent_of_user_restricted_folder = file.path("Reports", "2022",
     "Mesos"),
-  warn = TRUE,
+  warn = NULL,
   password_store,
   username_folder_matching_df = NULL,
   universal_usernames = c("admin"),
@@ -29,7 +29,9 @@ setup_access_restrictions(
 \item{rel_path_base_to_parent_of_user_restricted_folder}{String, relative path
 from basepath to the folder where the restricted folders are located. (E.g. the "mesos"-folder)}
 
-\item{warn}{Flag. Whether to provide warning or error if paths do not exist.}
+\item{warn}{Removed in saros.base 2.x. It never had an effect: a folder in
+\code{rel_path_base_to_parent_of_user_restricted_folder} that does not
+exist stops the function. A call that gives it stops, and says so.}
 
 \item{password_store}{The encrypted store that holds the usernames and
 passwords, made with \code{\link[=password_store_keepassxc]{password_store_keepassxc()}} or
@@ -69,7 +71,9 @@ operating system's cryptographic random number generator, so they do
 not depend on \code{set.seed()} and differ on every run.}
 
 \item{type}{Character vector. "netlify" will create _headers file used for Netlify.
-"apache" will create .htaccess and .htpasswd files used for general FTP-servers.}
+"apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+Both are written by default. Any other value, or none, stops the
+function before anything is written.}
 
 \item{create_main_htaccess}{Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).

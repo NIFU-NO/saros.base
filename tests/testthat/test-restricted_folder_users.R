@@ -15,7 +15,6 @@ restrict_access <- function(root, map, type, universal = "admin", parents = c("n
   saros.base::setup_access_restrictions(
     remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
     rel_path_base_to_parent_of_user_restricted_folder = parents,
-    warn = FALSE,
     password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
     username_folder_matching_df = map, universal_usernames = universal,
     log_rounds = 4, append_users = FALSE, password_input = "8", type = type
@@ -212,4 +211,83 @@ testthat::test_that("the warning about rows that fit no folder lists at most ten
   ))
   testthat::expect_match(msg, "1 row of", fixed = TRUE)
   testthat::expect_match(msg, "a{b}", fixed = TRUE)
+})
+
+testthat::test_that("a call that gives `warn` stops and says it was removed (#368)", {
+  for (warn in list(TRUE, FALSE)) {
+    root <- local_access_site()
+    err <- testthat::expect_error(saros.base::setup_access_restrictions(
+      remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
+      rel_path_base_to_parent_of_user_restricted_folder = c("nested/nord", "nested/sor"),
+      warn = warn,
+      password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
+      log_rounds = 4, append_users = FALSE, password_input = "8", type = "apache"
+    ), "`warn` was removed")
+    testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "Leave `warn` out of the call", fixed = TRUE)
+    testthat::expect_identical(files_written(root), character(0))
+  }
+
+  # Given by position, as the fourth argument of 1.x, it stops the same way,
+  # and is not taken for the store that follows it.
+  root <- local_access_site()
+  testthat::expect_error(saros.base::setup_access_restrictions(
+    "/home/", file.path(root, "_site"), c("nested/nord", "nested/sor"), TRUE,
+    memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
+    log_rounds = 4, append_users = FALSE, password_input = "8", type = "apache"
+  ), "`warn` was removed")
+  testthat::expect_identical(files_written(root), character(0))
+
+  # Positive control: the same call without it writes the files.
+  root <- local_access_site()
+  restrict_access(root, NULL, "apache")
+  testthat::expect_true(length(files_written(root)) > 0)
+})
+
+testthat::test_that("a parent folder that does not exist stops, naming the argument and the folder (#368)", {
+  for (type in c("apache", "netlify")) {
+    root <- local_access_site()
+    err <- testthat::expect_error(
+      restrict_access(root, NULL, type, parents = c("nested/nord", "nested/vest")),
+      "names a folder that does not exist"
+    )
+    msg <- gsub("\\s+", " ", conditionMessage(err))
+    testthat::expect_match(msg, "rel_path_base_to_parent_of_user_restricted_folder", fixed = TRUE)
+    testthat::expect_match(msg, "nested/vest", fixed = TRUE)
+    testthat::expect_no_match(msg, "`x`", fixed = TRUE)
+    testthat::expect_identical(files_written(root), character(0), info = type)
+  }
+  root <- local_access_site()
+  err <- testthat::expect_error(restrict_access(root, NULL, "apache", parents = c("nested/ost", "nested/vest")))
+  testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "names folders that do not exist", fixed = TRUE)
+})
+
+testthat::test_that("a `type` the function does not know stops before anything is written (#371)", {
+  for (type in list("Apache", "nginx", c("apache", "iis"), character(0), NA_character_, 1)) {
+    root <- local_access_site()
+    testthat::expect_error(restrict_access(root, NULL, type), "`type` must", info = deparse(type))
+    testthat::expect_identical(files_written(root), character(0), info = deparse(type))
+  }
+  root <- local_access_site()
+  err <- testthat::expect_error(restrict_access(root, NULL, "Apache"))
+  testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "Did you mean \"apache\"?", fixed = TRUE)
+
+  # Positive controls: each known type writes its output, and the default
+  # writes both.
+  root <- local_access_site()
+  restrict_access(root, NULL, "apache")
+  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  testthat::expect_false(file.exists(file.path(root, "_site", "_headers")))
+  root <- local_access_site()
+  restrict_access(root, NULL, "netlify")
+  testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
+  testthat::expect_false(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  root <- local_access_site()
+  saros.base::setup_access_restrictions(
+    remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
+    rel_path_base_to_parent_of_user_restricted_folder = c("nested/nord", "nested/sor"),
+    password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
+    log_rounds = 4, append_users = FALSE, password_input = "8"
+  )
+  testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
+  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
 })
