@@ -1,6 +1,6 @@
 # Changelog
 
-## saros.base 2.0.0.9001
+## saros.base 2.0.0.9002
 
 Development version of the 2.x line. It is not on CRAN. The 1.x line
 continues on the `v1` branch, which receives bug fixes only.
@@ -25,18 +25,20 @@ behave differently is listed here as it lands.
   them on itself.
 - A mesos report drafted with the chunk templates of variant 2, 3 or 4
   now needs a saros that has `n_range(crowd = )`
-  ([\#280](https://github.com/NIFU-NO/saros.base/issues/280)). That is
-  the development version of saros on GitHub, which its own NEWS calls
-  1.6.3 and which is not on CRAN yet; saros 1.6.2 from CRAN does not
-  have the argument, and neither does a development build of saros from
-  before December 2026, although it carries the same version number.
-  With a saros that lacks it, every chapter with a table of a
-  categorical variable stops at its top, with a message that names the
-  argument and says what to install
+  ([\#280](https://github.com/NIFU-NO/saros.base/issues/280)) and
+  `hidden_note()`
+  ([\#339](https://github.com/NIFU-NO/saros.base/issues/339)). That is
+  saros 2.0.0.9000 or later, the development version of saros on GitHub,
+  which is not on CRAN. saros 1.6.2 from CRAN has neither. saros 1.6.3
+  has `n_range(crowd = )` but not `hidden_note()`, and a development
+  build of saros numbered 1.6.3 from before December 2026 has neither.
+  With a saros that lacks one of them, every chapter drafted with those
+  variants stops at its top, with a message that names what the chapter
+  needs and says what to install
   ([\#308](https://github.com/NIFU-NO/saros.base/issues/308)). Chapter
   files that are already drafted are not affected, and neither are
   reports drafted with variants 1 and 5. To keep drafting mesos reports
-  for saros 1.6.2, stay on the 1.x line:
+  for saros 1.6, stay on the 1.x line:
   `pak::pak("NIFU-NO/saros.base@v1")` installs its latest version.
 - A chunk template that lists types in `.template_variable_type_indep`
   is no longer used for a variable that has no independent variable
@@ -130,21 +132,23 @@ behave differently is listed here as it lands.
 
 - A drafted chapter that needs a newer saros now says so
   ([\#308](https://github.com/NIFU-NO/saros.base/issues/308)). A chapter
-  whose chunks call `saros::n_range()` with a crowd opens with a hidden
-  chunk that checks whether the installed saros has that argument. If it
-  does not, or if saros is not installed at all, the chapter stops there
-  and says which saros is installed, how to install one that has the
-  argument, and how to install the 1.x line of saros.base instead.
-  Before, it stopped at its first table with
-  `unused argument (crowd = ...)`. The chunk is the first of the
-  chapter, ahead of the one that attaches saros. The check looks for the
-  argument and not for a version number, because 1.6.3 is carried by
-  builds of saros that have it and by older ones that do not. Only a
-  chapter that makes such a call gets the chunk: reports drafted with
-  variants 1 and 5 do not, and neither does a mesos chapter without a
-  table of a categorical variable. `chapter_setup_packages = NULL` does
-  not take the chunk away. Chapter files that are already drafted are
-  not changed.
+  whose chunks call `saros::n_range()` with a crowd or
+  `saros::hidden_note()`
+  ([\#339](https://github.com/NIFU-NO/saros.base/issues/339)) opens with
+  a hidden chunk that checks whether the installed saros has that
+  argument and that function. If it does not, or if saros is not
+  installed at all, the chapter stops there and says what the chapter
+  needs, which saros is installed, how to install one that has it, and
+  how to install the 1.x line of saros.base instead. Before, it stopped
+  at its first table with `unused argument (crowd = ...)`. The chunk is
+  the first of the chapter, ahead of the one that attaches saros. The
+  check looks for the argument and the function and not for a version
+  number, because 1.6.3 is carried by builds of saros that have the
+  argument and by older ones that do not. Only a chapter that makes such
+  a call gets the chunk: every chapter drafted with variants 2, 3 and 4
+  does, and reports drafted with variants 1 and 5 do not.
+  `chapter_setup_packages = NULL` does not take the chunk away. Chapter
+  files that are already drafted are not changed.
 - [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   sets search default off.
 - Encrypted stores for the passwords of a site
@@ -175,6 +179,36 @@ behave differently is listed here as it lands.
   [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   warns about the rows of `username_folder_matching_df` that fit none of
   the restricted folders. It left those out silently before.
+- A mesos chapter now says what it does not show
+  ([\#339](https://github.com/NIFU-NO/saros.base/issues/339)). The chunk
+  templates of variants 2, 3 and 4 ask `saros::makeme()` to record the
+  questions that a `hide_for_crowd_if_*` rule hides, and put the note of
+  `saros::hidden_note()` where the figure or table would have been. When
+  everything in a figure or table is hidden, the note reads “Not shown,
+  as too few have answered or the answers vary too little.”; when some
+  questions are hidden, the same text ends with their labels, and the
+  rest are shown as before. The table of open answers of a group that is
+  too small ([\#311](https://github.com/NIFU-NO/saros.base/issues/311))
+  gets the first note. Before, such a figure or table showed its caption
+  and nothing else, and a question left out of a figure was not
+  mentioned. The caption stays. The text comes from the translations
+  `hidden_note`, `hidden_note_some_prefix` and `hidden_note_some_suffix`
+  of saros, so a report can put it in its own language with
+  `saros::global_settings_set(new = list(translations = list(...)), fn_name = "makeme")`.
+  In variant 3, the line under the table of a hidden crowd no longer
+  gives N and a link to the data, as the line under its figure already
+  did not, and the figure or table of a hidden crowd is captioned with
+  the label of its question, where the caption was empty. Without that
+  caption Quarto left the float, and the note in it, out of a Word
+  document. When the target group is hidden, the others are hidden with
+  it, as they would give its result away by subtraction, and their
+  figures and tables get the note too: in variants 2 and 4 with any
+  saros that has `hidden_note()`, and in variant 3, which asks for each
+  crowd on its own, with a saros that has NIFU-NO/saros#649
+  ([\#312](https://github.com/NIFU-NO/saros.base/issues/312)). The note
+  needs a saros that has `hidden_note()` (see Breaking changes). A
+  chapter file that is already drafted keeps its chunks until it is
+  drafted again.
 
 ### Bug fixes
 
@@ -290,10 +324,11 @@ behave differently is listed here as it lands.
   plot. The `cat_plot_html` template of variant 3 handed that to
   `saros::n_range2()`, which takes only a plot, and Quarto stopped the
   chapter. Each of its plot blocks now checks that it got a plot before
-  it uses it. A hidden crowd keeps its tab, with an empty figure and
-  without the line of N and links; a crowd that is shown looks as
-  before. A chapter file that is already drafted keeps the old chunks
-  until it is drafted again.
+  it uses it. A hidden crowd keeps its tab, with the note of
+  [\#339](https://github.com/NIFU-NO/saros.base/issues/339) in place of
+  the figure and without the line of N and links; a crowd that is shown
+  looks as before. A chapter file that is already drafted keeps the old
+  chunks until it is drafted again.
 - [`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
   now warns when no chunk template matches any variable of the chapter
   overview, and

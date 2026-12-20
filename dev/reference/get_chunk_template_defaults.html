@@ -17,7 +17,7 @@ chunk_templates."><meta name="robots" content="noindex"></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">saros.base</a>
 
-    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.0.0.9001</small>
+    <small class="nav-text text-danger me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="In-development version">2.0.0.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -185,6 +185,13 @@ chunks: the caption text of a figure comes from
 so a chapter drafted with them needs those two parameters to render. In
 variants 2 and 4, a crowd that the <code>hide_for_crowd_if_*</code> rules of
 <code>saros::makeme()</code> leave with nothing to show gets no tab.</p>
+<p>Where those rules hide a question, a note from <code>saros::hidden_note()</code> says
+so in its place, and the figure or table keeps its caption. The note says
+that nothing is shown, or which questions are left out. In variant 3 the
+tab of a hidden crowd keeps the note, with the label of the question as its
+caption. The text comes from the translations <code>hidden_note</code>,
+<code>hidden_note_some_prefix</code> and <code>hidden_note_some_suffix</code> of saros, which a
+report sets as it sets the crowd labels below.</p>
 <p>Their <code>chr_table</code> shows the open answers of the target group only. A report
 that has set <code>hide_for_crowd_if_valid_n_below</code> with
 <code>saros::global_settings_set()</code> shows them when the group has at least that
@@ -198,10 +205,12 @@ open answers before a report is published.</p>
 unless the report has set its own earlier in the chapter:
 <code>saros::global_settings_set(new = list(translations = list(crowd_target = "Own group", crowd_others = "Everyone else")), fn_name = "makeme")</code>.</p>
 <p>Under each table of a categorical variable, the three count N for the group
-the table shows, with <code>saros::n_range(crowd = )</code>. saros 1.6.2 and older do
-not have that argument, so a mesos report drafted with this version needs a
-newer saros. A chapter that makes such a call opens with a check: with a
-saros that lacks the argument it stops there and says what to install.</p>
+the table shows, with <code>saros::n_range(crowd = )</code>, and every template of the
+three calls <code>saros::hidden_note()</code>. saros 2.0.0.9000 has both; saros 1.6.2
+has neither, and 1.6.3 has only the argument. So a mesos report drafted with
+this version needs saros 2.0.0.9000 or later. Each of its chapters opens
+with a check: with a saros that lacks either, it stops there and says what
+to install.</p>
 <p>The variants do not all have the same templates for numbers:</p><table class="table table"><tr><td>Template</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td></tr><tr><td><code>int_plot_html</code> with an independent variable</td><td>yes</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr><tr><td><code>int_plot_html</code> without</td><td>no</td><td>yes</td><td>no</td><td>yes</td><td>yes</td></tr><tr><td><code>int_table_html</code></td><td>yes</td><td>no</td><td>no</td><td>no</td><td>no</td></tr></table><p>Every variant has <code>cat_plot_html</code> and <code>cat_table_html</code>, both with and
 without an independent variable, and <code>chr_table</code>.</p>
     </div>
