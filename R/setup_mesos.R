@@ -648,12 +648,12 @@ extract_mesos_metadata <- function(mesos_df_entry) {
     #
     # `keep` is derived from the group names because a missing group name is
     # what makes a row unusable, and `?setup_mesos` documents that a row with
-    # NA there is left out. setup_mesos() reports those rows, counting them with
-    # the same test (GH #211). The abbreviation column is indexed by that
-    # same mask rather than filtered on its own, so the row's abbreviation goes
-    # with the row.
+    # NA, "" or spaces alone there is left out (GH #369; it left out NA only).
+    # setup_mesos() reports those rows, counting them with the same test (GH
+    # #211). The abbreviation column is indexed by that same mask rather than
+    # filtered on its own, so the row's abbreviation goes with the row.
     mesos_groups_pretty <- as.character(mesos_df_entry[[1]])
-    keep <- !is.na(mesos_groups_pretty)
+    keep <- !is_no_group_name(mesos_groups_pretty)
     mesos_groups_pretty <- mesos_groups_pretty[keep]
 
     if (ncol(mesos_df_entry) >= 2 && !is.null(mesos_df_entry[[2]])) {
@@ -897,8 +897,9 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      are named after the files, so each file needs a name of its own.
 #' @param mesos_df List of data frames where each is a mesos variable, optionally
 #'      with a variable label indicating its pretty name. The values in the first
-#'      column are the mesos groups. A row where it is NA is left out, and the
-#'      function says how many it left out, and returns them in `left_out`.
+#'      column are the mesos groups. A row where it is NA, empty or spaces
+#'      alone is left out, and the function says how many it left out, and
+#'      returns them in `left_out`.
 #'      [mesos_df_from_data()] makes this list from the data of the survey,
 #'      leaving out groups with too few respondents. An optional second column
 #'      gives each group's
@@ -1023,8 +1024,8 @@ setup_mesos <- function(
     # has been used as a data frame.
     left_out <- unnamed_left_out(
         mesos_var = vapply(mesos_df, function(df) names(df)[1], character(1)),
-        n = vapply(mesos_df, function(df) sum(is.na(as.character(df[[1]]))), integer(1)),
-        reason = "no group name (NA)"
+        n = vapply(mesos_df, function(df) sum(is_no_group_name(df[[1]])), integer(1)),
+        reason = "no group name (NA or empty)"
     )
     inform_left_out(left_out, unit = "row")
 

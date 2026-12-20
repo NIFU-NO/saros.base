@@ -44,8 +44,8 @@ both in a message for each mesos variable and in the table \code{left_out}.
 A group is a value of the mesos variable. Its respondents are the rows of
 \code{data} with that value. For a factor, every level is a group, so a level
 that no one has is left out with \code{n = 0}. Rows where the mesos variable is
-missing or empty belong to no group, and are counted in \code{left_out} as one
-row with \code{group = NA}.
+missing, empty or spaces alone belong to no group, and are counted in
+\code{left_out} as one row with \code{group = NA}.
 }
 \examples{
 data <- data.frame(

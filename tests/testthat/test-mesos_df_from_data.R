@@ -157,13 +157,15 @@ testthat::test_that("the groups from mesos_df_from_data() get folders in setup_m
   testthat::expect_identical(nrow(out$left_out), 0L)
 })
 
-testthat::test_that("setup_mesos() says how many rows of mesos_df it leaves out for NA", {
+testthat::test_that("setup_mesos() says how many rows of mesos_df it leaves out with no group name (#369)", {
   path <- withr::local_tempdir()
   writeLines(c("---", "title: Chapter", "---"), fs::path(path, "_1_chapter.qmd"))
+  # NA, "" and spaces alone are no group name. setup_mesos() left out NA only,
+  # and made groups `unnamed` and `unnamed_1` of the others (#369).
   mesos_df <- list(
-    data.frame(region = c("North", NA, "South", NA)),
+    data.frame(region = c("North", NA, "South", NA, "", "   ")),
     data.frame(school = c("Ashby", "Brook")),
-    data.frame(unit = c(NA, "U1"))
+    data.frame(unit = c(NA, "U1", "\t"))
   )
   msgs <- withr::with_dir(path, left_out_messages(
     out <- saros.base::setup_mesos(
@@ -175,16 +177,74 @@ testthat::test_that("setup_mesos() says how many rows of mesos_df it leaves out 
     )
   ))
   testthat::expect_identical(msgs, c(
-    "Left out 2 rows with no group name (NA) in `region`.",
-    "Left out 1 row with no group name (NA) in `unit`."
+    "Left out 4 rows with no group name (NA or empty) in `region`.",
+    "Left out 2 rows with no group name (NA or empty) in `unit`."
   ))
   testthat::expect_identical(out$left_out, data.frame(
-    mesos_var = c("region", "unit"), group = NA_character_, n = c(2L, 1L),
-    reason = "no group name (NA)", stringsAsFactors = FALSE
+    mesos_var = c("region", "unit"), group = NA_character_, n = c(4L, 2L),
+    reason = "no group name (NA or empty)", stringsAsFactors = FALSE
   ))
   testthat::expect_identical(out$files_renamed, "_1_chapter.qmd")
-  # Positive control: the rows kept got their folders.
+  # Positive control: the rows kept got their folders, and only they.
   testthat::expect_identical(sort(list.dirs(fs::path(path, "region"), recursive = FALSE, full.names = FALSE)), c("North", "South"))
+  testthat::expect_identical(list.dirs(fs::path(path, "unit"), recursive = FALSE, full.names = FALSE), "U1")
+})
+
+testthat::test_that("with an abbreviation column, a row with no group name goes with its abbreviation (#369)", {
+  path <- withr::local_tempdir()
+  writeLines(c("---", "title: Chapter", "---"), fs::path(path, "_1_chapter.qmd"))
+  mesos_df <- list(data.frame(region = c("North", "", "South", "  "), abbr = c("N", "E", "S", "W")))
+  msgs <- withr::with_dir(path, left_out_messages(
+    out <- saros.base::setup_mesos(
+      main_directory = character(),
+      files_to_process = "_1_chapter.qmd",
+      mesos_df = mesos_df,
+      read_syntax_pattern = NULL,
+      read_syntax_replacement = NULL
+    )
+  ))
+  testthat::expect_identical(msgs, "Left out 2 rows with no group name (NA or empty) in `region`.")
+  testthat::expect_identical(sort(list.dirs(fs::path(path, "region"), recursive = FALSE, full.names = FALSE)), c("N", "S"))
+  # Each group kept its own abbreviation.
+  meta <- yaml::read_yaml(fs::path(path, "region", "S", "_metadata.yml"))
+  testthat::expect_identical(meta$params$mesos_group, "South")
+})
+
+testthat::test_that("mesos_df_from_data(), setup_mesos() and setup_mesos_structure() agree on what is no group name (#369)", {
+  names <- c("North", NA, "", "   ", "\t", "South", "North East")
+  kept <- c("North", "South", "North East")
+
+  # mesos_df_from_data(): the groups of the data, with two respondents each.
+  d <- data.frame(region = rep(names, each = 2), stringsAsFactors = FALSE)
+  groups <- suppressMessages(saros.base::mesos_df_from_data(d, "region", min_n = 1))
+  testthat::expect_setequal(groups$mesos_df[[1]]$region, kept)
+
+  # The groups written by the other two, read from the _metadata.yml of each
+  # group folder.
+  written_groups <- function(path) {
+    files <- list.files(fs::path(path, "region"), pattern = "^_metadata\\.yml$", recursive = TRUE, full.names = TRUE)
+    files <- files[dirname(files) != fs::path(path, "region")]
+    vapply(files, function(f) yaml::read_yaml(f)$params$mesos_group, character(1), USE.NAMES = FALSE)
+  }
+  path <- withr::local_tempdir()
+  writeLines(c("---", "title: Chapter", "---"), fs::path(path, "_1_chapter.qmd"))
+  withr::with_dir(path, suppressMessages(saros.base::setup_mesos(
+    main_directory = character(), files_to_process = "_1_chapter.qmd",
+    mesos_df = list(data.frame(region = names)),
+    read_syntax_pattern = NULL, read_syntax_replacement = NULL
+  )))
+  testthat::expect_setequal(written_groups(path), kept)
+
+  for (form in list(list(region = names), list(data.frame(region = names)))) {
+    path <- withr::local_tempdir()
+    writeLines(c("---", "title: Chapter", "---"), fs::path(path, "_1_chapter.qmd"))
+    out <- suppressMessages(saros.base::setup_mesos_structure(
+      main_directory = path, files_to_process = fs::path(path, "_1_chapter.qmd"),
+      mesos_groups = form, read_syntax_pattern = NULL
+    ))
+    testthat::expect_setequal(written_groups(path), kept)
+    testthat::expect_identical(out$left_out$n, 4L)
+  }
 })
 
 testthat::test_that("setup_mesos_structure() says how many group names it leaves out, whatever the form of mesos_groups", {
@@ -202,10 +262,10 @@ testthat::test_that("setup_mesos_structure() says how many group names it leaves
   }
 
   # A named list: the values of a vector.
-  res <- run(list(region = c("North", NA, "", "South"), school = "Ashby"))
-  testthat::expect_identical(res$msgs, "Left out 2 values with no group name (NA or empty) in `region`.")
+  res <- run(list(region = c("North", NA, "", "South", "  "), school = "Ashby"))
+  testthat::expect_identical(res$msgs, "Left out 3 values with no group name (NA or empty) in `region`.")
   testthat::expect_identical(res$out$left_out, data.frame(
-    mesos_var = "region", group = NA_character_, n = 2L,
+    mesos_var = "region", group = NA_character_, n = 3L,
     reason = "no group name (NA or empty)", stringsAsFactors = FALSE
   ))
   testthat::expect_identical(sort(list.dirs(fs::path(res$path, "region"), recursive = FALSE, full.names = FALSE)), c("North", "South"))

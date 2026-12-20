@@ -265,12 +265,13 @@ testthat::test_that("a whole set of pathological group names produces one folder
   # The end state the fix is for: every group addressable, and the mesos
   # variable's metadata intact.
   main <- local_abbr_project()
-  groups <- c("Skole A", "***", "///", "!!!", "   ")
+  groups <- c("Skole A", "***", "///", "!!!")
 
+  # Spaces alone are no group name, and get no folder (#369).
   suppressMessages(saros.base::setup_mesos_structure(
     main_directory = main,
     files_to_process = fs::path(main, "_1_chapter.qmd"),
-    mesos_groups = list(Skole = groups)
+    mesos_groups = list(Skole = c(groups, "   "))
   ))
 
   group_dirs <- fs::dir_ls(fs::path(main, "Skole"), type = "directory")

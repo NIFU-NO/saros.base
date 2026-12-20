@@ -256,12 +256,13 @@ testthat::test_that("a two-column legacy frame needing no filtering keeps both c
   testthat::expect_identical(saros.base:::convert_mesos_groups_to_df(legacy), legacy)
 })
 
-testthat::test_that("a group name of only whitespace is still a group", {
-  # nzchar() is the test, not trimws(): "   " is a usable, if odd, group name
-  # and test-setup_mesos_abbr.R pins that it gets a folder of its own.
+testthat::test_that("a group name of spaces alone is no group, and its row goes with its abbreviation (#369)", {
+  # This pinned "   " as a group, as it passed on both sides of #248. Spaces
+  # alone are now no group name, as in setup_mesos() and mesos_df_from_data().
   result <- saros.base:::convert_mesos_groups_to_df(
-    list(data.frame(Skole = c("Skole A", "   "), abbr = c("A", "B")))
+    list(data.frame(Skole = c("Skole A", "   ", "Skole C"), abbr = c("A", "B", "C")))
   )
 
-  testthat::expect_equal(nrow(result[[1]]), 2L)
+  testthat::expect_identical(as.character(result[[1]][[1]]), c("Skole A", "Skole C"))
+  testthat::expect_identical(as.character(result[[1]][[2]]), c("A", "C"))
 })
