@@ -1,7 +1,8 @@
 # Setup files needed for basic password-based access restriction for website
 
-Create a \_headers file for 'Netlify' publishing or a set of .htaccess
-and .htpasswd files (FTP) placed in the specific subfolders.
+Create a \_headers file for 'Netlify' publishing, a set of .htaccess and
+.htpasswd files (FTP) placed in the specific subfolders, or a
+configuration and password files for 'nginx'.
 
 ## Usage
 
@@ -20,6 +21,8 @@ setup_access_restrictions(
   password_input = "prompt",
   type,
   create_main_htaccess = FALSE,
+  nginx_dir = NULL,
+  nginx_server_dir = "/etc/nginx/saros",
   local_main_password_path = NULL
 )
 ```
@@ -101,18 +104,35 @@ setup_access_restrictions(
 
   String, the server of the site, which has to be given. "netlify" will
   create \_headers file used for Netlify. "apache" will create .htaccess
-  and .htpasswd files used for general FTP-servers. A call names one of
-  them: a site is served by one server, and the files of another would
-  be files of the site like any other. For a site that moves to another
-  server, run the function again with that type, and delete the files of
-  the old one. Any other value, more than one, or none, stops the
-  function before anything is written.
+  and .htpasswd files used for general FTP-servers. "nginx" will create
+  `saros_access.conf` and a password file for each restricted folder in
+  `nginx_dir`, outside the site (see the section on nginx below). A call
+  names one of them: a site is served by one server, and the files of
+  another would be files of the site like any other. For a site that
+  moves to another server, run the function again with that type, and
+  delete the files of the old one. Any other value, more than one, or
+  none, stops the function before anything is written.
 
 - create_main_htaccess:
 
   Logical. If TRUE, creates a main .htaccess file in local_basepath with
   security headers (HSTS, X-Content-Type-Options, X-Frame-Options,
   etc.). Only applicable when type is "apache". Default is FALSE.
+
+- nginx_dir:
+
+  String, a local folder for the files of `type = "nginx"`, which it
+  needs: `saros_access.conf`, and the password file of each restricted
+  folder at its path from `local_basepath`, such as
+  `Reports/2022/Mesos/unit_a.htpasswd`. It has to be outside
+  `local_basepath`, as everything in the site is published with it.
+  Given with another type, it stops the function.
+
+- nginx_server_dir:
+
+  String, the folder on the server where the files of `nginx_dir` are
+  put. `saros_access.conf` reads the password files from there. Only
+  used with `type = "nginx"`.
 
 - local_main_password_path:
 
@@ -136,3 +156,30 @@ and
 leave the pages of the mesos groups out of the search from the start.
 This takes the jsonlite package. Without it, the function warns when the
 search lists such pages, and leaves the file as it is.
+
+## nginx
+
+nginx reads no file in the site, so `type = "nginx"` writes its files to
+`nginx_dir`, and the administrator of the server sets them up:
+
+1.  Copy the files of `nginx_dir` to `nginx_server_dir` on the server,
+    such as `/etc/nginx/saros`, outside the root of the site and
+    readable by nginx.
+
+2.  Include the configuration in the `server` block of the site, with
+    the line `include /etc/nginx/saros/saros_access.conf;`.
+
+3.  Check the configuration with `nginx -t`, and reload nginx.
+
+Each restricted folder gets a `location ^~` block with the path of the
+folder from the top of the site, such as
+`location ^~ "/Reports/2022/Mesos/unit_a/"`. So the site has to be
+served from the top of its server, and the `root` of the site set in the
+`server` block, which the blocks take over. The `^~` keeps nginx from
+going on to the regular-expression locations of the server, such as one
+for images, for an address in a restricted folder. A location of the
+server's own that nginx picks before it, an exact one (`location =`) or
+a longer prefix within a restricted folder, has to ask for the password
+itself. The password files hold bcrypt hashes, which nginx reads with
+the `crypt()` of the system; on Linux that reads them. The files are
+written with a line feed at the end of each line, as on the server.

@@ -125,7 +125,8 @@ behave differently is listed here as it lands.
   stops when `type` is empty or names a type it does not know
   ([\#371](https://github.com/NIFU-NO/saros.base/issues/371)). Before,
   such a value, such as a misspelling, wrote neither `_headers` nor
-  `.htaccess`, and said nothing. `type` is `"netlify"` or `"apache"`,
+  `.htaccess`, and said nothing. `type` is `"netlify"`, `"apache"` or
+  `"nginx"` ([\#285](https://github.com/NIFU-NO/saros.base/issues/285)),
   and a call gives one of them
   ([\#375](https://github.com/NIFU-NO/saros.base/issues/375), next
   entry).
@@ -137,15 +138,16 @@ behave differently is listed here as it lands.
   is served by one server, and that server treats the files of the other
   as files of the site like any other: Apache, for instance, serves
   `_headers` at `/_headers`. A call now names the server of the site,
-  `"netlify"` or `"apache"`. A call that gives no `type`, as a 1.x call
-  that relied on the default does, or that gives more than one, stops
-  before anything is written, with a message that says what to do. For a
-  site that moves to another server, run the function again with that
-  type, and delete the files of the old one. A site that was published
-  with both keeps them until they are deleted: `_headers` on Apache,
-  `.htaccess` and `.htpasswd` on Netlify. To keep the default of 1.x,
-  stay on the 1.x line: `pak::pak("NIFU-NO/saros.base@v1")` installs its
-  latest version.
+  `"netlify"`, `"apache"` or `"nginx"`
+  ([\#285](https://github.com/NIFU-NO/saros.base/issues/285)). A call
+  that gives no `type`, as a 1.x call that relied on the default does,
+  or that gives more than one, stops before anything is written, with a
+  message that says what to do. For a site that moves to another server,
+  run the function again with that type, and delete the files of the old
+  one. A site that was published with both keeps them until they are
+  deleted: `_headers` on Apache, `.htaccess` and `.htpasswd` on Netlify.
+  To keep the default of 1.x, stay on the 1.x line:
+  `pak::pak("NIFU-NO/saros.base@v1")` installs its latest version.
 
 ### New features
 
@@ -170,6 +172,19 @@ behave differently is listed here as it lands.
   files that are already drafted are not changed.
 - [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   sets search default off.
+- `setup_access_restrictions(type = "nginx")` writes the files for a
+  site served by nginx
+  ([\#285](https://github.com/NIFU-NO/saros.base/issues/285)). nginx
+  reads no file in the site, so the function writes a configuration,
+  `saros_access.conf`, and a password file for each restricted folder to
+  the new argument `nginx_dir`, a local folder outside `local_basepath`.
+  The configuration has a `location ^~` block for each folder, with the
+  path of the folder from the top of the site, and reads the password
+  files from the new argument `nginx_server_dir`, by default
+  `/etc/nginx/saros`, where the administrator of the server puts them.
+  [`?setup_access_restrictions`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  lists the steps on the server. The files are written as UTF-8, with a
+  line feed at the end of each line.
 - Encrypted stores for the passwords of a site
   ([\#283](https://github.com/NIFU-NO/saros.base/issues/283)):
   [`password_store_keepassxc()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md),
