@@ -184,11 +184,12 @@
       #| include: false
       if (!requireNamespace("saros", quietly = TRUE) ||
         !"n_range" %in% getNamespaceExports("saros") ||
-        !"crowd" %in% names(formals(saros::n_range))) {
+        !"crowd" %in% names(formals(saros::n_range)) ||
+        !"hidden_note" %in% getNamespaceExports("saros")) {
         stop(
-          "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )`.\n",
+          "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )` and `hidden_note()`.\n",
           if (requireNamespace("saros", quietly = TRUE)) {
-            paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\n")
+            paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") does not have both.\n")
           } else {
             "saros is not installed, or does not load.\n"
           },
@@ -233,7 +234,9 @@
       		crowd=c('target', 'others'), 
       		simplify_output = FALSE, 
       		mesos_var = params$mesos_var, 
-      		mesos_group = params$mesos_group)
+      		mesos_group = params$mesos_group, 
+      		record_hidden = TRUE)
+      note_hidden <- saros::hidden_note(plots)
       
       if(!all(vapply(plots, is.null, logical(1)))) {
       
@@ -266,6 +269,8 @@
       }
       ```
       
+      `{r} note_hidden`
+      
       _Gender_.
       
       :::
@@ -283,7 +288,9 @@
       		crowd=c('target', 'others'), 
       		simplify_output = FALSE, 
       		mesos_var = params$mesos_var, 
-      		mesos_group = params$mesos_group)
+      		mesos_group = params$mesos_group, 
+      		record_hidden = TRUE)
+      note_hidden <- saros::hidden_note(tbls)
       if(!all(vapply(tbls, is.null, logical(1)))) {
       crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
       names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
@@ -313,6 +320,8 @@
       }) |> unlist() |> cat(sep = '\n')
       }
       ```
+      
+      `{r} note_hidden`
       
       _Gender_.
       

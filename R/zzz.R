@@ -280,7 +280,8 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 
 if(!all(vapply(plots, is.null, logical(1)))) {{
 
@@ -311,6 +312,8 @@ if(!all(vapply(plots, is.null, logical(1)))) {{
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
 :::
@@ -328,7 +331,8 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 
 if(!all(vapply(plots, is.null, logical(1)))) {{
 
@@ -361,6 +365,8 @@ if(!all(vapply(plots, is.null, logical(1)))) {{
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_.
 
 :::
@@ -377,7 +383,8 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 
 if(!all(vapply(plots, is.null, logical(1)))) {{
 
@@ -402,6 +409,8 @@ if(!all(vapply(plots, is.null, logical(1)))) {{
   }}) |> unlist() |> cat(sep = '\\n')
 }}
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
@@ -420,7 +429,8 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 
 if(!all(vapply(plots, is.null, logical(1)))) {{
 
@@ -446,6 +456,8 @@ if(!all(vapply(plots, is.null, logical(1)))) {{
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_.
 
 :::
@@ -463,7 +475,8 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(tbls)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
 crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
 names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
@@ -490,6 +503,8 @@ lapply(names(tbls), function(.x) {{
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
 :::
@@ -507,7 +522,8 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(tbls)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
 crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
 names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
@@ -534,6 +550,8 @@ lapply(names(tbls), function(.x) {{
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_.
 
 :::
@@ -550,10 +568,16 @@ _{.variable_label_prefix_dep}_.
 
 ```{{r}}
 library(gt)
-{.obj_name} <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
-if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) {.obj_name} <- data.frame()
-gt::gt({.obj_name})
+{.obj_name} <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group, \n\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note({.obj_name})
+if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) {{
+  {.obj_name} <- data.frame()
+  note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note
+}}
+if (nrow({.obj_name}) > 0L) gt::gt({.obj_name})
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
 
@@ -586,8 +610,9 @@ _{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
 ```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, max_chars_cats_y={.max_chars_cats_dep}, n_x={.n_indep}, n_cats_x={.n_cats_indep}, max_chars_labels_x={.max_chars_labels_indep}, max_chars_cats_x={.max_chars_cats_indep})}}
 library(saros)
 library(ggiraph)
-plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-x <- ''
+plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plot)
+x <- I(r\"---[_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.]---\")
 if (inherits(plot, 'ggplot')) {{
   nrange <- stringi::stri_c('N = ', saros::n_range2(plot))
   link <- saros::make_link(data = plot$data)
@@ -596,6 +621,8 @@ if (inherits(plot, 'ggplot')) {{
   saros::girafe(ggobj = plot)
 }}
 ```
+
+`{{r}} note_hidden`
 
 `{{r}} x`
 
@@ -610,8 +637,9 @@ if (inherits(plot, 'ggplot')) {{
 ```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, max_chars_cats_y={.max_chars_cats_dep}, n_x={.n_indep}, n_cats_x={.n_cats_indep}, max_chars_labels_x={.max_chars_labels_indep}, max_chars_cats_x={.max_chars_cats_indep})}}
 library(saros)
 library(ggiraph)
-plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-x <- ''
+plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plot)
+x <- I(r\"---[_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.]---\")
 if (inherits(plot, 'ggplot')) {{
   nrange <- stringi::stri_c('N = ', saros::n_range2(plot))
   link <- saros::make_link(data = plot$data)
@@ -620,6 +648,8 @@ if (inherits(plot, 'ggplot')) {{
   saros::girafe(ggobj = plot)
 }}
 ```
+
+`{{r}} note_hidden`
 
 `{{r}} x`
 
@@ -646,8 +676,9 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, max_chars_cats_y={.max_chars_cats_dep})}}
 library(saros)
 library(ggiraph)
-plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype='cat_plot_html', \n\tcrowd='target', \n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
-x <- ''
+plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype='cat_plot_html', \n\tcrowd='target', \n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group, \n\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plot)
+x <- I(r\"---[_{.variable_label_prefix_dep}_.]---\")
 if (inherits(plot, 'ggplot')) {{
   nrange <- stringi::stri_c('N = ', saros::n_range2(plot))
   link <- saros::make_link(data = plot$data)
@@ -656,6 +687,8 @@ if (inherits(plot, 'ggplot')) {{
   saros::girafe(ggobj = plot)
 }}
 ```
+
+`{{r}} note_hidden`
 
 `{{r}} x`
 
@@ -670,8 +703,9 @@ if (inherits(plot, 'ggplot')) {{
 ```{{r, fig.height=saros::fig_height_h_barchart(n_y={.n_dep}, n_cats_y={.n_cats_dep}, max_chars_labels_y={.max_chars_labels_dep}, max_chars_cats_y={.max_chars_cats_dep})}}
 library(saros)
 library(ggiraph)
-plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype='cat_plot_html', \n\tcrowd='others', \n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
-x <- ''
+plot <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype='cat_plot_html', \n\tcrowd='others', \n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group, \n\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plot)
+x <- I(r\"---[_{.variable_label_prefix_dep}_.]---\")
 if (inherits(plot, 'ggplot')) {{
   nrange <- stringi::stri_c('N = ', saros::n_range2(plot))
   link <- saros::make_link(data = plot$data)
@@ -680,6 +714,8 @@ if (inherits(plot, 'ggplot')) {{
   saros::girafe(ggobj = plot)
 }}
 ```
+
+`{{r}} note_hidden`
 
 `{{r}} x`
 
@@ -706,14 +742,20 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 library(saros)
 library(gt)
-table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
-link <- saros::make_link(data = table)
-x <-  I(paste0(c(nrange, link), collapse = ', '))
-gt::gt(table)
+table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(table)
+x <- I(r\"---[_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.]---\")
+if (nrow(table) > 0L) {{
+  nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
+  link <- saros::make_link(data = table)
+  x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
+  gt::gt(table)
+}}
 ```
 
-`{{r}} x`.
+`{{r}} note_hidden`
+
+`{{r}} x`
 
 :::
 
@@ -726,15 +768,21 @@ gt::gt(table)
 ```{{r}}
 library(saros)
 library(gt)
-table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
-link <- saros::make_link(data = table)
-x <-  I(paste0(c(nrange, link), collapse = ', '))
-gt::gt(table)
+table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(table)
+x <- I(r\"---[_{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.]---\")
+if (nrow(table) > 0L) {{
+  nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
+  link <- saros::make_link(data = table)
+  x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
+  gt::gt(table)
+}}
 
 ```
 
-`{{r}} x`.
+`{{r}} note_hidden`
+
+`{{r}} x`
 
 :::
 
@@ -760,14 +808,20 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 library(saros)
 library(gt)
-table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
-link <- saros::make_link(data = table)
-x <-  I(paste0(c(nrange, link), collapse = ', '))
-gt::gt(table)
+table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd='target', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(table)
+x <- I(r\"---[_{.variable_label_prefix_dep}_.]---\")
+if (nrow(table) > 0L) {{
+  nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
+  link <- saros::make_link(data = table)
+  x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
+  gt::gt(table)
+}}
 ```
 
-`{{r}} x`.
+`{{r}} note_hidden`
+
+`{{r}} x`
 
 :::
 
@@ -778,15 +832,21 @@ gt::gt(table)
 ::: {{#tbl-{.chunk_name}-others}}
 
 ```{{r}}
-table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
-link <- saros::make_link(data = table)
-x <-  I(paste0(c(nrange, link), collapse = ', '))
-gt::gt(table)
+table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\tcrowd='others', \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(table)
+x <- I(r\"---[_{.variable_label_prefix_dep}_.]---\")
+if (nrow(table) > 0L) {{
+  nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
+  link <- saros::make_link(data = table)
+  x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
+  gt::gt(table)
+}}
 
 ```
 
-`{{r}} x`.
+`{{r}} note_hidden`
+
+`{{r}} x`
 
 :::
 
@@ -806,10 +866,16 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 library(saros)
 library(gt)
-table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html', \n\t\tcrowd='target', \n\t\thide_for_crowd_if_valid_n_below = 0,\n\t\thide_for_crowd_if_category_n_below = 0,\n\t\thide_for_crowd_if_cell_n_below = 0, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
-if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) table <- data.frame()
-gt::gt(table)
+table <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html', \n\t\tcrowd='target', \n\t\thide_for_crowd_if_valid_n_below = 0,\n\t\thide_for_crowd_if_category_n_below = 0,\n\t\thide_for_crowd_if_cell_n_below = 0, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(table)
+if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) {{
+  table <- data.frame()
+  note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note
+}}
+if (nrow(table) > 0L) gt::gt(table)
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
 
@@ -838,10 +904,13 @@ _{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd = c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd = c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 txts <- saros::txt_from_cat_mesos_plots(plots)
 saros::crowd_plots_as_tabset(plots, plot_type = 'cat_plot_html', save = parameters$save)
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
@@ -861,10 +930,13 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 txts <- saros::txt_from_cat_mesos_plots(plots)
 saros::crowd_plots_as_tabset(plots, plot_type = 'cat_plot_html', save = parameters$save)
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_.
 
@@ -884,10 +956,13 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 
 saros::crowd_plots_as_tabset(plots, plot_type = 'int_plot_html', save = parameters$save)
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
@@ -906,9 +981,12 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+plots <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='int_plot_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
 saros::crowd_plots_as_tabset(plots, plot_type = 'int_plot_html', save = parameters$save)
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_.
 
@@ -927,7 +1005,8 @@ _{.variable_label_prefix_dep}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(tbls)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
 crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
 names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
@@ -954,6 +1033,8 @@ lapply(names(tbls), function(.x) {{
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 
 :::
@@ -971,7 +1052,8 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_.
 ```{{r}}
 #| output: asis
 #| panel: tabset
-tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group)
+tbls <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype='cat_table_html', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(tbls)
 if(!all(vapply(tbls, is.null, logical(1)))) {{
 crowd_of <- c('target', 'others') # by the label of the crowd, which names its tab
 names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$translations[paste0('crowd_', crowd_of)])
@@ -998,6 +1080,8 @@ names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$transla
 }}
 ```
 
+`{{r}} note_hidden`
+
 _{.variable_label_prefix_dep}_.
 
 :::
@@ -1014,10 +1098,16 @@ _{.variable_label_prefix_dep}_.
 
 ```{{r}}
 library(gt)
-tbl <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group)
-if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) tbl <- data.frame()
-gt::gt(tbl)
+tbl <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\ttype = 'chr_table_html', \n\tcrowd=c('target'),\n\thide_for_crowd_if_valid_n_below = 0,\n\thide_for_crowd_if_category_n_below = 0,\n\thide_for_crowd_if_cell_n_below = 0,\n\tmesos_var = params$mesos_var, \n\tmesos_group = params$mesos_group, \n\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(tbl)
+if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_group, na.rm = TRUE) < saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below)) {{
+  tbl <- data.frame()
+  note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note
+}}
+if (nrow(tbl) > 0L) gt::gt(tbl)
 ```
+
+`{{r}} note_hidden`
 
 _{.variable_label_prefix_dep}_ for `{{r}} params$mesos_group`.
 

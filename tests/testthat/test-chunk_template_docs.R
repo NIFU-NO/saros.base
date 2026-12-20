@@ -121,18 +121,28 @@ testthat::test_that("the open answers of a mesos report follow the size of the g
       )
     }
 
-    # In this order: the table is made, emptied for a small group, and shown.
-    # All three name the same object.
+    # In this order: the table is made, emptied for a small group, with the
+    # note of #339 in its place, and shown when it is not empty. All name the
+    # same object.
     lines <- strsplit(chr_table, "\n", fixed = TRUE)[[1]]
     made <- grep("^[a-z_.{}]+ <- *$", lines)
-    emptied <- grep("hide_for_crowd_if_valid_n_below)) ", lines, fixed = TRUE)
-    shown <- grep("^gt::gt[(]", lines)
+    emptied <- grep("hide_for_crowd_if_valid_n_below)) {{", lines, fixed = TRUE)
+    shown <- grep("gt::gt(", lines, fixed = TRUE)
     testthat::expect_identical(lengths(list(made, emptied, shown)), c(1L, 1L, 1L), info = info)
     testthat::expect_true(made < emptied && emptied < shown, info = info)
     object <- sub(" <- *$", "", lines[made])
     testthat::expect_identical(
-      c(sub("^.*[)] ([^ ]+) <- data[.]frame[(][)]$", "\\1", lines[emptied]), lines[shown]),
-      c(object, paste0("gt::gt(", object, ")")),
+      trimws(lines[emptied + 1:3]),
+      c(
+        paste0(object, " <- data.frame()"),
+        "note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note",
+        "}}"
+      ),
+      info = info
+    )
+    testthat::expect_identical(
+      lines[shown],
+      paste0("if (nrow(", object, ") > 0L) gt::gt(", object, ")"),
       info = info
     )
   }

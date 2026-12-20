@@ -114,6 +114,18 @@ calls_n_range_with_crowd <- function(text) {
   any(grepl("[^[:alnum:]_.$]crowd[[:space:]]*=[^=]", calls))
 }
 
+# Does `text` hold a call of `hidden_note()`? (GH #339)
+#
+# The mesos templates write a note where the `hide_for_crowd_if_*` rules leave
+# a figure or table with nothing to show, and `saros::hidden_note()` gives it.
+# saros has it since 2.0.0.9000. As for `n_range()`, the character class in
+# front keeps a project's own `my_hidden_note()` out, and the parenthesis keeps
+# out `translations$hidden_note`, the setting that holds its text.
+calls_hidden_note <- function(text) {
+  text <- text[!is.na(text)]
+  any(grepl("(^|[^[:alnum:]_.$])hidden_note[[:space:]]*\\(", text))
+}
+
 # The chunk that stops a chapter when the installed saros is too old for it,
 # and says what to install (GH #308).
 #
@@ -123,9 +135,14 @@ calls_n_range_with_crowd <- function(text) {
 # stopped at its first table with `unused argument (crowd = ...)`, which says
 # neither that saros is too old nor how to get one that is not.
 #
-# It asks for the argument and not for a version number. 1.6.3 is carried by
-# development builds of saros that have the argument and by older ones that do
-# not, so no comparison of versions is exact.
+# Since #339 every template of the mesos variants also calls
+# `saros::hidden_note()`, which saros has since 2.0.0.9000 and saros 1.6.3 does
+# not. A chapter that calls it asks for it as well, and the message names what
+# the chapter needs.
+#
+# It asks for the function and the argument and not for a version number. 1.6.3
+# is carried by development builds of saros that have the argument and by older
+# ones that do not, so no comparison of versions is exact.
 #
 # Only a chapter whose own contents make such a call gets the chunk. A report
 # drafted with variants 1 or 5 still renders with saros 1.6.2 and is left
@@ -145,20 +162,36 @@ calls_n_range_with_crowd <- function(text) {
 # lives longer than any 1.x release, and the branch is where the latest one is.
 chapter_saros_check_chunk <- function(chapter_foldername_clean,
                                       chapter_contents) {
-  if (!calls_n_range_with_crowd(chapter_contents)) {
+  needs_crowd <- calls_n_range_with_crowd(chapter_contents)
+  needs_note <- calls_hidden_note(chapter_contents)
+  if (!needs_crowd && !needs_note) {
     return(NULL)
   }
+  tests <- c(
+    if (needs_crowd) {
+      c(
+        '!"n_range" %in% getNamespaceExports("saros")',
+        '!"crowd" %in% names(formals(saros::n_range))'
+      )
+    },
+    if (needs_note) '!"hidden_note" %in% getNamespaceExports("saros")'
+  )
+  needed <- c(
+    if (needs_crowd) "`n_range(crowd = )`",
+    if (needs_note) "`hidden_note()`"
+  )
+  lacks <- if (length(needed) == 1L) "does not have it" else "does not have both"
   stringi::stri_c(
     "```{r}\n",
     "#| label: 'Check of saros for ", chapter_foldername_clean, "'\n",
     "#| include: false\n",
     'if (!requireNamespace("saros", quietly = TRUE) ||\n',
-    '  !"n_range" %in% getNamespaceExports("saros") ||\n',
-    '  !"crowd" %in% names(formals(saros::n_range))) {\n',
+    stringi::stri_c("  ", tests, collapse = " ||\n"), ") {\n",
     "  stop(\n",
-    '    "This chapter was drafted with saros.base 2.x and needs a saros that has `n_range(crowd = )`.\\n",\n',
+    '    "This chapter was drafted with saros.base 2.x and needs a saros that has ',
+    stringi::stri_c(needed, collapse = " and "), '.\\n",\n',
     '    if (requireNamespace("saros", quietly = TRUE)) {\n',
-    '      paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") does not have it.\\n")\n',
+    '      paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") ', lacks, '.\\n")\n',
     "    } else {\n",
     '      "saros is not installed, or does not load.\\n"\n',
     "    },\n",
