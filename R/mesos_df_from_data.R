@@ -8,8 +8,8 @@
 #' A group is a value of the mesos variable. Its respondents are the rows of
 #' `data` with that value. For a factor, every level is a group, so a level
 #' that no one has is left out with `n = 0`. Rows where the mesos variable is
-#' missing or empty belong to no group, and are counted in `left_out` as one
-#' row with `group = NA`.
+#' missing, empty or spaces alone belong to no group, and are counted in
+#' `left_out` as one row with `group = NA`.
 #'
 #' @param data A data frame with one row for each respondent.
 #' @param mesos_vars Character vector. The columns of `data` that are mesos
@@ -109,9 +109,9 @@ mesos_groups_of_var <- function(data, mesos_var, abbreviation_var, min_n) {
   }
   label <- attr(x, "label", exact = TRUE)
   values <- as.character(x)
-  unnamed <- is.na(values) | !nzchar(trimws(values))
+  unnamed <- is_no_group_name(values)
   groups <- if (is.factor(x)) levels(x) else unique(values[!unnamed])
-  groups <- groups[!is.na(groups) & nzchar(trimws(groups))]
+  groups <- groups[!is_no_group_name(groups)]
   n <- as.integer(table(factor(values[!unnamed], levels = groups)))
   kept <- n >= min_n
 
@@ -159,6 +159,16 @@ left_out_table <- function(mesos_var = character(), group = character(),
     n = as.integer(n), reason = as.character(reason),
     stringsAsFactors = FALSE
   )
+}
+
+# Whether each value is no group name: missing, empty, or spaces alone. The one
+# test of mesos_df_from_data(), setup_mesos() and setup_mesos_structure() (GH
+# #369). setup_mesos() made a group of "" and of spaces, and
+# setup_mesos_structure() of spaces, whose page showed the respondents without
+# a group under an empty title.
+is_no_group_name <- function(x) {
+  x <- as.character(x)
+  is.na(x) | !nzchar(trimws(x))
 }
 
 # Rows without a group name, as one row of `left_out` for each mesos variable

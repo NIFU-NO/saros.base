@@ -57,10 +57,10 @@
 #'
 #' @return Invisibly returns a list with `main_directory`, `files_to_process`,
 #'   `mesos_df` (the groups as the data frames that [setup_mesos()] takes) and
-#'   `left_out`. A group name that is NA or empty is left out, and the function
-#'   says how many it left out of each mesos variable. `left_out` is a data
-#'   frame of them, with the columns `mesos_var`, `group` (`NA`), `n` and
-#'   `reason`, and no rows when nothing was left out.
+#'   `left_out`. A group name that is NA, empty or spaces alone is left out,
+#'   and the function says how many it left out of each mesos variable.
+#'   `left_out` is a data frame of them, with the columns `mesos_var`,
+#'   `group` (`NA`), `n` and `reason`, and no rows when nothing was left out.
 #'
 #' @export
 #'
@@ -300,8 +300,9 @@ handle_legacy_format <- function(mesos_groups) {
     # Filter rows, not columns (GH #248).
     #
     # This used to be `df[[1]] <- clean_group_data(df[[1]])` with the same for
-    # `df[[2]]`. clean_group_data() drops NA and "", so it can hand back a
-    # vector shorter than the column it replaces, and `[[<-.data.frame` then
+    # `df[[2]]`. clean_group_data() drops NA, "" and spaces alone, so it can
+    # hand back a vector shorter than the column it replaces, and
+    # `[[<-.data.frame` then
     # recycles that vector back over the original number of rows: the group
     # names and their abbreviations came out of step, and one group's value was
     # silently copied onto another. Where the length did not divide evenly it
@@ -310,7 +311,8 @@ handle_legacy_format <- function(mesos_groups) {
     # A missing group name is what makes a row unusable, so the row is what
     # goes -- taking its abbreviation with it. NA in the group column has always
     # been ignored silently here, and `?setup_mesos` documents that for
-    # `mesos_df`; "" is treated the same way, as it was before.
+    # `mesos_df`; "" is treated the same way, as it was before, and spaces alone
+    # too (GH #369).
     #
     # Row-subsetting costs the columns their attributes (GH #254): `[
     # .data.frame` subsets each column with `[`, which keeps names/dim/dimnames
@@ -327,13 +329,15 @@ handle_legacy_format <- function(mesos_groups) {
     # extract_mesos_metadata() already has one (GH #188).
     labels <- lapply(df, function(column) attr(column, "label"))
 
-    keep <- !is.na(df[[1]]) & nzchar(as.character(df[[1]]))
+    # Spaces alone are no group name either, as in setup_mesos() and
+    # mesos_df_from_data() (GH #369).
+    keep <- !is_no_group_name(df[[1]])
     df <- df[keep, , drop = FALSE]
 
     if (nrow(df) == 0) {
       cli::cli_abort(c(
         "Data frame {i} in {.arg mesos_groups} has no usable group names.",
-        "i" = "Group names must be non-empty and not {.val {NA}}."
+        "i" = "Group names must be non-empty and not {.val {NA}} or spaces alone."
       ))
     }
 
@@ -418,7 +422,7 @@ handle_data_frame <- function(mesos_groups) {
 clean_group_data <- function(groups) {
   groups <- as.character(groups)
 
-  groups <- groups[!is.na(groups) & groups != ""]
+  groups <- groups[!is_no_group_name(groups)]
 
   if (!is.character(groups) || length(groups) == 0) {
     cli::cli_abort("Group data must be a non-empty character vector.")
