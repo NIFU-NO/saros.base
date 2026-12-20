@@ -29,17 +29,20 @@ skip_unless_renderable <- function() {
 }
 
 # The table templates of the mesos variants call `saros::n_range(crowd = )`
-# since #280. A saros without that argument stops their chapters with "unused
-# argument", which says something about the installed saros and nothing about
-# the templates. Call this after `skip_unless_renderable()`.
+# since #280, and every template of theirs calls `saros::hidden_note()` since
+# #339. A saros without them stops their chapters with "unused argument" or
+# with the check chunk, which says something about the installed saros and
+# nothing about the templates. Call this after `skip_unless_renderable()`.
 #
-# The function is fetched by name: saros is not in DESCRIPTION, and R CMD check
-# warns about a `saros::` call in the tests ("import not declared").
-skip_unless_saros_counts_crowds <- function() {
+# The functions are fetched by name: saros is not in DESCRIPTION, and R CMD
+# check warns about a `saros::` call in the tests ("import not declared").
+skip_unless_saros_fits_mesos_templates <- function() {
+  exports <- getNamespaceExports("saros")
   testthat::skip_if_not(
-    "n_range" %in% getNamespaceExports("saros") &&
-      "crowd" %in% names(formals(getExportedValue("saros", "n_range"))),
-    "The installed saros has no `n_range(crowd = )`, which the mesos templates need"
+    "n_range" %in% exports &&
+      "crowd" %in% names(formals(getExportedValue("saros", "n_range"))) &&
+      "hidden_note" %in% exports,
+    "The installed saros has no `n_range(crowd = )` or no `hidden_note()`, which the mesos templates need"
   )
 }
 
@@ -223,6 +226,64 @@ draft_mesos <- function(path, variant,
   chapter
 }
 
+# The ids of the figure and table blocks of a drafted chapter.
+float_ids <- function(chapter) {
+  qmd <- readLines(chapter, warn = FALSE)
+  sub("^::: [{]#([^}]*)[}].*$", "\\1", grep("^::: [{]#(fig|tbl)-", qmd, value = TRUE))
+}
+
+# Renders the chapter of `draft_mesos()`, and gives "rendered" or the error.
+render_chapter <- function(path, format = "html") {
+  tryCatch(
+    {
+      withr::with_dir(path, quarto::quarto_render(
+        input = "1_Ch1.qmd", output_format = format, quiet = TRUE
+      ))
+      "rendered"
+    },
+    error = function(e) conditionMessage(e)
+  )
+}
+
+# How often `pattern` occurs in `x`, as fixed text.
+count_fixed <- function(pattern, x) {
+  sum(gregexpr(pattern, x, fixed = TRUE)[[1]] > 0L)
+}
+
+# The HTML of one figure or table: Quarto puts each in a `<figure>` of its
+# own, with the caption above a table and below a figure. NA when the page has
+# no float with that id.
+float_html <- function(html, id) {
+  start <- regexpr(paste0("id=\"", id, "\""), html, fixed = TRUE)
+  if (start < 0L) {
+    return(NA_character_)
+  }
+  rest <- substring(html, start)
+  end <- regexpr("</figure>", rest, fixed = TRUE)
+  if (end < 0L) NA_character_ else substring(rest, 1L, end - 1L)
+}
+
+# The caption of a float after `Figure 1:` or `Table 1:`, with its markup.
+float_caption <- function(float) {
+  caption <- regmatches(
+    float,
+    regexpr("(?s)<figcaption[^>]*>.*?</figcaption>", float, perl = TRUE)
+  )
+  if (length(caption) == 0L) {
+    return(NA_character_)
+  }
+  caption <- sub("</figcaption>$", "", sub("^<figcaption[^>]*>", "", caption))
+  trimws(sub("(?s)^.*?(Figure|Table)&nbsp;[0-9]+:", "", caption, perl = TRUE))
+}
+
+# The note `saros::hidden_note()` gives when nothing of a figure or table is
+# shown. saros is not in DESCRIPTION, so the function is fetched by name.
+hidden_note_all <- function() {
+  getExportedValue("saros", "global_settings_get")(
+    fn_name = "makeme"
+  )$translations$hidden_note
+}
+
 testthat::test_that("a mesos chapter renders with every template of its variant", {
   # Guards #296. Variant 4's `chr_table` looped over the result of a `makeme()`
   # call for one crowd, which is a data frame and not a list of crowds, so any
@@ -231,7 +292,7 @@ testthat::test_that("a mesos chapter renders with every template of its variant"
   # template had not rendered in any version, and nothing rendered a mesos
   # variant, so nothing said so.
   skip_unless_renderable()
-  skip_unless_saros_counts_crowds()
+  skip_unless_saros_fits_mesos_templates()
 
   # The answers to the open question, and who gave them.
   ex <- saros.base::ex_survey
@@ -300,6 +361,15 @@ testthat::test_that("a mesos chapter renders with every template of its variant"
       USE.NAMES = FALSE
     )
     testthat::expect_identical(shown, from_group, info = label)
+
+    # Nothing in this chapter is hidden, so no note says otherwise (#339).
+    # The partial note begins with the text of the full one, less its stop.
+    note <- hidden_note_all()
+    testthat::expect_true(nzchar(note))
+    testthat::expect_false(
+      grepl(sub("[.]$", "", note), html, fixed = TRUE),
+      info = label
+    )
   }
 })
 
@@ -315,7 +385,7 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
   #
   # Variant 3 asks for one crowd per chunk and has the next test.
   skip_unless_renderable()
-  skip_unless_saros_counts_crowds()
+  skip_unless_saros_fits_mesos_templates()
 
   # The target is the larger group, so a threshold between the two sizes
   # hides the others and keeps the target. With the smaller group as the
@@ -433,19 +503,19 @@ testthat::test_that("a mesos chapter of variants 2 and 4 shows the crowd that is
   }
 })
 
-testthat::test_that("a variant 3 chapter renders when the target group is hidden", {
+testthat::test_that("a mesos chapter shows a note for both crowds when the target group is hidden (#295, #312, #339)", {
   # Guards #295. A crowd below `hide_for_crowd_if_valid_n_below` comes back
   # from `saros::makeme()` as an empty data frame. Variant 3's `cat_plot_html`
   # handed that to `saros::n_range2()`, which takes only a plot, and the
   # chapter stopped.
   #
-  # Variant 3 only. What variants 2 and 4 show for a hidden target depends on
-  # the saros version: nothing with saros 1.6.3 and later, which hides the
-  # others along with the target, and the others alone with saros 1.6.2. That
-  # cannot be asserted for whichever saros happens to be installed. The test
-  # above renders them with the others hidden, which is the same in both.
+  # Next to an output for everyone, the others give away a hidden result of
+  # the target by subtraction, so saros leaves them out as well: in a call for
+  # both crowds, as variants 2 and 4 make, since saros#622, and in a call for
+  # the others alone, as variant 3 makes, since saros#649 (#312). Each block
+  # then holds the note of #339 and no figure or table.
   skip_unless_renderable()
-  skip_unless_saros_counts_crowds()
+  skip_unless_saros_fits_mesos_templates()
 
   # Positive control on the data: the threshold lies between the two crowds,
   # so the target is hidden and the others are not.
@@ -455,43 +525,63 @@ testthat::test_that("a variant 3 chapter renders when the target group is hidden
   testthat::expect_lt(sum(valid & ex$f_uni == mesos_group), threshold)
   testthat::expect_gte(sum(valid & ex$f_uni != mesos_group), threshold)
 
+  # A build of saros 2.0.0.9000 from before saros#649 shows the others in
+  # variant 3, under the same version number, so saros is asked.
+  makeme <- getExportedValue("saros", "makeme")
+  others_follow_target <- !inherits(
+    makeme(
+      data = ex, dep = b_1, type = "cat_plot_html", crowd = "others",
+      mesos_var = "f_uni", mesos_group = mesos_group,
+      hide_for_crowd_if_valid_n_below = threshold
+    ),
+    "ggplot"
+  )
+  note <- hidden_note_all()
+
   # A project sets the threshold once, before its chapters. Here it goes in
   # a chunk of its own after the YAML.
-  path <- withr::local_tempdir()
-  chapter <- draft_mesos(
-    path, 3,
-    setup = paste0(
-      "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
-      threshold, "), fn_name = 'makeme', quiet = TRUE)"
-    )
+  setup <- paste0(
+    "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+    threshold, "), fn_name = 'makeme', quiet = TRUE)"
   )
-  qmd <- readLines(chapter, warn = FALSE)
 
-  # Positive control on the fixture: the chapter has plot blocks for both
-  # crowds, so there is a hidden plot to survive and a shown one to find.
-  target_plots <- sum(grepl("^::: [{]#fig-.*-target[}]", qmd))
-  others_plots <- sum(grepl("^::: [{]#fig-.*-others[}]", qmd))
-  testthat::expect_gt(target_plots, 0L)
-  testthat::expect_gt(others_plots, 0L)
+  # Variant 3 last: with a saros from before saros#649 the test stops there.
+  for (variant in c(2, 4, 3)) {
+    label <- paste("variant", variant)
+    path <- withr::local_tempdir()
+    chapter <- draft_mesos(path, variant, setup = setup)
+    ids <- float_ids(chapter)
 
-  rendered <- tryCatch(
-    {
-      withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
-      "rendered"
-    },
-    error = function(e) conditionMessage(e)
-  )
-  testthat::expect_identical(rendered, "rendered")
-  html_file <- fs::path(path, "1_Ch1.html")
-  testthat::expect_true(fs::file_exists(html_file))
-  testthat::skip_if_not(fs::file_exists(html_file), "The chapter did not render.")
+    # Positive control on the fixture: figures and tables, and in variant 3
+    # blocks of both crowds.
+    testthat::expect_gte(length(ids), 5L)
+    if (variant == 3) {
+      testthat::expect_gt(sum(endsWith(ids, "-target")), 0L)
+      testthat::expect_gt(sum(endsWith(ids, "-others")), 0L)
+    }
 
-  # The others' plots are drawn and the target's are not: one widget for each
-  # block of the others, where a chapter with nothing hidden has one for
-  # every block.
-  html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
-  widgets <- lengths(regmatches(html, gregexpr("girafe html-widget", html, fixed = TRUE)))
-  testthat::expect_identical(widgets, others_plots)
+    testthat::expect_identical(render_chapter(path), "rendered", info = label)
+    html_file <- fs::path(path, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = label)
+    if (!fs::file_exists(html_file)) next
+    html <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+
+    if (variant == 3) {
+      testthat::skip_if_not(
+        others_follow_target,
+        "The installed saros shows the others next to a hidden target: it is older than saros#649"
+      )
+    }
+    for (id in ids) {
+      float <- float_html(html, id)
+      info <- paste0(label, ", ", id)
+      testthat::expect_false(is.na(float), info = info)
+      if (is.na(float)) next
+      testthat::expect_identical(count_fixed(note, float), 1L, info = info)
+    }
+    testthat::expect_identical(count_fixed("girafe html-widget", html), 0L, info = label)
+    testthat::expect_identical(count_fixed("gt_table", html), 0L, info = label)
+  }
 })
 
 testthat::test_that("the open answers of the target group are shown when the group is large enough (#311)", {
@@ -500,7 +590,7 @@ testthat::test_that("the open answers of the target group are shown when the gro
   # next to figures that were hidden because the group was too small. Variant 3
   # hid them at any threshold above the number of answers.
   skip_unless_renderable()
-  skip_unless_saros_counts_crowds()
+  skip_unless_saros_fits_mesos_templates()
 
   ex <- saros.base::ex_survey
   answered <- !is.na(ex$open_comments)
@@ -517,7 +607,7 @@ testthat::test_that("the open answers of the target group are shown when the gro
     for (threshold in c(size, size + 1L)) {
       info <- paste0("variant ", variant, ", threshold ", threshold)
       path <- withr::local_tempdir()
-      draft_mesos(
+      chapter <- draft_mesos(
         path, variant,
         dep = "open_comments",
         setup = paste0(
@@ -525,20 +615,27 @@ testthat::test_that("the open answers of the target group are shown when the gro
           threshold, "), fn_name = 'makeme', quiet = TRUE)"
         )
       )
-      rendered <- tryCatch(
-        {
-          withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
-          "rendered"
-        },
-        error = function(e) conditionMessage(e)
-      )
-      testthat::expect_identical(rendered, "rendered", info = info)
+      ids <- float_ids(chapter)
+      testthat::expect_length(ids, 1L)
+      testthat::expect_identical(render_chapter(path), "rendered", info = info)
       html_file <- fs::path(path, "1_Ch1.html")
       testthat::expect_true(fs::file_exists(html_file), info = info)
       if (!fs::file_exists(html_file)) next
       html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
       # Positive control: the block of the table is on the page either way.
-      testthat::expect_match(html, "gt_table", fixed = TRUE, info = info)
+      # It holds the table when the group is large enough, and the note of
+      # #339 in its place when it is not.
+      float <- float_html(html, ids[1])
+      testthat::expect_false(is.na(float), info = info)
+      if (is.na(float)) next
+      testthat::expect_identical(
+        count_fixed(hidden_note_all(), float), as.integer(threshold > size),
+        info = info
+      )
+      testthat::expect_identical(
+        count_fixed("gt_table", float) > 0L, threshold <= size,
+        info = info
+      )
       shown <- vapply(
         answer_ids,
         function(id) grepl(paste0(id, "(?![0-9])"), html, perl = TRUE),
@@ -548,6 +645,126 @@ testthat::test_that("the open answers of the target group are shown when the gro
       testthat::expect_identical(shown, from_group & threshold <= size, info = info)
     }
   }
+})
+
+testthat::test_that("a hidden question gets a note in place of its figure or table (#339)", {
+  # `saros::makeme()` leaves out what a `hide_for_crowd_if_*` rule hides. A
+  # float whose questions were all hidden kept its caption and showed nothing
+  # else, so a reader could not tell a hidden result from a broken page. The
+  # templates now ask `saros::hidden_note()` what was left out and put its
+  # note where the figure or table would have been.
+  #
+  # The instrument is the HTML of each float, its `<figure>`. A count over the
+  # whole page would also pass with every note in one float and none in the
+  # others.
+  skip_unless_renderable()
+  skip_unless_saros_fits_mesos_templates()
+
+  # The text comes from saros, as the templates take it from there. saros is
+  # not in DESCRIPTION, so the function is fetched by name.
+  settings_get <- getExportedValue("saros", "global_settings_get")
+  translations <- settings_get(fn_name = "makeme")$translations
+  note_all <- translations$hidden_note
+  ex <- saros.base::ex_survey
+  label_b_1 <- sub("^.* - ", "", attr(ex$b_1, "label"))
+  note_some <- paste0(
+    translations$hidden_note_some_prefix, label_b_1,
+    translations$hidden_note_some_suffix
+  )
+  # Positive control on the texts: both are there, and neither holds the
+  # other, so a count of one cannot be a count of the other.
+  testthat::expect_true(nzchar(note_all) && nzchar(label_b_1))
+  testthat::expect_false(grepl(note_all, note_some, fixed = TRUE))
+  testthat::expect_false(grepl(note_some, note_all, fixed = TRUE))
+
+  # Everything hidden: a threshold above the size of the whole survey.
+  threshold <- nrow(ex) + 1L
+  setup_all <- paste0(
+    "saros::global_settings_set(new = list(hide_for_crowd_if_valid_n_below = ",
+    threshold, "), fn_name = 'makeme', quiet = TRUE)"
+  )
+  # One question hidden: nobody in the group answered `b_1`, while `b_2` and
+  # `b_3` keep their answers.
+  ex_some <- ex
+  in_group <- ex_some$f_uni == mesos_group
+  ex_some$b_1[in_group] <- NA
+  testthat::expect_gt(sum(!is.na(ex$b_1[in_group])), 0L)
+  testthat::expect_gt(sum(!is.na(ex_some$b_2[in_group])), 0L)
+  testthat::expect_gt(sum(!is.na(ex_some$b_3[in_group])), 0L)
+
+  for (variant in c(2, 3, 4)) {
+    # All hidden: one note in every float, no figure and no table anywhere,
+    # and no N or link to data. Every caption keeps the label of its question,
+    # set in italics as the templates write it.
+    label <- paste0("variant ", variant, ", all hidden")
+    path <- withr::local_tempdir()
+    chapter <- draft_mesos(path, variant, setup = setup_all)
+    ids <- float_ids(chapter)
+    # Positive control on the fixture: figures and tables, with and without
+    # an independent variable, and the open answers.
+    testthat::expect_gte(length(ids), 7L)
+    testthat::expect_identical(render_chapter(path), "rendered", info = label)
+    html_file <- fs::path(path, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = label)
+    if (fs::file_exists(html_file)) {
+      html <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+      for (id in ids) {
+        float <- float_html(html, id)
+        info <- paste0(label, ", ", id)
+        testthat::expect_false(is.na(float), info = info)
+        if (is.na(float)) next
+        testthat::expect_identical(count_fixed(note_all, float), 1L, info = info)
+        testthat::expect_match(float_caption(float), "<em>[^<]+</em>", info = info)
+        testthat::expect_identical(count_fixed("N = ", float), 0L, info = info)
+        testthat::expect_identical(count_fixed(".csv", float), 0L, info = info)
+      }
+      testthat::expect_identical(count_fixed("gt_table", html), 0L, info = label)
+      testthat::expect_identical(count_fixed("girafe html-widget", html), 0L, info = label)
+    }
+
+    # One question hidden: the note names it, and the floats still show the
+    # other two. In variant 3 only the floats of the target are checked: it
+    # asks for each crowd on its own, and what the others show next to a
+    # target that is hidden is the subject of the test of a hidden target.
+    label <- paste0("variant ", variant, ", one question hidden")
+    path <- withr::local_tempdir()
+    chapter <- draft_mesos(path, variant, data = ex_some, dep = "b_1, b_2, b_3")
+    ids <- float_ids(chapter)
+    if (variant == 3) ids <- grep("-target$", ids, value = TRUE)
+    testthat::expect_gte(length(ids), 4L)
+    testthat::expect_identical(render_chapter(path), "rendered", info = label)
+    html_file <- fs::path(path, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = label)
+    if (fs::file_exists(html_file)) {
+      html <- paste(readLines(html_file, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+      testthat::expect_identical(count_fixed(note_all, html), 0L, info = label)
+      for (id in ids) {
+        float <- float_html(html, id)
+        info <- paste0(label, ", ", id)
+        testthat::expect_false(is.na(float), info = info)
+        if (is.na(float)) next
+        testthat::expect_identical(count_fixed(note_some, float), 1L, info = info)
+        shown <- if (startsWith(id, "fig-")) "girafe html-widget" else "gt_table"
+        testthat::expect_true(count_fixed(shown, float) >= 1L, info = info)
+      }
+    }
+  }
+
+  # In Word, Quarto leaves out a float whose caption is empty, note and all.
+  # The captions of variant 3 are made in its chunks, so they are the ones
+  # that could come out empty; with everything hidden each float still has
+  # its note.
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(path, 3, setup = setup_all)
+  n_floats <- length(float_ids(chapter))
+  testthat::expect_gte(n_floats, 7L)
+  testthat::expect_identical(render_chapter(path, "docx"), "rendered")
+  docx_file <- fs::path(path, "1_Ch1.docx")
+  testthat::expect_true(fs::file_exists(docx_file))
+  testthat::skip_if_not(fs::file_exists(docx_file), "The chapter did not render to Word.")
+  xml_file <- utils::unzip(docx_file, "word/document.xml", exdir = withr::local_tempdir())
+  docx <- paste(readLines(xml_file, warn = FALSE, encoding = "UTF-8"), collapse = "")
+  testthat::expect_identical(count_fixed(note_all, docx), n_floats)
 })
 
 testthat::test_that("a mesos table caption gives the N of its own crowd", {
@@ -571,7 +788,7 @@ testthat::test_that("a mesos table caption gives the N of its own crowd", {
   # a bare number. Every tab now has to carry one of the two labels set here,
   # and a line counts as a caption only when it begins with `N = `.
   skip_unless_renderable()
-  skip_unless_saros_counts_crowds()
+  skip_unless_saros_fits_mesos_templates()
 
   ex <- saros.base::ex_survey
   in_group <- ex$f_uni == mesos_group
@@ -697,7 +914,7 @@ testthat::test_that("the pages of a mesos project render, each with its own grou
   # circles (#276), `params` was in `_metadata.yml`, which knitr does not read
   # (#275), and a second run of setup_mesos() moved the data path (#324).
   skip_unless_renderable()
-  skip_unless_saros_counts_crowds()
+  skip_unless_saros_fits_mesos_templates()
 
   ex <- saros.base::ex_survey
   answered <- !is.na(ex$open_comments)

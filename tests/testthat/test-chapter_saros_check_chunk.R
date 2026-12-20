@@ -50,11 +50,13 @@ check_code <- function(lines) {
 }
 
 # Runs the code of the check with stand-ins for saros: `n_range` is what
-# `saros::n_range` gives, and saros exports the names in `exports`.
+# `saros::n_range` gives, saros exports the names in `exports`, and
+# `packageVersion("saros")` gives `version`.
 #
 # With `installed = FALSE` saros is not there at all: `requireNamespace()`
 # says so, and everything else that asks for it stops the way R does.
-run_check <- function(code, n_range, exports = "n_range", installed = TRUE) {
+run_check <- function(code, n_range, exports = c("n_range", "hidden_note"), installed = TRUE,
+                      version = "1.6.2") {
   no_saros <- function() stop("there is no package called 'saros'", call. = FALSE)
   env <- new.env(parent = baseenv())
   env$requireNamespace <- function(package, ...) {
@@ -70,7 +72,7 @@ run_check <- function(code, n_range, exports = "n_range", installed = TRUE) {
       }
     }
     if (identical(pkg, "utils") && identical(name, "packageVersion")) {
-      return(function(pkg) if (installed) package_version("1.6.2") else no_saros())
+      return(function(pkg) if (installed) package_version(version) else no_saros())
     }
     getExportedValue(pkg, name)
   }
@@ -169,13 +171,54 @@ testthat::test_that("the check is the first chunk of the chapter", {
   testthat::expect_lt(check, min(first_use))
 })
 
-testthat::test_that("a mesos chapter that counts no N for a crowd gets no check", {
-  # A numeric variable in variant 2 has a plot and no table.
+testthat::test_that("a mesos chapter that counts no N for a crowd is checked for hidden_note() alone (#339)", {
+  # A numeric variable in variant 2 has a plot and no table. Before #339 such
+  # a chapter got no check; now its plot writes the note of hidden_note().
   path <- withr::local_tempdir()
   chapter <- draft_one_chapter(path, variant = 2, dep = "c_1")
   testthat::expect_true(any(grepl("saros::makeme(", chapter, fixed = TRUE)))
   testthat::expect_false(names_a_crowd(paste(chapter, collapse = "\n")))
-  testthat::expect_null(check_code(chapter))
+  testthat::expect_true(saros.base:::calls_hidden_note(chapter))
+  code <- check_code(chapter)
+  testthat::expect_false(is.null(code))
+  testthat::expect_false(any(grepl("n_range", code, fixed = TRUE)))
+
+  err <- testthat::expect_error(run_check(code, n_range = NULL, exports = "makeme", version = "1.6.3"))
+  said <- conditionMessage(err)
+  testthat::expect_match(said, "needs a saros that has `hidden_note()`.", fixed = TRUE)
+  testthat::expect_match(said, "(1.6.3) does not have it.", fixed = TRUE)
+  testthat::expect_no_error(run_check(code, n_range = NULL, exports = c("makeme", "hidden_note")))
+})
+
+testthat::test_that("a call of hidden_note() is found, and its setting is not (#339)", {
+  calls_note <- function(...) saros.base:::calls_hidden_note(...)
+  testthat::expect_true(calls_note("note_hidden <- saros::hidden_note(plots)"))
+  testthat::expect_true(calls_note(c("x <- 1", "hidden_note (tbl, crowd = 'target')")))
+  # The text of the note is a setting of the same name.
+  testthat::expect_false(calls_note("saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note"))
+  testthat::expect_false(calls_note("my_hidden_note(x)"))
+  testthat::expect_false(calls_note("x$hidden_note(y)"))
+  testthat::expect_false(calls_note(NULL))
+  testthat::expect_false(calls_note(NA_character_))
+})
+
+testthat::test_that("the check stops when saros has n_range(crowd = ) but no hidden_note() (#339)", {
+  # saros 1.6.3 counts N for a crowd, and has no hidden_note(), which the
+  # mesos templates call since #339.
+  path <- withr::local_tempdir()
+  code <- check_code(draft_one_chapter(path, variant = 2))
+  testthat::expect_false(is.null(code))
+  with_crowd_fn <- function(data, dep, indep = NULL, mesos_var = NULL, mesos_group = NULL, crowd = NULL, ...) NULL
+
+  err <- testthat::expect_error(run_check(code, n_range = with_crowd_fn, exports = "n_range", version = "1.6.3"))
+  said <- conditionMessage(err)
+  testthat::expect_match(said, "needs a saros that has `n_range(crowd = )` and `hidden_note()`.", fixed = TRUE)
+  testthat::expect_match(said, "(1.6.3) does not have both.", fixed = TRUE)
+  testthat::expect_match(said, "pak::pak(\"NIFU-NO/saros\")", fixed = TRUE)
+  testthat::expect_match(said, "pak::pak(\"NIFU-NO/saros.base@v1\")", fixed = TRUE)
+
+  # Positive control: with both, the same code is silent.
+  testthat::expect_no_error(run_check(code, n_range = with_crowd_fn, exports = c("n_range", "hidden_note")))
 })
 
 testthat::test_that("switching off the other opening chunks leaves the check", {

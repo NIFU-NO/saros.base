@@ -78,6 +78,14 @@
 #' variants 2 and 4, a crowd that the `hide_for_crowd_if_*` rules of
 #' `saros::makeme()` leave with nothing to show gets no tab.
 #'
+#' Where those rules hide a question, a note from `saros::hidden_note()` says
+#' so in its place, and the figure or table keeps its caption. The note says
+#' that nothing is shown, or which questions are left out. In variant 3 the
+#' tab of a hidden crowd keeps the note, with the label of the question as its
+#' caption. The text comes from the translations `hidden_note`,
+#' `hidden_note_some_prefix` and `hidden_note_some_suffix` of saros, which a
+#' report sets as it sets the crowd labels below.
+#'
 #' Their `chr_table` shows the open answers of the target group only. A report
 #' that has set `hide_for_crowd_if_valid_n_below` with
 #' `saros::global_settings_set()` shows them when the group has at least that
@@ -94,10 +102,12 @@
 #' "Own group", crowd_others = "Everyone else")), fn_name = "makeme")`.
 #'
 #' Under each table of a categorical variable, the three count N for the group
-#' the table shows, with `saros::n_range(crowd = )`. saros 1.6.2 and older do
-#' not have that argument, so a mesos report drafted with this version needs a
-#' newer saros. A chapter that makes such a call opens with a check: with a
-#' saros that lacks the argument it stops there and says what to install.
+#' the table shows, with `saros::n_range(crowd = )`, and every template of the
+#' three calls `saros::hidden_note()`. saros 2.0.0.9000 has both; saros 1.6.2
+#' has neither, and 1.6.3 has only the argument. So a mesos report drafted with
+#' this version needs saros 2.0.0.9000 or later. Each of its chapters opens
+#' with a check: with a saros that lacks either, it stops there and says what
+#' to install.
 #'
 #' The variants do not all have the same templates for numbers:
 #'
