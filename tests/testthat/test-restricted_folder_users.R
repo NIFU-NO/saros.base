@@ -11,24 +11,31 @@ local_access_site <- function(envir = parent.frame()) {
   root
 }
 
+access_types <- c("apache", "netlify", "nginx")
+
+# The files for nginx go to `nginx` next to `_site` (#285).
 restrict_access <- function(root, map, type, universal = "admin", parents = c("nested/nord", "nested/sor")) {
   saros.base::setup_access_restrictions(
     remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
     rel_path_base_to_parent_of_user_restricted_folder = parents,
     password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
     username_folder_matching_df = map, universal_usernames = universal,
-    log_rounds = 4, append_users = FALSE, password_input = "8", type = type
+    log_rounds = 4, append_users = FALSE, password_input = "8", type = type,
+    nginx_dir = if (identical(type, "nginx")) file.path(root, "nginx")
   )
 }
 
 # The users who get each restricted folder, read from the files written: the
-# .htpasswd of each folder, or the Basic-Auth line of each folder in _headers.
+# .htpasswd of each folder, the password file of each folder for nginx, or
+# the Basic-Auth line of each folder in _headers.
 folder_users <- function(root, type) {
   site <- file.path(root, "_site")
   folders <- c("nested/nord/syk", "nested/sor/syk", "nested/sor/hus")
   out <- lapply(folders, function(folder) {
     if (type == "apache") {
       entries <- readLines(file.path(site, folder, ".htpasswd"))
+    } else if (type == "nginx") {
+      entries <- readLines(file.path(root, "nginx", paste0(folder, ".htpasswd")))
     } else {
       lines <- readLines(file.path(site, "_headers"))
       auth <- lines[which(lines == paste0(folder, "/*")) + 1]
@@ -42,8 +49,10 @@ folder_users <- function(root, type) {
   rlang::set_names(out, folders)
 }
 
+# Every file under `root`: the site holds folders and no files until the
+# function writes, and `nginx` does not exist until then.
 files_written <- function(root) {
-  list.files(file.path(root, "_site"), recursive = TRUE, all.files = TRUE)
+  list.files(root, recursive = TRUE, all.files = TRUE)
 }
 
 testthat::test_that("a path in `folder` gives each folder only its own users (#334)", {
@@ -51,7 +60,7 @@ testthat::test_that("a path in `folder` gives each folder only its own users (#3
     folder = c("nested/nord/syk", "nested/sor/syk", "hus"),
     username = c("nord", "sor", "hus")
   )
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     root <- local_access_site()
     restrict_access(root, map, type)
     testthat::expect_identical(folder_users(root, type), list(
@@ -79,13 +88,17 @@ testthat::test_that("the rules and server paths use `/` between folders, however
   for (parents in spellings) {
     root <- local_access_site()
     # One call per type (#375), into the same folder for the test's sake.
-    for (type in c("netlify", "apache")) restrict_access(root, NULL, type, parents = parents)
+    for (type in access_types) restrict_access(root, NULL, type, parents = parents)
     site <- file.path(root, "_site")
     rules <- grep("/\\*$", readLines(file.path(site, "_headers")), value = TRUE)
     testthat::expect_setequal(rules, paste0(expected, "/*"))
+    nginx <- readLines(file.path(root, "nginx", "saros_access.conf"))
+    testthat::expect_setequal(grep("^location", nginx, value = TRUE), paste0('location ^~ "/', expected, '/" {'))
     for (folder in expected) {
       htaccess <- readLines(file.path(site, folder, ".htaccess"))
       testthat::expect_true(paste0('AuthUserFile "/home/', folder, '/.htpasswd"') %in% htaccess, info = folder)
+      testthat::expect_true(paste0('    auth_basic_user_file "/etc/nginx/saros/', folder, '.htpasswd";') %in% nginx, info = folder)
+      testthat::expect_true(file.exists(file.path(root, "nginx", paste0(folder, ".htpasswd"))), info = folder)
     }
   }
 })
@@ -95,7 +108,7 @@ testthat::test_that("a folder name that fits folders under two parents stops bef
     "a row for each" = data.frame(folder = c("syk", "syk"), username = c("nord", "sor")),
     "a single row" = data.frame(folder = "syk", username = "nord")
   )
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     for (case in names(maps)) {
       root <- local_access_site()
       err <- testthat::expect_error(restrict_access(root, maps[[case]], type), "must fit only one", info = case)
@@ -111,7 +124,7 @@ testthat::test_that("names that fit one folder, and users with several folders, 
     folder = c("hus", "nested/nord/syk", "nested/sor/syk"),
     username = c("nord", "nord", "sor")
   )
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     root <- local_access_site()
     restrict_access(root, map, type)
     testthat::expect_identical(folder_users(root, type), list(
@@ -123,7 +136,7 @@ testthat::test_that("names that fit one folder, and users with several folders, 
 
   # Without a data frame the name of the folder is the user, so folders of the
   # same name share it, as before.
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     root <- local_access_site()
     restrict_access(root, NULL, type)
     testthat::expect_identical(folder_users(root, type), list(
@@ -136,7 +149,7 @@ testthat::test_that("names that fit one folder, and users with several folders, 
 
 testthat::test_that("a restricted folder that would have no user stops before anything is written", {
   map <- data.frame(folder = c("nested/nord/syk", "nested/sor/syk"), username = c("nord", "sor"))
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     for (universal in list(character(0), NULL)) {
       root <- local_access_site()
       err <- testthat::expect_error(restrict_access(root, map, type, universal = universal), "No user would have access", info = type)
@@ -158,7 +171,7 @@ testthat::test_that("missing or empty values in the mapping or the universal use
     data.frame(folder = c("hus", "nested/sor/syk"), username = c("hus", NA)),
     data.frame(folder = c("hus", "nested/sor/syk"), username = c("hus", ""))
   )
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     for (map in bad_maps) {
       root <- local_access_site()
       testthat::expect_error(restrict_access(root, map, type), "missing or empty", info = type)
@@ -176,7 +189,7 @@ testthat::test_that("rows of the mapping that fit no restricted folder are liste
   )
   # The rows are reported once per call, by the function and not by its
   # writer.
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     root <- local_access_site()
     warnings <- testthat::capture_warnings(restrict_access(root, map, type))
     testthat::expect_length(warnings, 1)
@@ -246,7 +259,7 @@ testthat::test_that("a call that gives `warn` stops and says it was removed (#36
 })
 
 testthat::test_that("a parent folder that does not exist stops, naming the argument and the folder (#368)", {
-  for (type in c("apache", "netlify")) {
+  for (type in access_types) {
     root <- local_access_site()
     err <- testthat::expect_error(
       restrict_access(root, NULL, type, parents = c("nested/nord", "nested/vest")),
@@ -264,7 +277,7 @@ testthat::test_that("a parent folder that does not exist stops, naming the argum
 })
 
 testthat::test_that("a `type` the function does not know stops before anything is written (#371)", {
-  for (type in list("Apache", "nginx", c("apache", "iis"), character(0), NA_character_, 1)) {
+  for (type in list("Apache", "iis", c("apache", "iis"), character(0), NA_character_, 1)) {
     root <- local_access_site()
     testthat::expect_error(restrict_access(root, NULL, type), "`type` must", info = deparse(type))
     testthat::expect_identical(files_written(root), character(0), info = deparse(type))
@@ -282,6 +295,11 @@ testthat::test_that("a `type` the function does not know stops before anything i
   restrict_access(root, NULL, "netlify")
   testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
   testthat::expect_false(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  testthat::expect_false(dir.exists(file.path(root, "nginx")))
+  root <- local_access_site()
+  restrict_access(root, NULL, "nginx")
+  testthat::expect_true(file.exists(file.path(root, "nginx", "saros_access.conf")))
+  testthat::expect_identical(list.files(file.path(root, "_site"), recursive = TRUE, all.files = TRUE), character(0))
 })
 
 testthat::test_that("a call without `type`, or with more than one, stops before anything is written (#375)", {

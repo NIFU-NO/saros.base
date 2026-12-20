@@ -18,6 +18,8 @@ setup_access_restrictions(
   password_input = "prompt",
   type,
   create_main_htaccess = FALSE,
+  nginx_dir = NULL,
+  nginx_server_dir = "/etc/nginx/saros",
   local_main_password_path = NULL
 )
 }
@@ -73,6 +75,9 @@ not depend on \code{set.seed()} and differ on every run.}
 \item{type}{String, the server of the site, which has to be given.
 "netlify" will create _headers file used for Netlify.
 "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+"nginx" will create \code{saros_access.conf} and a password file for each
+restricted folder in \code{nginx_dir}, outside the site (see the section
+on nginx below).
 A call names one of them: a site is served by one server, and the
 files of another would be files of the site like any other. For a
 site that moves to another server, run the function again with that
@@ -83,6 +88,17 @@ than one, or none, stops the function before anything is written.}
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
 Only applicable when type is "apache". Default is FALSE.}
 
+\item{nginx_dir}{String, a local folder for the files of \code{type = "nginx"},
+which it needs: \code{saros_access.conf}, and the password file of each
+restricted folder at its path from \code{local_basepath}, such as
+\code{Reports/2022/Mesos/unit_a.htpasswd}. It has to be outside
+\code{local_basepath}, as everything in the site is published with it.
+Given with another type, it stops the function.}
+
+\item{nginx_server_dir}{String, the folder on the server where the files
+of \code{nginx_dir} are put. \code{saros_access.conf} reads the password files
+from there. Only used with \code{type = "nginx"}.}
+
 \item{local_main_password_path}{Removed in saros.base 2.x, which no longer
 reads the passwords from a plain-text file. A call that gives it
 stops, and says how to copy the users of the file into a
@@ -92,8 +108,9 @@ stops, and says how to copy the users of the file into a
 String, the path to the newly created _headers-file or .htaccess files.
 }
 \description{
-Create a _headers file for 'Netlify' publishing or a set of .htaccess and .htpasswd files (FTP)
-placed in the specific subfolders.
+Create a _headers file for 'Netlify' publishing, a set of .htaccess and .htpasswd files (FTP)
+placed in the specific subfolders, or a configuration and password files
+for 'nginx'.
 }
 \details{
 The pages in the restricted folders are also taken out of the site
@@ -103,3 +120,31 @@ mesos groups out of the search from the start. This takes the jsonlite
 package. Without it, the function warns when the search lists such pages,
 and leaves the file as it is.
 }
+\section{nginx}{
+
+nginx reads no file in the site, so \code{type = "nginx"} writes its files to
+\code{nginx_dir}, and the administrator of the server sets them up:
+\enumerate{
+\item Copy the files of \code{nginx_dir} to \code{nginx_server_dir} on the server, such
+as \verb{/etc/nginx/saros}, outside the root of the site and readable by
+nginx.
+\item Include the configuration in the \code{server} block of the site, with the
+line \code{include /etc/nginx/saros/saros_access.conf;}.
+\item Check the configuration with \code{nginx -t}, and reload nginx.
+}
+
+Each restricted folder gets a \verb{location ^~} block with the path of the
+folder from the top of the site, such as
+\code{location ^~ "/Reports/2022/Mesos/unit_a/"}. So the site has to be served
+from the top of its server, and the \code{root} of the site set in the
+\code{server} block, which the blocks take over. The \verb{^~} keeps nginx from
+going on to the regular-expression locations of the server, such as one
+for images, for an address in a restricted folder. A location of the
+server's own that nginx picks before it, an exact one (\verb{location =}) or
+a longer prefix within a restricted folder, has to ask for the password
+itself. The password files
+hold bcrypt hashes, which nginx reads with the \code{crypt()} of the system;
+on Linux that reads them. The files are written with a line feed at the
+end of each line, as on the server.
+}
+

@@ -1,4 +1,4 @@
-test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is not UTF-8 (#362)", {
+test_that("_headers, .htaccess and the files for nginx keep a non-ASCII letter in a locale that is not UTF-8 (#362, #285)", {
   # The files are written as UTF-8 bytes. Before, cat() and writeLines()
   # went through the native encoding: in CP1252 the letter became the one
   # byte of that encoding, and in C, which lacks it, the text "<U+00E5>".
@@ -26,27 +26,35 @@ test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is no
     }
     tried <- c(tried, loc)
     # One call per type (#375), into the same folder for the test's sake.
-    for (type in c("netlify", "apache")) {
+    for (type in c("netlify", "apache", "nginx")) {
       setup_access_restrictions(
         remote_basepath = basepath, local_basepath = site,
         rel_path_base_to_parent_of_user_restricted_folder = "Mesos",
         password_store = store, universal_usernames = user,
         log_rounds = 4, append_users = FALSE, password_input = "8",
-        type = type
+        type = type,
+        nginx_dir = if (type == "nginx") file.path(root, "nginx"),
+        nginx_server_dir = paste0("/etc/nginx/", user)
       )
     }
     Sys.setlocale("LC_CTYPE", old)
 
     headers <- file.path(site, "_headers")
     htaccess <- file.path(site, "Mesos", "a", ".htaccess")
+    nginx_conf <- file.path(root, "nginx", "saros_access.conf")
+    nginx_passwords <- file.path(root, "nginx", "Mesos", "a.htpasswd")
     # Positive controls: the files hold the rules at all.
     expect_true(has_bytes(headers, "Mesos/a/*"), info = loc)
     expect_true(has_bytes(htaccess, "AuthUserFile"), info = loc)
+    expect_true(has_bytes(nginx_conf, "auth_basic_user_file"), info = loc)
 
     expect_true(has_bytes(headers, enc2utf8(paste0(" ", user, ":$2"))), info = loc)
     expect_true(has_bytes(htaccess, enc2utf8(paste0('"', basepath, "/Mesos/a/.htpasswd\""))), info = loc)
-    expect_false(has_bytes(headers, "<U+"), info = loc)
-    expect_false(has_bytes(htaccess, "<U+"), info = loc)
+    expect_true(has_bytes(nginx_conf, enc2utf8(paste0('"/etc/nginx/', user, "/Mesos/a.htpasswd\""))), info = loc)
+    expect_true(has_bytes(nginx_passwords, enc2utf8(paste0(user, ":$2"))), info = loc)
+    for (file in c(headers, htaccess, nginx_conf, nginx_passwords)) {
+      expect_false(has_bytes(file, "<U+"), info = paste(loc, file))
+    }
   }
   Sys.setlocale("LC_CTYPE", old)
   skip_if(length(tried) == 0, "No locale that is not UTF-8 could be set.")
