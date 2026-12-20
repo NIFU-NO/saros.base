@@ -79,7 +79,8 @@ store <- password_store_keepassxc("site_users.kdbx", group = "saros")
 setup_access_restrictions(
   local_basepath = "_site",
   password_store = store,
-  password_input = "12"
+  password_input = "12",
+  type = "netlify"
 )
 
 store <- password_store_keyring(service = "saros.base: my site")
