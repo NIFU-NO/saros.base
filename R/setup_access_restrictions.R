@@ -1,7 +1,8 @@
 #' Setup files needed for basic password-based access restriction for website
 #'
-#' Create a _headers file for 'Netlify' publishing or a set of .htaccess and .htpasswd files (FTP)
-#'  placed in the specific subfolders.
+#' Create a _headers file for 'Netlify' publishing, a set of .htaccess and .htpasswd files (FTP)
+#'  placed in the specific subfolders, or a configuration and password files
+#'  for 'nginx'.
 #'
 #' @param remote_basepath String. Folder where site will be located if using FTP-server. Needed for .htaccess-files.
 #' @param local_basepath String. Local folder for website, typically "_site".
@@ -48,6 +49,9 @@
 #' @param type String, the server of the site, which has to be given.
 #'        "netlify" will create _headers file used for Netlify.
 #'        "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+#'        "nginx" will create `saros_access.conf` and a password file for each
+#'        restricted folder in `nginx_dir`, outside the site (see the section
+#'        on nginx below).
 #'        A call names one of them: a site is served by one server, and the
 #'        files of another would be files of the site like any other. For a
 #'        site that moves to another server, run the function again with that
@@ -56,6 +60,40 @@
 #' @param create_main_htaccess Logical. If TRUE, creates a main .htaccess file in
 #'        local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
 #'        Only applicable when type is "apache". Default is FALSE.
+#' @param nginx_dir String, a local folder for the files of `type = "nginx"`,
+#'        which it needs: `saros_access.conf`, and the password file of each
+#'        restricted folder at its path from `local_basepath`, such as
+#'        `Reports/2022/Mesos/unit_a.htpasswd`. It has to be outside
+#'        `local_basepath`, as everything in the site is published with it.
+#'        Given with another type, it stops the function.
+#' @param nginx_server_dir String, the folder on the server where the files
+#'        of `nginx_dir` are put. `saros_access.conf` reads the password files
+#'        from there. Only used with `type = "nginx"`.
+#'
+#' @section nginx:
+#'   nginx reads no file in the site, so `type = "nginx"` writes its files to
+#'   `nginx_dir`, and the administrator of the server sets them up:
+#'
+#'   1. Copy the files of `nginx_dir` to `nginx_server_dir` on the server, such
+#'      as `/etc/nginx/saros`, outside the root of the site and readable by
+#'      nginx.
+#'   2. Include the configuration in the `server` block of the site, with the
+#'      line `include /etc/nginx/saros/saros_access.conf;`.
+#'   3. Check the configuration with `nginx -t`, and reload nginx.
+#'
+#'   Each restricted folder gets a `location ^~` block with the path of the
+#'   folder from the top of the site, such as
+#'   `location ^~ "/Reports/2022/Mesos/unit_a/"`. So the site has to be served
+#'   from the top of its server, and the `root` of the site set in the
+#'   `server` block, which the blocks take over. The `^~` keeps nginx from
+#'   going on to the regular-expression locations of the server, such as one
+#'   for images, for an address in a restricted folder. A location of the
+#'   server's own that nginx picks before it, an exact one (`location =`) or
+#'   a longer prefix within a restricted folder, has to ask for the password
+#'   itself. The password files
+#'   hold bcrypt hashes, which nginx reads with the `crypt()` of the system;
+#'   on Linux that reads them. The files are written with a line feed at the
+#'   end of each line, as on the server.
 #'
 #' @details The pages in the restricted folders are also taken out of the site
 #'   search, `search.json` in `local_basepath`, with a warning that says how
@@ -78,6 +116,8 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
                                       password_input = "prompt",
                                       type,
                                       create_main_htaccess = FALSE,
+                                      nginx_dir = NULL,
+                                      nginx_server_dir = "/etc/nginx/saros",
                                       local_main_password_path = NULL) {
   # A call written for 1.x gives the plain-text file, or relies on its
   # default, and so gives no store. Either stops here, before anything else.
@@ -107,18 +147,18 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
   # equal to its choices as its first element.
   if (missing(type)) {
     cli::cli_abort(c(
-      "{.arg type} must name the server of the site: {.val netlify} or {.val apache}.",
+      "{.arg type} must name the server of the site: {.val netlify}, {.val apache} or {.val nginx}.",
       "i" = "In saros.base 1.x it defaulted to both, which put the files of both servers into the site. Since 2.x a call names one.",
       "i" = "To stay on the 1.x line of saros.base instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
     ))
   }
   if (length(type) != 1L) {
     cli::cli_abort(c(
-      "{.arg type} must name one server: {.val netlify} or {.val apache}, not {length(type)}.",
+      "{.arg type} must name one server: {.val netlify}, {.val apache} or {.val nginx}, not {length(type)}.",
       "i" = "A site is served by one server, and the files of another would be files of the site like any other. For a site that moves, run the function again with the other type."
     ))
   }
-  type <- rlang::arg_match(type, c("netlify", "apache"))
+  type <- rlang::arg_match(type, c("netlify", "apache", "nginx"))
   session <- password_session(password_store)
 
   remote_basepath <- sub("/+$", "", remote_basepath)
@@ -127,6 +167,10 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     remote_basepath = remote_basepath,
     local_basepath = local_basepath,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder
+  )
+  validate_nginx_dirs(
+    type = type, local_basepath = local_basepath,
+    nginx_dir = nginx_dir, nginx_server_dir = nginx_server_dir
   )
 
   if (!is.null(username_folder_matching_df) &&
@@ -172,6 +216,20 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       append_users = append_users,
       password_input = password_input,
       create_main_htaccess = create_main_htaccess
+    )
+  }
+  if (type == "nginx") {
+    create_nginx_files(
+      local_basepath = local_basepath,
+      rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
+      session = session,
+      username_folder_matching_df = username_folder_matching_df,
+      universal_usernames = universal_usernames,
+      log_rounds = log_rounds,
+      append_users = append_users,
+      password_input = password_input,
+      nginx_dir = nginx_dir,
+      nginx_server_dir = nginx_server_dir
     )
   }
 
