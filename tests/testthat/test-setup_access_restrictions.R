@@ -238,8 +238,8 @@ testthat::test_that("setup_access_restrictions can create both types simultaneou
   
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
   
-  # Run with both types
-  setup_access_restrictions(
+  # Run with both types, which warns (#375)
+  testthat::expect_warning(setup_access_restrictions(
     remote_basepath = "/home",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
@@ -251,7 +251,7 @@ testthat::test_that("setup_access_restrictions can create both types simultaneou
     append_users = FALSE,
     password_input = "8",
     type = c("netlify", "apache")
-  )
+  ), "Wrote the files of both Netlify and Apache")
   
   # Check both file types exist
   headers_file <- file.path(local_base, "_headers")

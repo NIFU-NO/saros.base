@@ -1,3 +1,8 @@
+# saros.base 1.3.9
+
+## Bug fixes
+- `setup_access_restrictions()` warns when it writes the files of both Netlify and Apache into one site, as it does by default (#375). A site is served by one server, which treats the files of the other as files of the site like any other: Apache, for instance, serves `_headers` at `/_headers`. The warning says which files to delete before publishing: `_headers` on Apache, the `.htaccess` and `.htpasswd` files on Netlify. To write the files of one server only, give `type = "netlify"` or `type = "apache"`. The files written are the same as before.
+
 # saros.base 1.3.8
 
 ## Bug fixes
