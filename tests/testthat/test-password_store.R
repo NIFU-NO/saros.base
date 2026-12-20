@@ -21,7 +21,7 @@ local_restricted_site <- function(folders = c("school_a", "school_b"), envir = p
   site
 }
 
-restrict <- function(site, store, ..., type = c("netlify", "apache")) {
+restrict <- function(site, store, ..., type = "apache") {
   suppressMessages(saros.base::setup_access_restrictions(
     local_basepath = site,
     rel_path_base_to_parent_of_user_restricted_folder = "Mesos",
@@ -104,19 +104,24 @@ testthat::test_that("something that is not a store is refused", {
 
 ## The store is read once, when the first password is needed --------------------
 
-testthat::test_that("the store is read once per call, for both types, and only when a password is needed", {
+testthat::test_that("the store is read once per call, for each type, and only when a password is needed", {
   reads <- 0L
   real <- saros.base:::read_password_store
   testthat::local_mocked_bindings(read_password_store = function(store, session) {
     reads <<- reads + 1L
     real(store, session)
   })
-  site <- local_restricted_site()
-  restrict(site, memory_store(school_a = "a", school_b = "b", admin = "c"))
-  testthat::expect_identical(reads, 1L)
-  # Positive control: both types were written.
-  testthat::expect_true(file.exists(file.path(site, "_headers")))
-  testthat::expect_true(file.exists(file.path(site, "Mesos", "school_a", ".htpasswd")))
+  # Two folders and three users, so a store read per folder or per user would
+  # count more than one.
+  for (type in c("netlify", "apache")) {
+    reads <- 0L
+    site <- local_restricted_site()
+    restrict(site, memory_store(school_a = "a", school_b = "b", admin = "c"), type = type)
+    testthat::expect_identical(reads, 1L, info = type)
+    # Positive control: the type wrote its files.
+    written <- if (type == "netlify") "_headers" else file.path("Mesos", "school_b", ".htpasswd")
+    testthat::expect_true(file.exists(file.path(site, written)), info = type)
+  }
 
   # A mapping that stops does so before the store is read, so a KeePass
   # database would not ask for its password first.
@@ -129,10 +134,14 @@ testthat::test_that("the store is read once per call, for both types, and only w
 })
 
 testthat::test_that("new users are added to the store once, and their passwords match the hashes of both types", {
+  # One call per type (#375): the first adds the users, and the second finds
+  # them and adds no one.
   site <- local_restricted_site()
   store <- memory_store(admin = "c")
-  restrict(site, store)
+  restrict(site, store, type = "apache")
   users <- memory_users(store)
+  restrict(site, store, type = "netlify")
+  testthat::expect_identical(memory_users(store), users)
   testthat::expect_setequal(users$username, c("admin", "school_a", "school_b"))
   testthat::expect_true(all(grepl("^[[:alnum:]]{10}$", users$password[users$username != "admin"])))
 

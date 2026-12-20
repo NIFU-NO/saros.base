@@ -25,13 +25,16 @@ test_that("_headers and .htaccess keep a non-ASCII letter in a locale that is no
       next
     }
     tried <- c(tried, loc)
-    setup_access_restrictions(
-      remote_basepath = basepath, local_basepath = site,
-      rel_path_base_to_parent_of_user_restricted_folder = "Mesos",
-      password_store = store, universal_usernames = user,
-      log_rounds = 4, append_users = FALSE, password_input = "8",
-      type = c("netlify", "apache")
-    )
+    # One call per type (#375), into the same folder for the test's sake.
+    for (type in c("netlify", "apache")) {
+      setup_access_restrictions(
+        remote_basepath = basepath, local_basepath = site,
+        rel_path_base_to_parent_of_user_restricted_folder = "Mesos",
+        password_store = store, universal_usernames = user,
+        log_rounds = 4, append_users = FALSE, password_input = "8",
+        type = type
+      )
+    }
     Sys.setlocale("LC_CTYPE", old)
 
     headers <- file.path(site, "_headers")

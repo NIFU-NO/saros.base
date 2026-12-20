@@ -45,13 +45,17 @@
 #'        said length: "8", "10", "12", "16". Generated passwords come from the
 #'        operating system's cryptographic random number generator, so they do
 #'        not depend on `set.seed()` and differ on every run.
-#' @param type Character vector. "netlify" will create _headers file used for Netlify.
+#' @param type String, the server of the site, which has to be given.
+#'        "netlify" will create _headers file used for Netlify.
 #'        "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
-#'        Both are written by default. Any other value, or none, stops the
-#'        function before anything is written.
+#'        A call names one of them: a site is served by one server, and the
+#'        files of another would be files of the site like any other. For a
+#'        site that moves to another server, run the function again with that
+#'        type, and delete the files of the old one. Any other value, more
+#'        than one, or none, stops the function before anything is written.
 #' @param create_main_htaccess Logical. If TRUE, creates a main .htaccess file in
 #'        local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
-#'        Only applicable when type includes "apache". Default is FALSE.
+#'        Only applicable when type is "apache". Default is FALSE.
 #'
 #' @details The pages in the restricted folders are also taken out of the site
 #'   search, `search.json` in `local_basepath`, with a warning that says how
@@ -72,7 +76,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
                                       log_rounds = 12,
                                       append_users = TRUE,
                                       password_input = "prompt",
-                                      type = c("netlify", "apache"),
+                                      type,
                                       create_main_htaccess = FALSE,
                                       local_main_password_path = NULL) {
   # A call written for 1.x gives the plain-text file, or relies on its
@@ -96,11 +100,25 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     ))
   }
   # `type` was not checked, so a value the function does not know wrote
-  # neither output and said nothing (GH #371).
-  if (length(type) == 0) {
-    cli::cli_abort("{.arg type} must name at least one of {.val netlify} and {.val apache}.")
+  # neither output and said nothing (GH #371). It defaulted to both servers,
+  # whose files then went into the same site; a site is served by one, which
+  # serves the files of the other as files of the site (GH #375). So a call
+  # names one. The count is checked before `arg_match()`, which takes a vector
+  # equal to its choices as its first element.
+  if (missing(type)) {
+    cli::cli_abort(c(
+      "{.arg type} must name the server of the site: {.val netlify} or {.val apache}.",
+      "i" = "In saros.base 1.x it defaulted to both, which put the files of both servers into the site. Since 2.x a call names one.",
+      "i" = "To stay on the 1.x line of saros.base instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+    ))
   }
-  type <- rlang::arg_match(type, c("netlify", "apache"), multiple = TRUE)
+  if (length(type) != 1L) {
+    cli::cli_abort(c(
+      "{.arg type} must name one server: {.val netlify} or {.val apache}, not {length(type)}.",
+      "i" = "A site is served by one server, and the files of another would be files of the site like any other. For a site that moves, run the function again with the other type."
+    ))
+  }
+  type <- rlang::arg_match(type, c("netlify", "apache"))
   session <- password_session(password_store)
 
   remote_basepath <- sub("/+$", "", remote_basepath)
@@ -118,8 +136,8 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     ## Assume df has multiple usernames per folder, and multiple folders per username
   }
 
-  # Both writers leave out the rows of the mapping that fit no folder, so they
-  # are reported once, here, before either writes (GH #211).
+  # The writers leave out the rows of the mapping that fit no folder, so they
+  # are reported here, once, before the writer of `type` runs (GH #211).
   folders <- restricted_folder_users(
     local_basepath = local_basepath,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
@@ -129,7 +147,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
   warn_unmatched_folder_rows(attr(folders, "unmatched"))
 
 
-  if (any("netlify" == type)) {
+  if (type == "netlify") {
     create__headers_file(
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,
@@ -142,7 +160,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       password_input = password_input
     )
   }
-  out <- if (any("apache" == type)) {
+  out <- if (type == "apache") {
     create_htaccess(
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,

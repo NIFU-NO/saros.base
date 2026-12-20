@@ -78,7 +78,8 @@ testthat::test_that("the rules and server paths use `/` between folders, however
   expected <- c("nested/nord/syk", "nested/sor/syk", "nested/sor/hus")
   for (parents in spellings) {
     root <- local_access_site()
-    restrict_access(root, NULL, c("netlify", "apache"), parents = parents)
+    # One call per type (#375), into the same folder for the test's sake.
+    for (type in c("netlify", "apache")) restrict_access(root, NULL, type, parents = parents)
     site <- file.path(root, "_site")
     rules <- grep("/\\*$", readLines(file.path(site, "_headers")), value = TRUE)
     testthat::expect_setequal(rules, paste0(expected, "/*"))
@@ -173,26 +174,27 @@ testthat::test_that("rows of the mapping that fit no restricted folder are liste
     folder = c("nested/nord/syk", "nested/sor/syk", "hus", "nested/sor/vest", "ost"),
     username = c("nord", "sor", "hus", "vest", "ost")
   )
-  root <- local_access_site()
-  # Both outputs at once: the rows are reported once, not by each writer.
-  warnings <- testthat::capture_warnings(restrict_access(root, map, c("apache", "netlify")))
-  testthat::expect_length(warnings, 1)
-  msg <- gsub("\\s+", " ", warnings)
-  testthat::expect_match(msg, "2 rows of `username_folder_matching_df` fit none of the restricted folders, and are left out", fixed = TRUE)
-  testthat::expect_match(msg, "\"nested/sor/vest\" for \"vest\"", fixed = TRUE)
-  testthat::expect_match(msg, "\"ost\" for \"ost\"", fixed = TRUE)
-  # The rows that fit are used as before.
+  # The rows are reported once per call, by the function and not by its
+  # writer.
   for (type in c("apache", "netlify")) {
+    root <- local_access_site()
+    warnings <- testthat::capture_warnings(restrict_access(root, map, type))
+    testthat::expect_length(warnings, 1)
+    msg <- gsub("\\s+", " ", warnings)
+    testthat::expect_match(msg, "2 rows of `username_folder_matching_df` fit none of the restricted folders, and are left out", fixed = TRUE)
+    testthat::expect_match(msg, "\"nested/sor/vest\" for \"vest\"", fixed = TRUE)
+    testthat::expect_match(msg, "\"ost\" for \"ost\"", fixed = TRUE)
+    # The rows that fit are used as before.
     testthat::expect_identical(folder_users(root, type), list(
       "nested/nord/syk" = c("admin", "nord"),
       "nested/sor/syk" = c("admin", "sor"),
       "nested/sor/hus" = c("admin", "hus")
     ), info = type)
-  }
 
-  # Positive control: without those rows there is nothing to warn about.
-  root <- local_access_site()
-  testthat::expect_no_warning(restrict_access(root, map[1:3, ], c("apache", "netlify")))
+    # Positive control: without those rows there is nothing to warn about.
+    root <- local_access_site()
+    testthat::expect_no_warning(restrict_access(root, map[1:3, ], type))
+  }
   # Nor without a mapping, where each folder is its own user.
   root <- local_access_site()
   testthat::expect_no_warning(restrict_access(root, NULL, "apache"))
@@ -271,8 +273,7 @@ testthat::test_that("a `type` the function does not know stops before anything i
   err <- testthat::expect_error(restrict_access(root, NULL, "Apache"))
   testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "Did you mean \"apache\"?", fixed = TRUE)
 
-  # Positive controls: each known type writes its output, and the default
-  # writes both.
+  # Positive controls: each known type writes its own output, and only that.
   root <- local_access_site()
   restrict_access(root, NULL, "apache")
   testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
@@ -281,13 +282,32 @@ testthat::test_that("a `type` the function does not know stops before anything i
   restrict_access(root, NULL, "netlify")
   testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
   testthat::expect_false(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+})
+
+testthat::test_that("a call without `type`, or with more than one, stops before anything is written (#375)", {
+  # No `type`: in 1.x the default wrote the files of both servers.
   root <- local_access_site()
-  saros.base::setup_access_restrictions(
+  err <- testthat::expect_error(saros.base::setup_access_restrictions(
     remote_basepath = "/home/", local_basepath = file.path(root, "_site"),
     rel_path_base_to_parent_of_user_restricted_folder = c("nested/nord", "nested/sor"),
     password_store = memory_store(nord = "n", sor = "s", hus = "h", syk = "y", admin = "a"),
     log_rounds = 4, append_users = FALSE, password_input = "8"
-  )
-  testthat::expect_true(file.exists(file.path(root, "_site", "_headers")))
-  testthat::expect_true(file.exists(file.path(root, "_site", "nested/sor/hus", ".htaccess")))
+  ), "`type` must name the server of the site")
+  msg <- gsub("\\s+", " ", conditionMessage(err))
+  testthat::expect_match(msg, "defaulted to both", fixed = TRUE)
+  testthat::expect_match(msg, "pak::pak(\"NIFU-NO/saros.base@v1\")", fixed = TRUE)
+  testthat::expect_identical(files_written(root), character(0))
+
+  # Both, in either order, as the 1.x default had it, and one twice.
+  # `rlang::arg_match()` alone would take the first of both and write it
+  # without a word.
+  for (type in list(c("netlify", "apache"), c("apache", "netlify"), c("apache", "apache"))) {
+    root <- local_access_site()
+    err <- testthat::expect_error(restrict_access(root, NULL, type), "`type` must name one server", info = deparse(type))
+    testthat::expect_match(gsub("\\s+", " ", conditionMessage(err)), "not 2.", fixed = TRUE, info = deparse(type))
+    testthat::expect_identical(files_written(root), character(0), info = deparse(type))
+  }
+  root <- local_access_site()
+  testthat::expect_error(restrict_access(root, NULL, character(0)), "`type` must name one server")
+  testthat::expect_identical(files_written(root), character(0))
 })

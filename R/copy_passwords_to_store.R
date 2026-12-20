@@ -32,7 +32,11 @@
 #' copy_passwords_to_store(".main_htpasswd_public", password_store = store)
 #'
 #' # Then, in place of local_main_password_path:
-#' setup_access_restrictions(local_basepath = "_site", password_store = store)
+#' setup_access_restrictions(
+#'   local_basepath = "_site",
+#'   password_store = store,
+#'   type = "apache"
+#' )
 #' }
 #' @export
 copy_passwords_to_store <- function(file, password_store) {

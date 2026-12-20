@@ -197,45 +197,44 @@ testthat::test_that("setup_access_restrictions creates apache .htaccess files", 
   testthat::expect_true(file.exists(htpasswd_file))
 })
 
-testthat::test_that("setup_access_restrictions can create both types simultaneously", {
-  testthat::skip_if_not_installed("fs")
-  
-  # Setup
-  temp_base <- tempdir()
-  test_dir <- file.path(temp_base, "test_both", paste0("run_", as.integer(Sys.time())))
+testthat::test_that("setup_access_restrictions writes the files of one server per call (#375)", {
+  test_dir <- withr::local_tempdir()
   local_base <- file.path(test_dir, "_site")
   rel_path <- "protected"
   abs_path <- file.path(local_base, rel_path)
-  
-  dir.create(file.path(abs_path, "area1"), recursive = TRUE, showWarnings = FALSE)
-  
-  # Create password file
+  dir.create(file.path(abs_path, "area1"), recursive = TRUE)
+
   password_store <- saros.base:::password_store_memory(
     usernames = c("area1", "admin"),
     passwords = c("pass1", "adminpass")
   )
-  
-  on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
-  
-  # Run with both types
-  setup_access_restrictions(
-    remote_basepath = "/home",
-    local_basepath = local_base,
-    rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    password_store = password_store,
-    username_folder_matching_df = NULL,
-    universal_usernames = "admin",
-    log_rounds = 4,
-    append_users = FALSE,
-    password_input = "8",
-    type = c("netlify", "apache")
-  )
-  
-  # Check both file types exist
+  restrict <- function(type) {
+    setup_access_restrictions(
+      remote_basepath = "/home",
+      local_basepath = local_base,
+      rel_path_base_to_parent_of_user_restricted_folder = rel_path,
+      password_store = password_store,
+      username_folder_matching_df = NULL,
+      universal_usernames = "admin",
+      log_rounds = 4,
+      append_users = FALSE,
+      password_input = "8",
+      type = type
+    )
+  }
   headers_file <- file.path(local_base, "_headers")
-  testthat::expect_true(file.exists(headers_file))
-  
   htaccess_file <- file.path(abs_path, "area1", ".htaccess")
+
+  # Both at once, as the 1.x default had it, stops and writes neither.
+  testthat::expect_error(restrict(c("netlify", "apache")), "`type` must name one server")
+  testthat::expect_false(file.exists(headers_file))
+  testthat::expect_false(file.exists(htaccess_file))
+
+  # One call per server writes that server's files.
+  restrict("netlify")
+  testthat::expect_true(file.exists(headers_file))
+  testthat::expect_false(file.exists(htaccess_file))
+  restrict("apache")
   testthat::expect_true(file.exists(htaccess_file))
 })
 

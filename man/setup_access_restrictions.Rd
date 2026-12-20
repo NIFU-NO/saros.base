@@ -16,7 +16,7 @@ setup_access_restrictions(
   log_rounds = 12,
   append_users = TRUE,
   password_input = "prompt",
-  type = c("netlify", "apache"),
+  type,
   create_main_htaccess = FALSE,
   local_main_password_path = NULL
 )
@@ -70,14 +70,18 @@ said length: "8", "10", "12", "16". Generated passwords come from the
 operating system's cryptographic random number generator, so they do
 not depend on \code{set.seed()} and differ on every run.}
 
-\item{type}{Character vector. "netlify" will create _headers file used for Netlify.
+\item{type}{String, the server of the site, which has to be given.
+"netlify" will create _headers file used for Netlify.
 "apache" will create .htaccess and .htpasswd files used for general FTP-servers.
-Both are written by default. Any other value, or none, stops the
-function before anything is written.}
+A call names one of them: a site is served by one server, and the
+files of another would be files of the site like any other. For a
+site that moves to another server, run the function again with that
+type, and delete the files of the old one. Any other value, more
+than one, or none, stops the function before anything is written.}
 
 \item{create_main_htaccess}{Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
-Only applicable when type includes "apache". Default is FALSE.}
+Only applicable when type is "apache". Default is FALSE.}
 
 \item{local_main_password_path}{Removed in saros.base 2.x, which no longer
 reads the passwords from a plain-text file. A call that gives it
