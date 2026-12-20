@@ -49,8 +49,9 @@ setup_mesos(
 
   List of data frames where each is a mesos variable, optionally with a
   variable label indicating its pretty name. The values in the first
-  column are the mesos groups. A row where it is NA is left out, and the
-  function says how many it left out, and returns them in `left_out`.
+  column are the mesos groups. A row where it is NA, empty or spaces
+  alone is left out, and the function says how many it left out, and
+  returns them in `left_out`.
   [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
   makes this list from the data of the survey, leaving out groups with
   too few respondents. An optional second column gives each group's

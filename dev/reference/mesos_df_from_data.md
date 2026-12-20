@@ -63,8 +63,8 @@ A list with
 A group is a value of the mesos variable. Its respondents are the rows
 of `data` with that value. For a factor, every level is a group, so a
 level that no one has is left out with `n = 0`. Rows where the mesos
-variable is missing or empty belong to no group, and are counted in
-`left_out` as one row with `group = NA`.
+variable is missing, empty or spaces alone belong to no group, and are
+counted in `left_out` as one row with `group = NA`.
 
 ## See also
 

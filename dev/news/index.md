@@ -148,6 +148,25 @@ behave differently is listed here as it lands.
   deleted: `_headers` on Apache, `.htaccess` and `.htpasswd` on Netlify.
   To keep the default of 1.x, stay on the 1.x line:
   `pak::pak("NIFU-NO/saros.base@v1")` installs its latest version.
+- [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  leave out a group name that is empty or spaces alone, as they leave
+  out NA and as
+  [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+  does ([\#369](https://github.com/NIFU-NO/saros.base/issues/369)).
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  made a group of such a name, and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  of a name of spaces alone: a folder `unnamed`, or the folder of its
+  abbreviation, with the title `''`, whose page showed the respondents
+  without a group. Such rows are now counted in the message and in
+  `left_out`, with `group = NA` and the reason “no group name (NA or
+  empty)”, which was “no group name (NA)” for
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md).
+  A call whose groups have such a name no longer writes that folder. A
+  folder that an earlier run wrote is left where it is, and has to be
+  deleted by hand.
 
 ### New features
 
@@ -205,11 +224,16 @@ behave differently is listed here as it lands.
   `min_n` respondents and the respondents with no group, and lists them
   in a message and in the table `left_out`.
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
-  leaves out the rows of `mesos_df` whose group is NA, and
+  and
   [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
-  the group names that are NA or empty. Both did so silently before. Now
-  they say how many they left out of each mesos variable and return them
-  as `left_out`.
+  leave out the group names that are NA, empty or spaces alone
+  ([\#369](https://github.com/NIFU-NO/saros.base/issues/369)), and say
+  how many. Before, they left out some of them without a word:
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  NA only, and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  NA and empty names. Now they say how many they left out of each mesos
+  variable and return them as `left_out`.
   [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   warns about the rows of `username_folder_matching_df` that fit none of
   the restricted folders. It left those out silently before.
