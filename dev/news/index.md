@@ -111,6 +111,20 @@ behave differently is listed here as it lands.
   `universal_usernames` has a missing or empty value, and when a
   restricted folder would have no user at all. Each of these stops it
   before any file is written.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  no longer takes `warn`
+  ([\#368](https://github.com/NIFU-NO/saros.base/issues/368)). It never
+  had an effect: a folder in
+  `rel_path_base_to_parent_of_user_restricted_folder` that does not
+  exist always stopped the function. A call that gives `warn` now stops
+  and says it was removed. The stop for a missing folder now names the
+  argument and the folder, where it named an internal `x`.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  stops when `type` is empty or names a type it does not know
+  ([\#371](https://github.com/NIFU-NO/saros.base/issues/371)). Before,
+  such a value, such as a misspelling, wrote neither `_headers` nor
+  `.htaccess`, and said nothing. `type` is one or both of `"netlify"`
+  and `"apache"`, as before, and both are written by default.
 
 ### New features
 

@@ -11,7 +11,7 @@ setup_access_restrictions(
   local_basepath,
   rel_path_base_to_parent_of_user_restricted_folder = file.path("Reports", "2022",
     "Mesos"),
-  warn = TRUE,
+  warn = NULL,
   password_store,
   username_folder_matching_df = NULL,
   universal_usernames = c("admin"),
@@ -42,7 +42,9 @@ setup_access_restrictions(
 
 - warn:
 
-  Flag. Whether to provide warning or error if paths do not exist.
+  Removed in saros.base 2.x. It never had an effect: a folder in
+  `rel_path_base_to_parent_of_user_restricted_folder` that does not
+  exist stops the function. A call that gives it stops, and says so.
 
 - password_store:
 
@@ -99,7 +101,8 @@ setup_access_restrictions(
 
   Character vector. "netlify" will create \_headers file used for
   Netlify. "apache" will create .htaccess and .htpasswd files used for
-  general FTP-servers.
+  general FTP-servers. Both are written by default. Any other value, or
+  none, stops the function before anything is written.
 
 - create_main_htaccess:
 

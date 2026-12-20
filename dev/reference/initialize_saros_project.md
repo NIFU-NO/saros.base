@@ -118,5 +118,5 @@ Returns invisibly `path`
 
 ``` r
 initialize_saros_project(path = tempdir())
-#> Rtmp8sHGEp
+#> RtmpAy5hNI
 ```

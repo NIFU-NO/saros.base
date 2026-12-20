@@ -69,7 +69,7 @@ placed in the specific subfolders.</p>
 <span>  <span class="va">local_basepath</span>,</span>
 <span>  rel_path_base_to_parent_of_user_restricted_folder <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="st">"Reports"</span>, <span class="st">"2022"</span>,</span>
 <span>    <span class="st">"Mesos"</span><span class="op">)</span>,</span>
-<span>  warn <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  warn <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  <span class="va">password_store</span>,</span>
 <span>  username_folder_matching_df <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  universal_usernames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"admin"</span><span class="op">)</span>,</span>
@@ -100,7 +100,9 @@ from basepath to the folder where the restricted folders are located. (E.g. the 
 
 
 <dt id="arg-warn">warn<a class="anchor" aria-label="anchor" href="#arg-warn"></a></dt>
-<dd><p>Flag. Whether to provide warning or error if paths do not exist.</p></dd>
+<dd><p>Removed in saros.base 2.x. It never had an effect: a folder in
+<code>rel_path_base_to_parent_of_user_restricted_folder</code> that does not
+exist stops the function. A call that gives it stops, and says so.</p></dd>
 
 
 <dt id="arg-password-store">password_store<a class="anchor" aria-label="anchor" href="#arg-password-store"></a></dt>
@@ -154,7 +156,9 @@ not depend on <code><a href="https://rdrr.io/r/base/Random.html" class="external
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character vector. "netlify" will create _headers file used for Netlify.
-"apache" will create .htaccess and .htpasswd files used for general FTP-servers.</p></dd>
+"apache" will create .htaccess and .htpasswd files used for general FTP-servers.
+Both are written by default. Any other value, or none, stops the
+function before anything is written.</p></dd>
 
 
 <dt id="arg-create-main-htaccess">create_main_htaccess<a class="anchor" aria-label="anchor" href="#arg-create-main-htaccess"></a></dt>
