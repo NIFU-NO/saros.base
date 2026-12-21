@@ -191,6 +191,14 @@ behave differently is listed here as it lands.
   them on to
   [`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md),
   and does not now.
+- [`create_directory_structure()`](https://nifu-no.github.io/saros.base/dev/reference/create_directory_structure.md)
+  and
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  no longer take `count_existing_folders`
+  ([\#383](https://github.com/NIFU-NO/saros.base/issues/383)). It never
+  had an effect: the numbering of the folders started at 1 whatever was
+  in `path`, with `TRUE` as with `FALSE`. A call that gives it stops,
+  says so, and says how to install 1.x.
 
 ### New features
 

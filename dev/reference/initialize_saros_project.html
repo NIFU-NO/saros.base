@@ -71,7 +71,7 @@
 <span>  replacement_list <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  numbering_parent_child_separator <span class="op">=</span> <span class="va">word_separator</span>,</span>
 <span>  case <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"asis"</span>, <span class="st">"sentence"</span>, <span class="st">"title"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"snake"</span><span class="op">)</span>,</span>
-<span>  count_existing_folders <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  count_existing_folders <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  r_files_out_path <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  r_files_source_path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"templates"</span>, <span class="st">"r_files.csv"</span>, package <span class="op">=</span> <span class="st">"saros.base"</span><span class="op">)</span>,</span>
 <span>  r_optionals <span class="op">=</span> <span class="cn">TRUE</span>,</span>
@@ -129,7 +129,9 @@ each word.</p></dd>
 
 
 <dt id="arg-count-existing-folders">count_existing_folders<a class="anchor" aria-label="anchor" href="#arg-count-existing-folders"></a></dt>
-<dd><p>Boolean. Defaults to FALSE.</p></dd>
+<dd><p>Removed in saros.base 2.x. It never had an
+effect: the numbering of the folders starts at 1, whatever is in <code>path</code>. A
+call that gives it stops, and says so.</p></dd>
 
 
 <dt id="arg-r-files-out-path">r_files_out_path<a class="anchor" aria-label="anchor" href="#arg-r-files-out-path"></a></dt>
@@ -178,7 +180,7 @@ in <code>r_files_source_path</code> (see <code><a href="create_r_files.html">cre
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="fu">initialize_saros_project</span><span class="op">(</span>path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> RtmpEsezSh</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> RtmpuaqGke</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -16,7 +16,7 @@ initialize_saros_project(
   replacement_list = NULL,
   numbering_parent_child_separator = word_separator,
   case = c("asis", "sentence", "title", "lower", "upper", "snake"),
-  count_existing_folders = FALSE,
+  count_existing_folders = NULL,
   r_files_out_path = NULL,
   r_files_source_path = system.file("templates", "r_files.csv", package = "saros.base"),
   r_optionals = TRUE,
@@ -76,7 +76,9 @@ initialize_saros_project(
 
 - count_existing_folders:
 
-  Boolean. Defaults to FALSE.
+  Removed in saros.base 2.x. It never had an effect: the numbering of
+  the folders starts at 1, whatever is in `path`. A call that gives it
+  stops, and says so.
 
 - r_files_out_path:
 
@@ -130,5 +132,5 @@ are named as written in `r_files_source_path` (see
 
 ``` r
 initialize_saros_project(path = tempdir())
-#> RtmpEsezSh
+#> RtmpuaqGke
 ```

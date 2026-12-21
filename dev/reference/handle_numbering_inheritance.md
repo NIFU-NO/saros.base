@@ -9,10 +9,8 @@ handle_numbering_inheritance(
   counter = 1,
   numbering_prefix = c("none", "max_global", "max_local"),
   max_folder_count_digits = 0,
-  parent_path = "Journal manuscripts",
   parent_numbering = NA,
-  numbering_parent_child_separator = "_",
-  count_existing_folders = FALSE
+  numbering_parent_child_separator = "_"
 )
 ```
 
@@ -33,10 +31,6 @@ handle_numbering_inheritance(
 
   Integer. The fixed width of the counting.
 
-- parent_path:
-
-  String, path to parent folder.
-
 - parent_numbering:
 
   String, or NA. If not NA, adds the parent_numbering to the left side
@@ -46,11 +40,6 @@ handle_numbering_inheritance(
 
   String, separates the parent number from the child number, if
   parent_numbering is not NA.
-
-- count_existing_folders:
-
-  Flag. Whether to consider existing folders when counting. Defaults to
-  FALSE.
 
 ## Value
 
