@@ -283,19 +283,36 @@
 #'   Sometimes it is useful to only create chapter_dataset files if these have been updated,
 #'   without having to overwrite the qmd files.
 #'
-#' @param attach_chapter_dataset *Toggle inclusion of chapter-specific datasets in qmd-files*
+#' @param attach_chapter_dataset *Toggle inclusion of datasets in qmd-files*
 #'
 #'   `scalar<logical>` // *default:* `TRUE`
 #'
-#'   Whether to save in each chapter folder an 'Rds'-file with the
-#'   chapter-specific dataset, and load it at the top of each QMD-file.
+#'   Whether to save the data as an 'Rds'-file and load it at the top of each
+#'   QMD-file, as `data_<chapter>`. Which data, and where, is set by
+#'   `chapter_dataset`.
+#'
+#' @param chapter_dataset *The data each chapter loads*
+#'
+#'   `scalar<character>` // *default:* `"whole"`
+#'
+#'   * `"whole"`: `data` is saved once, as `data_report.rds` in `path`, and
+#'     every chapter loads all of it.
+#'   * `"chapter"`: each chapter folder gets an 'Rds'-file with the columns
+#'     of that chapter and `auxiliary_variables`, and the chapter loads that.
+#'     This is for chapters that are edited outside the project, each with
+#'     its own data. A setting that names a variable of another chapter, such
+#'     as a threshold of `saros::makeme()` named by variable, then stops the
+#'     chapter.
+#'
+#'   Only used when `attach_chapter_dataset = TRUE`.
 #'
 #' @param auxiliary_variables *Auxiliary variables to be included in datasets*
 #'
 #'   `vector<character>` // *default:* `NULL` (`optional`)
 #'
-#'   Column names in `data` that should always be included in datasets for
-#'   chapter qmd-files, if `attach_chapter_dataset=TRUE`. Not publicly available.
+#'   Column names in `data` that should always be included in the dataset of
+#'   each chapter, with `chapter_dataset = "chapter"`. The whole dataset of
+#'   `"whole"` has them anyway. Not publicly available.
 #'
 #' @param combined_report *Create a combined report?*
 #'
@@ -444,6 +461,7 @@ draft_report <-
            combined_report = TRUE,
            write_qmd = TRUE,
            attach_chapter_dataset = TRUE,
+           chapter_dataset = c("whole", "chapter"),
            auxiliary_variables = NULL,
            serialized_format = "rds", # For attach_chapter_dataset
            max_path_warning_threshold = 260, # Tidy up argument name: max_width_path_warning. Keep here
@@ -461,6 +479,9 @@ draft_report <-
 
 
     args <- validate_draft_report_args(params = args)
+    # Matched here, before anything is written, so that a wrong value is
+    # reported against this call (GH #394).
+    args$chapter_dataset <- rlang::arg_match(chapter_dataset)
 
 
     # `combined_report` defaults to TRUE and `report_includes_files` to FALSE,
@@ -536,6 +557,7 @@ draft_report <-
         chapter_qmd_end_section_filepath = args$chapter_qmd_end_section_filepath,
         write_qmd = args$write_qmd,
         attach_chapter_dataset = args$attach_chapter_dataset,
+        chapter_dataset = args$chapter_dataset,
         auxiliary_variables = args$auxiliary_variables,
         serialized_format = args$serialized_format,
         qmd_engine = args$qmd_engine
