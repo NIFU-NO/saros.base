@@ -8,8 +8,14 @@
 #' @param numbering_inheritance Flag. Whether to inherit numbering from parent folder.
 #' @param word_separator String. Replace separators between words in folder names. Defaults to NULL.
 #' @param numbering_parent_child_separator String. Defaults to word_separator.
+#'   Put between the number of a folder's parent and the number of the folder
+#'   itself, so it is not used with `numbering_prefix = "none"` or
+#'   `numbering_inheritance = FALSE`.
 #' @param numbering_name_separator String. Separator between numbering part and name.
 #' @param case String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
+#'   `"sentence"` puts the first letter of a name in upper case and the rest in
+#'   lower case, as `stringr::str_to_sentence()` does; `"title"` does so for
+#'   each word.
 #' @param replacement_list named character vector. Each name in this vector will be replaced with its `"{{value}}"` in the structure_path file
 #' @param create Flag. Whether to make the folders, and in `initialize_saros_project()`
 #'   the R files of `r_files_out_path`. With `FALSE` nothing is written, and the

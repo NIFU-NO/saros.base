@@ -36,13 +36,19 @@ Each file is placed in the folder named in its \code{folder_name} column.}
 
 \item{word_separator}{String. Replace separators between words in folder names. Defaults to NULL.}
 
-\item{case}{String. One of c("asis", "sentence", "lower", "upper", "title", "snake").}
+\item{case}{String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
+\code{"sentence"} puts the first letter of a name in upper case and the rest in
+lower case, as \code{stringr::str_to_sentence()} does; \code{"title"} does so for
+each word.}
 
 \item{numbering_prefix}{String. One of c("none", "max_local", "max_global").}
 
 \item{numbering_inheritance}{Flag. Whether to inherit numbering from parent folder.}
 
-\item{numbering_parent_child_separator}{String. Defaults to word_separator.}
+\item{numbering_parent_child_separator}{String. Defaults to word_separator.
+Put between the number of a folder's parent and the number of the folder
+itself, so it is not used with \code{numbering_prefix = "none"} or
+\code{numbering_inheritance = FALSE}.}
 
 \item{numbering_name_separator}{String. Separator between numbering part and name.}
 }

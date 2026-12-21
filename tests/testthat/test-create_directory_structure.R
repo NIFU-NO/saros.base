@@ -3,9 +3,11 @@ testthat::test_that("handle_naming_conventions applies correct case transformati
   result <- saros.base:::handle_naming_conventions("Hello World", case = "asis")
   testthat::expect_equal(result, "Hello World")
   
-  # Test sentence case
-  result <- saros.base:::handle_naming_conventions("hello world", case = "sentence")
-  testthat::expect_equal(result, "Hello World")
+  # Test sentence case: the first letter in upper case, the rest in lower case,
+  # unlike title case (#382). The earlier test expected "Hello World", which
+  # was what the code gave, not what sentence case means.
+  result <- saros.base:::handle_naming_conventions("hello World", case = "sentence")
+  testthat::expect_equal(result, "Hello world")
   
   # Test lower case
   result <- saros.base:::handle_naming_conventions("Hello World", case = "lower")
@@ -137,4 +139,79 @@ testthat::test_that("handle_numbering_inheritance formats numbering correctly", 
     numbering_parent_child_separator = "."
   )
   testthat::expect_equal(result, "05.07")
+})
+
+# The numbering and naming through create_directory_structure() itself. Until
+# #381 no test ran it: the tests of handle_numbering_inheritance() pass
+# parent_numbering = NA, while the recursion started with "".
+
+folders_made <- function(structure, ...) {
+  yml <- withr::local_tempfile(fileext = ".yaml", .local_envir = parent.frame())
+  writeLines(structure, yml)
+  out <- withr::local_tempdir(.local_envir = parent.frame())
+  saros.base::create_directory_structure(path = out, structure_path = yml, create = TRUE, ...)
+  sort(list.dirs(out, full.names = FALSE, recursive = TRUE)[-1])
+}
+
+two_levels <- c(
+  "Admin:", "  Contracts:", "  Budget:",
+  "Data collection:", "  Survey one:", "    Raw data:", "  Survey two:"
+)
+
+testthat::test_that("without numbering, the parent-child separator adds nothing to the names (#381)", {
+  dirs <- folders_made(two_levels, word_separator = "_")
+  testthat::expect_identical(dirs, sort(c(
+    "Admin", "Admin/Contracts", "Admin/Budget",
+    "Data_collection", "Data_collection/Survey_one", "Data_collection/Survey_one/Raw_data",
+    "Data_collection/Survey_two"
+  )))
+
+  # The same with a separator given on its own, and no word separator.
+  testthat::expect_identical(folders_made(two_levels, numbering_parent_child_separator = "."), sort(c(
+    "Admin", "Admin/Contracts", "Admin/Budget",
+    "Data collection", "Data collection/Survey one", "Data collection/Survey one/Raw data",
+    "Data collection/Survey two"
+  )))
+})
+
+testthat::test_that("a top folder's number does not start with the parent-child separator (#381)", {
+  dirs <- folders_made(two_levels,
+    numbering_prefix = "max_local", numbering_parent_child_separator = ".",
+    numbering_name_separator = " "
+  )
+  testthat::expect_identical(dirs, sort(c(
+    "1 Admin", "1 Admin/1.1 Contracts", "1 Admin/1.2 Budget",
+    "2 Data collection", "2 Data collection/2.1 Survey one",
+    "2 Data collection/2.1 Survey one/2.1.1 Raw data", "2 Data collection/2.2 Survey two"
+  )))
+
+  # Without inheritance each folder has its own number only.
+  dirs <- folders_made(two_levels,
+    numbering_prefix = "max_local", numbering_inheritance = FALSE,
+    numbering_parent_child_separator = "."
+  )
+  testthat::expect_true(all(c("1 Admin/2 Budget", "2 Data collection/1 Survey one/1 Raw data") %in% dirs))
+})
+
+testthat::test_that("with no parent-child separator the numbers are joined as before", {
+  # The call of vig_02_project_setup: max_global, separator NULL. Unchanged by #381.
+  dirs <- folders_made(two_levels, numbering_prefix = "max_global", numbering_parent_child_separator = NULL)
+  testthat::expect_true(all(c("1 Admin/12 Budget", "2 Data collection/21 Survey one/211 Raw data") %in% dirs))
+  testthat::expect_length(dirs, 7)
+})
+
+testthat::test_that("initialize_saros_project() with a word separator writes no separators in front of the names (#381)", {
+  project <- withr::local_tempdir()
+  suppressMessages(saros.base::initialize_saros_project(path = project, word_separator = "_"))
+  dirs <- list.dirs(project, full.names = FALSE, recursive = TRUE)[-1]
+  # Positive control: the structure of the template was made.
+  testthat::expect_gt(length(dirs), 50)
+  testthat::expect_identical(grep("(^|/)[_ ]", dirs, value = TRUE), character(0))
+  testthat::expect_true("Administration/Application/Collaboration_and_cooperation_agreements" %in% dirs)
+})
+
+testthat::test_that("case = \"sentence\" and case = \"title\" give different names (#382)", {
+  structure <- c("data Collection:", "  survey One:")
+  testthat::expect_identical(folders_made(structure, case = "sentence"), c("Data collection", "Data collection/Survey one"))
+  testthat::expect_identical(folders_made(structure, case = "title"), c("Data Collection", "Data Collection/Survey One"))
 })

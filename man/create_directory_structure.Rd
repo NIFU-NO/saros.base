@@ -30,11 +30,17 @@ create_directory_structure(
 
 \item{word_separator}{String. Replace separators between words in folder names. Defaults to NULL.}
 
-\item{numbering_parent_child_separator}{String. Defaults to word_separator.}
+\item{numbering_parent_child_separator}{String. Defaults to word_separator.
+Put between the number of a folder's parent and the number of the folder
+itself, so it is not used with \code{numbering_prefix = "none"} or
+\code{numbering_inheritance = FALSE}.}
 
 \item{numbering_name_separator}{String. Separator between numbering part and name.}
 
-\item{case}{String. One of c("asis", "sentence", "lower", "upper", "title", "snake").}
+\item{case}{String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
+\code{"sentence"} puts the first letter of a name in upper case and the rest in
+lower case, as \code{stringr::str_to_sentence()} does; \code{"title"} does so for
+each word.}
 
 \item{replacement_list}{named character vector. Each name in this vector will be replaced with its \code{"{{value}}"} in the structure_path file}
 

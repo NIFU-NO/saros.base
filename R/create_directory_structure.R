@@ -14,7 +14,12 @@ handle_naming_conventions <- function(name = "Journal manuscripts",
   name <-
     switch(case,
       "asis" = name,
-      "sentence" = stringi::stri_trans_totitle(name),
+      # Upper case at the start of each sentence, lower case elsewhere, as
+      # stringr::str_to_sentence() (#382). Without the sentence break iterator
+      # this is title case.
+      "sentence" = stringi::stri_trans_totitle(name,
+        opts_brkiter = stringi::stri_opts_brkiter(type = "sentence")
+      ),
       "lower" = stringi::stri_trans_tolower(name),
       "upper" = stringi::stri_trans_toupper(name),
       "title" = stringi::stri_trans_totitle(name),
@@ -95,8 +100,10 @@ handle_numbering_inheritance <- function(counter = 1,
     "max_global" = sprintf(paste0("%0", max_folder_count_digits, "d"), counter)
   )
 
-  # Combine with parent numbering
-  if (!is.na(parent_numbering)) {
+  # Combine with parent numbering. A top folder has no parent number, and with
+  # "none" no folder has one: both come as "" from create_directory_structure().
+  # Joining "" put the separator in front of the names (#381).
+  if (!is.na(parent_numbering) && nzchar(parent_numbering)) {
     stringi::stri_c(parent_numbering, numbering_parent_child_separator, numbering, ignore_null = TRUE)
   } else {
     numbering
