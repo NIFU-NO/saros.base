@@ -116,13 +116,20 @@ local_site_with_search <- function(hrefs, parent = "Mesos", envir = parent.frame
 }
 
 restrict <- function(root, type = "netlify", rel_path = "Mesos") {
-  saros.base::setup_access_restrictions(
+  args <- list(
     remote_basepath = "/home", local_basepath = file.path(root, "_site"),
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
-    password_store = memory_store(A = "a", B = "b", admin = "c"), universal_usernames = "admin",
-    log_rounds = 4, append_users = FALSE, password_input = "8", type = type,
+    universal_usernames = "admin", type = type,
     nginx_dir = if (type == "nginx") file.path(root, "nginx")
   )
+  # With "iis" the server checks the accounts, and no store is given (#374).
+  if (type != "iis") {
+    args <- c(args, list(
+      password_store = memory_store(A = "a", B = "b", admin = "c"),
+      log_rounds = 4, append_users = FALSE, password_input = "8"
+    ))
+  }
+  do.call(saros.base::setup_access_restrictions, args)
 }
 
 testthat::test_that("setup_access_restrictions() takes the restricted pages out of the site search", {
@@ -131,7 +138,7 @@ testthat::test_that("setup_access_restrictions() takes the restricted pages out 
     "index.html", "Mesos/index.html", "Mesos/A/ch.html", "Mesos/A/ch.html#sec-one",
     "Mesos/B/ch.html", "Other/A/ch.html", "MesosOther/A/ch.html"
   )
-  for (type in c("netlify", "apache", "nginx")) {
+  for (type in c("netlify", "apache", "nginx", "iis")) {
     root <- local_site_with_search(hrefs)
     search_file <- file.path(root, "_site", "search.json")
     before <- jsonlite::read_json(search_file, simplifyVector = FALSE)

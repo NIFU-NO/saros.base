@@ -277,7 +277,7 @@ testthat::test_that("a parent folder that does not exist stops, naming the argum
 })
 
 testthat::test_that("a `type` the function does not know stops before anything is written (#371)", {
-  for (type in list("Apache", "iis", c("apache", "iis"), character(0), NA_character_, 1)) {
+  for (type in list("Apache", "caddy", c("apache", "caddy"), character(0), NA_character_, 1)) {
     root <- local_access_site()
     testthat::expect_error(restrict_access(root, NULL, type), "`type` must", info = deparse(type))
     testthat::expect_identical(files_written(root), character(0), info = deparse(type))
