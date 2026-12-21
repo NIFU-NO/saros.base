@@ -75,6 +75,11 @@ Returns invisibly \code{path}
 \description{
 Can be used programatically from the console, or simply use the New Project Wizard.
 }
+\details{
+The naming and numbering arguments apply to the folders of \code{structure_path}.
+The R files of \code{r_files_out_path}, and their folders, are named as written
+in \code{r_files_source_path} (see \code{\link[=create_r_files]{create_r_files()}}).
+}
 \examples{
 initialize_saros_project(path = tempdir())
 }

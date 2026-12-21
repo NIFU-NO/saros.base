@@ -12,11 +12,11 @@ create_r_files(
   r_prefix_file_scope = "### ",
   r_add_folder_scope_as_README = FALSE,
   word_separator = NULL,
-  case = c("asis", "sentence", "title", "lower", "upper", "snake"),
-  numbering_prefix = c("none", "max_local", "max_global"),
-  numbering_inheritance = TRUE,
-  numbering_parent_child_separator = word_separator,
-  numbering_name_separator = " "
+  case = NULL,
+  numbering_prefix = NULL,
+  numbering_inheritance = NULL,
+  numbering_parent_child_separator = NULL,
+  numbering_name_separator = NULL
 )
 }
 \arguments{
@@ -34,29 +34,17 @@ Each file is placed in the folder named in its \code{folder_name} column.}
 
 \item{r_add_folder_scope_as_README}{Flag. Whether to create README file in each folder with the folder_scope column cell in r_files_source_path. Defaults to FALSE.}
 
-\item{word_separator}{String. Replace separators between words in folder names. Defaults to NULL.}
-
-\item{case}{String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
-\code{"sentence"} puts the first letter of a name in upper case and the rest in
-lower case, as \code{stringr::str_to_sentence()} does; \code{"title"} does so for
-each word.}
-
-\item{numbering_prefix}{String. One of c("none", "max_local", "max_global").}
-
-\item{numbering_inheritance}{Flag. Whether to inherit numbering from parent folder.}
-
-\item{numbering_parent_child_separator}{String. Defaults to word_separator.
-Put between the number of a folder's parent and the number of the folder
-itself, so it is not used with \code{numbering_prefix = "none"} or
-\code{numbering_inheritance = FALSE}.}
-
-\item{numbering_name_separator}{String. Separator between numbering part and name.}
+\item{word_separator, case, numbering_prefix, numbering_inheritance, numbering_parent_child_separator, numbering_name_separator}{Removed in saros.base 2.x. They never changed the names that
+\code{create_r_files()} writes. A call that gives one of them stops, and says
+so. \code{\link[=initialize_saros_project]{initialize_saros_project()}} takes them for the folders of
+\code{structure_path}.}
 }
 \value{
 No return value, called for side effects
 }
 \description{
-Create Folder with Placeholder R-files Based on Structure in CSV-file
+The folders and files are named as written in the \code{folder_name} and
+\code{file_name} columns of \code{r_files_source_path}.
 }
 \examples{
 create_r_files(r_files_out_path = tempdir())

@@ -72,3 +72,55 @@ testthat::test_that("initialize_saros_project() writes the R files, and nothing 
   testthat::expect_gt(length(messages), 50)
   testthat::expect_identical(list.files(dry, recursive = TRUE, include.dirs = TRUE, all.files = TRUE), character(0))
 })
+
+testthat::test_that("create_r_files() stops, before writing anything, on an argument removed in 2.x (#360)", {
+  removed <- list(
+    word_separator = "_", case = "title", numbering_prefix = "max_local",
+    numbering_inheritance = TRUE, numbering_parent_child_separator = ".",
+    numbering_name_separator = " "
+  )
+  for (arg in names(removed)) {
+    out <- withr::local_tempdir()
+    testthat::expect_error(
+      do.call(saros.base::create_r_files, c(list(r_files_out_path = out), removed[arg])),
+      regexp = paste0("(?s)", arg, ".{0,5} was removed from .{0,5}create_r_files.*saros\\.base@v1"),
+      perl = TRUE, label = arg
+    )
+    testthat::expect_identical(list.files(out, recursive = TRUE, all.files = TRUE, include.dirs = TRUE), character(0), label = arg)
+  }
+
+  # Any value stops, also the NULL that was the default of word_separator.
+  testthat::expect_error(
+    saros.base::create_r_files(r_files_out_path = withr::local_tempdir(), word_separator = NULL),
+    regexp = "word_separator"
+  )
+  # Several are named together.
+  testthat::expect_error(
+    saros.base::create_r_files(r_files_out_path = withr::local_tempdir(), case = "asis", numbering_prefix = "none"),
+    regexp = "(?s)case.{0,5} and .{0,5}numbering_prefix.{0,5} were removed",
+    perl = TRUE
+  )
+  # A 1.x call that gives them by position stops on them as well.
+  testthat::expect_error(
+    saros.base::create_r_files(
+      withr::local_tempdir(), system.file("templates", "r_files.csv", package = "saros.base"),
+      TRUE, TRUE, "### ", FALSE, "_"
+    ),
+    regexp = "word_separator.{0,5} was removed",
+    perl = TRUE
+  )
+})
+
+testthat::test_that("initialize_saros_project() names the folders of the structure, and the R files as in the CSV file (#360)", {
+  project <- withr::local_tempdir()
+  scripts <- file.path(project, "scripts")
+  suppressMessages(saros.base::initialize_saros_project(
+    path = project, case = "upper", numbering_prefix = "max_local", r_files_out_path = scripts
+  ))
+  # Positive control: the arguments reach the folders of the structure.
+  dirs <- list.dirs(project, full.names = FALSE, recursive = FALSE)
+  testthat::expect_true(any(grepl("^[0-9]+ ADMINISTRATION$", dirs)))
+
+  rows <- template_rows()
+  testthat::expect_identical(r_files_written(scripts), sort(paste0(rows$folder_name, "/", rows$file_name, ".R")))
+})
