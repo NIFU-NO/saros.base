@@ -86,7 +86,8 @@ than one, or none, stops the function before anything is written.}
 
 \item{create_main_htaccess}{Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
-Only applicable when type is "apache". Default is FALSE.}
+Only applicable when type is "apache": with another type, \code{TRUE} stops
+the function before anything is written. Default is FALSE.}
 
 \item{nginx_dir}{String, a local folder for the files of \code{type = "nginx"},
 which it needs: \code{saros_access.conf}, and the password file of each
@@ -105,7 +106,11 @@ stops, and says how to copy the users of the file into a
 \code{password_store} and how to install the 1.x line instead.}
 }
 \value{
-String, the path to the newly created _headers-file or .htaccess files.
+Invisibly, a character vector with the paths of the files written
+for \code{type}: \verb{_headers} for \code{"netlify"}; the \code{.htaccess} and \code{.htpasswd} of
+each restricted folder for \code{"apache"}, and the main \code{.htaccess} with
+\code{create_main_htaccess = TRUE}; the password file of each restricted folder
+and \code{saros_access.conf}, in \code{nginx_dir}, for \code{"nginx"}.
 }
 \description{
 Create a _headers file for 'Netlify' publishing, a set of .htaccess and .htpasswd files (FTP)

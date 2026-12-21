@@ -327,3 +327,76 @@ testthat::test_that("setup_access_restrictions removes only trailing slashes fro
     )
   }
 })
+
+# What setup_access_restrictions() returns (#387), and create_main_htaccess
+# with a type other than apache (#388). Each site has two restricted folders
+# and no files, so every file under `root` afterwards was written by the call.
+
+local_access_site <- function(envir = parent.frame()) {
+  root <- withr::local_tempdir(.local_envir = envir)
+  for (f in c("area1", "area2")) dir.create(file.path(root, "_site", "protected", f), recursive = TRUE)
+  root
+}
+
+restrict_site <- function(root, type, ...) {
+  setup_access_restrictions(
+    remote_basepath = "/home",
+    local_basepath = file.path(root, "_site"),
+    rel_path_base_to_parent_of_user_restricted_folder = "protected",
+    password_store = saros.base:::password_store_memory(
+      usernames = c("area1", "area2", "admin"),
+      passwords = c("p1", "p2", "pa")
+    ),
+    universal_usernames = "admin", log_rounds = 4, append_users = FALSE,
+    password_input = "8", type = type, ...
+  )
+}
+
+files_in_root <- function(root) sort(list.files(root, recursive = TRUE, all.files = TRUE))
+
+testthat::test_that("setup_access_restrictions() returns, invisibly, the paths of the files it wrote (#387)", {
+  expected <- list(
+    netlify = "_site/_headers",
+    apache = c(
+      "_site/protected/area1/.htaccess", "_site/protected/area1/.htpasswd",
+      "_site/protected/area2/.htaccess", "_site/protected/area2/.htpasswd"
+    ),
+    nginx = c("nginx/protected/area1.htpasswd", "nginx/protected/area2.htpasswd", "nginx/saros_access.conf")
+  )
+  for (type in names(expected)) {
+    root <- local_access_site()
+    extra <- if (type == "nginx") list(nginx_dir = file.path(root, "nginx")) else list()
+    res <- withVisible(do.call(restrict_site, c(list(root, type), extra)))
+    testthat::expect_false(res$visible, label = type)
+    testthat::expect_type(res$value, "character")
+    testthat::expect_true(all(file.exists(res$value)), label = type)
+    returned <- sort(as.character(fs::path_rel(res$value, root)))
+    testthat::expect_identical(returned, sort(expected[[type]]), label = type)
+    # The paths returned are all the call wrote.
+    testthat::expect_identical(returned, files_in_root(root), label = type)
+  }
+
+  # With create_main_htaccess = TRUE, the main .htaccess as well.
+  root <- local_access_site()
+  out <- suppressMessages(restrict_site(root, "apache", create_main_htaccess = TRUE))
+  returned <- sort(as.character(fs::path_rel(out, root)))
+  testthat::expect_identical(returned, sort(c(expected$apache, "_site/.htaccess")))
+  testthat::expect_identical(returned, files_in_root(root))
+})
+
+testthat::test_that("create_main_htaccess = TRUE stops with a type other than apache, before anything is written (#388)", {
+  for (type in c("netlify", "nginx")) {
+    root <- local_access_site()
+    extra <- if (type == "nginx") list(nginx_dir = file.path(root, "nginx")) else list()
+    testthat::expect_error(
+      do.call(restrict_site, c(list(root, type, create_main_htaccess = TRUE), extra)),
+      regexp = "(?s)create_main_htaccess = TRUE.{0,5} is only used with .{0,5}type = \"apache\".*saros\\.base@v1",
+      perl = TRUE
+    )
+    testthat::expect_identical(files_in_root(root), character(0), label = type)
+
+    # FALSE, its default, is fine with any type (positive control).
+    root <- local_access_site()
+    testthat::expect_gt(length(do.call(restrict_site, c(list(root, type, create_main_htaccess = FALSE), extra))), 0)
+  }
+})
