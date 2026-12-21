@@ -109,7 +109,7 @@
       		dep = c(x1_sex)))
       link <- saros::make_link(data=x1_sex_cat_table_html)
       x <- I(paste0(c(nrange, link), collapse=', '))
-      gt::gt(x1_sex_cat_table_html)
+      if (knitr::pandoc_to('docx')) knitr::kable(x1_sex_cat_table_html) else gt::gt(x1_sex_cat_table_html)
       ```
       
       _Gender_. `{r} x`.
@@ -311,7 +311,7 @@
       		crowd = crowd_of[[.x]]))',
           'link <- saros::make_link(data = tbls[[.x]])',
           'x <- I(paste0(c(nrange, link), collapse=\', \'))',
-          'gt::gt(tbls[[.x]])',
+          'if (knitr::pandoc_to(\'docx\')) knitr::kable(tbls[[.x]]) else gt::gt(tbls[[.x]])',
           '```',
           '',
           '`r x`',
@@ -444,7 +444,7 @@
       		type = 'int_table_html')
       link <- saros::make_link(data = c_int_table_html)
       x <- I(link)
-      gt::gt(c_int_table_html)
+      if (knitr::pandoc_to('docx')) knitr::kable(c_int_table_html) else gt::gt(c_int_table_html)
       ```
       
       _How many years of experience do you have in_. `{r} x`.

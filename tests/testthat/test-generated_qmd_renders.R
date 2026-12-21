@@ -767,6 +767,49 @@ testthat::test_that("a hidden question gets a note in place of its figure or tab
   testthat::expect_identical(count_fixed(note_all, docx), n_floats)
 })
 
+testthat::test_that("no table cell of a Word chapter ends with a table (#391)", {
+  # In Word, Quarto puts each table float in a one-cell table, with the data
+  # table nested in that cell. gt writes its Word table as raw XML, and Pandoc
+  # adds no paragraph after a raw table as it does after a table of its own.
+  # The cell then ended with the table, `</w:tbl><w:bookmarkEnd .../></w:tc>`,
+  # where Word requires a paragraph, and Word offered to repair every report
+  # with a table. The templates print their tables with `knitr::kable()` in
+  # Word now, which Pandoc writes itself.
+  #
+  # The instrument is the XML of the document: a table followed by nothing
+  # but empty elements other than a paragraph before its cell closes. With the
+  # gt templates it found such cells in every variant.
+  skip_unless_renderable()
+  skip_unless_saros_fits_mesos_templates()
+
+  ends_with_table <- "</w:tbl>(<(?!w:p[\\s/>])[^>]*/>)*</w:tc>"
+  holds_table <- "<w:tc[ >](?:(?!</w:tc>).)*?<w:tbl[ >]"
+  count_perl <- function(pattern, x) {
+    sum(gregexpr(pattern, x, perl = TRUE)[[1]] > 0L)
+  }
+
+  for (variant in chunk_template_variants()) {
+    info <- paste("variant", variant)
+    path <- withr::local_tempdir()
+    # `params` are only read by the mesos variants; the others ignore them.
+    chapter <- draft_mesos(path, variant)
+    n_tables <- sum(startsWith(float_ids(chapter), "tbl-"))
+    # Positive control on the fixture: every variant has table templates for
+    # the factor, the numeric and the open-text variable.
+    testthat::expect_gte(n_tables, 2L)
+    testthat::expect_identical(render_chapter(path, "docx"), "rendered", info = info)
+    docx_file <- fs::path(path, "1_Ch1.docx")
+    testthat::expect_true(fs::file_exists(docx_file), info = info)
+    if (!fs::file_exists(docx_file)) next
+    xml_file <- utils::unzip(docx_file, "word/document.xml", exdir = withr::local_tempdir())
+    docx <- paste(readLines(xml_file, warn = FALSE, encoding = "UTF-8"), collapse = "")
+    # Positive control on the instrument: each table float is a cell that
+    # holds a table, so the cells the check below looks at are there.
+    testthat::expect_identical(count_perl(holds_table, docx), n_tables, info = info)
+    testthat::expect_identical(count_perl(ends_with_table, docx), 0L, info = info)
+  }
+})
+
 testthat::test_that("a mesos table caption gives the N of its own crowd", {
   # Guards #280. The `cat_table_html` templates of the mesos variants counted
   # N on the whole chapter data, so the table of the target group and the
