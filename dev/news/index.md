@@ -125,9 +125,11 @@ behave differently is listed here as it lands.
   stops when `type` is empty or names a type it does not know
   ([\#371](https://github.com/NIFU-NO/saros.base/issues/371)). Before,
   such a value, such as a misspelling, wrote neither `_headers` nor
-  `.htaccess`, and said nothing. `type` is `"netlify"`, `"apache"` or
-  `"nginx"` ([\#285](https://github.com/NIFU-NO/saros.base/issues/285)),
-  and a call gives one of them
+  `.htaccess`, and said nothing. `type` is `"netlify"`, `"apache"`,
+  `"nginx"` ([\#285](https://github.com/NIFU-NO/saros.base/issues/285))
+  or `"iis"`
+  ([\#374](https://github.com/NIFU-NO/saros.base/issues/374)), and a
+  call gives one of them
   ([\#375](https://github.com/NIFU-NO/saros.base/issues/375), next
   entry).
 - [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
@@ -138,8 +140,9 @@ behave differently is listed here as it lands.
   is served by one server, and that server treats the files of the other
   as files of the site like any other: Apache, for instance, serves
   `_headers` at `/_headers`. A call now names the server of the site,
-  `"netlify"`, `"apache"` or `"nginx"`
-  ([\#285](https://github.com/NIFU-NO/saros.base/issues/285)). A call
+  `"netlify"`, `"apache"`, `"nginx"`
+  ([\#285](https://github.com/NIFU-NO/saros.base/issues/285)) or `"iis"`
+  ([\#374](https://github.com/NIFU-NO/saros.base/issues/374)). A call
   that gives no `type`, as a 1.x call that relied on the default does,
   or that gives more than one, stops before anything is written, with a
   message that says what to do. For a site that moves to another server,
@@ -243,6 +246,21 @@ behave differently is listed here as it lands.
   [`?setup_access_restrictions`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
   lists the steps on the server. The files are written as UTF-8, with a
   line feed at the end of each line.
+- `setup_access_restrictions(type = "iis")` writes a `web.config` into
+  each restricted folder for a site served by IIS
+  ([\#374](https://github.com/NIFU-NO/saros.base/issues/374)). The file
+  lets in the accounts of the folder and no one else, with the URL
+  Authorization of IIS. IIS checks the passwords of Windows or Active
+  Directory accounts, so the names of `username_folder_matching_df` and
+  `universal_usernames` are accounts, no password is generated or read,
+  and a call that gives a `password_store` stops. Only the names that
+  the call gives count: not the default `"admin"`, and not the names of
+  the folders, which could be accounts of anyone. A name that IIS would
+  read as something else, such as `*` for every user, stops the function
+  before anything is written, and so does a `web.config` in a restricted
+  folder that saros.base did not write.
+  [`?setup_access_restrictions`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  lists the steps on the server.
 - Encrypted stores for the passwords of a site
   ([\#283](https://github.com/NIFU-NO/saros.base/issues/283)):
   [`password_store_keepassxc()`](https://nifu-no.github.io/saros.base/dev/reference/password_store_keepassxc.md),

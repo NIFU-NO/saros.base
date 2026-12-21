@@ -1,8 +1,9 @@
 # Setup files needed for basic password-based access restriction for website
 
 Create a \_headers file for 'Netlify' publishing, a set of .htaccess and
-.htpasswd files (FTP) placed in the specific subfolders, or a
-configuration and password files for 'nginx'.
+.htpasswd files (FTP) placed in the specific subfolders, a configuration
+and password files for 'nginx', or a web.config in each restricted
+folder for 'IIS'.
 
 ## Usage
 
@@ -59,7 +60,8 @@ setup_access_restrictions(
   users are added to it (see `append_users`). A user with an empty
   password stops the function.
   [`copy_passwords_to_store()`](https://nifu-no.github.io/saros.base/dev/reference/copy_passwords_to_store.md)
-  copies the users of a plain-text password file into a store.
+  copies the users of a plain-text password file into a store. Not used
+  with `type = "iis"`, where giving one stops the function.
 
 - username_folder_matching_df:
 
@@ -73,23 +75,30 @@ setup_access_restrictions(
   function stops, and the path tells them apart. A folder can have
   several rows, one for each user, and a user can have several folders.
   A missing or empty value stops the function. A row that fits none of
-  the restricted folders is left out, with a warning that lists it.
+  the restricted folders is left out, with a warning that lists it. With
+  `type = "iis"` the usernames are Windows or Active Directory accounts,
+  such as `"DOMAIN\\user"`, and with `NULL` a folder gets only the
+  `universal_usernames`: its name is not taken as an account.
 
 - universal_usernames:
 
   Character vector. Usernames in `password_store` who have access to
   every restricted folder. A restricted folder that would have no user
-  at all stops the function.
+  at all stops the function. With `type = "iis"` they are Windows or
+  Active Directory accounts, and the default `"admin"` is not used: only
+  the names that the call gives count.
 
 - log_rounds:
 
   Integer, number of rounds in the bcrypt algorithm. The higher the more
-  time consuming and harder to brute-force.
+  time consuming and harder to brute-force. Not used with
+  `type = "iis"`.
 
 - append_users:
 
   Boolean, if TRUE (default) will create new users and add them to
-  `password_store`. See also password_input.
+  `password_store`. See also password_input. Not used with
+  `type = "iis"`.
 
 - password_input:
 
@@ -98,7 +107,7 @@ setup_access_restrictions(
   length: "8", "10", "12", "16". Generated passwords come from the
   operating system's cryptographic random number generator, so they do
   not depend on [`set.seed()`](https://rdrr.io/r/base/Random.html) and
-  differ on every run.
+  differ on every run. Not used with `type = "iis"`.
 
 - type:
 
@@ -106,12 +115,15 @@ setup_access_restrictions(
   create \_headers file used for Netlify. "apache" will create .htaccess
   and .htpasswd files used for general FTP-servers. "nginx" will create
   `saros_access.conf` and a password file for each restricted folder in
-  `nginx_dir`, outside the site (see the section on nginx below). A call
-  names one of them: a site is served by one server, and the files of
-  another would be files of the site like any other. For a site that
-  moves to another server, run the function again with that type, and
-  delete the files of the old one. Any other value, more than one, or
-  none, stops the function before anything is written.
+  `nginx_dir`, outside the site (see the section on nginx below). "iis"
+  will create a `web.config` in each restricted folder, which lets in
+  the Windows or Active Directory accounts of the folder (see the
+  section on IIS below). No password is generated or read. A call names
+  one of them: a site is served by one server, and the files of another
+  would be files of the site like any other. For a site that moves to
+  another server, run the function again with that type, and delete the
+  files of the old one. Any other value, more than one, or none, stops
+  the function before anything is written.
 
 - create_main_htaccess:
 
@@ -149,7 +161,8 @@ Invisibly, a character vector with the paths of the files written for
 `type`: `_headers` for `"netlify"`; the `.htaccess` and `.htpasswd` of
 each restricted folder for `"apache"`, and the main `.htaccess` with
 `create_main_htaccess = TRUE`; the password file of each restricted
-folder and `saros_access.conf`, in `nginx_dir`, for `"nginx"`.
+folder and `saros_access.conf`, in `nginx_dir`, for `"nginx"`; the
+`web.config` of each restricted folder for `"iis"`.
 
 ## Details
 
@@ -189,3 +202,33 @@ a longer prefix within a restricted folder, has to ask for the password
 itself. The password files hold bcrypt hashes, which nginx reads with
 the `crypt()` of the system; on Linux that reads them. The files are
 written with a line feed at the end of each line, as on the server.
+
+## IIS
+
+IIS reads no password file. Its URL Authorization lets in the Windows or
+Active Directory accounts that the `web.config` of a folder names, once
+the server has checked their password. So `type = "iis"` writes a
+`web.config` into each restricted folder, which lets in the accounts of
+the folder and no one else, and no password is generated or read. IIS
+does not serve a file named `web.config`. The administrator of the
+server sets up the site:
+
+1.  Add the role services URL Authorization, and Windows Authentication
+    or Basic Authentication, to the Web Server (IIS) role.
+
+2.  Turn on Windows Authentication for the site, or Basic Authentication
+    over HTTPS only, as it sends the password as plain text. IIS locks
+    these settings at the level of the server, so a `web.config` in the
+    site cannot turn them on. Anonymous Authentication can stay on: the
+    pages outside the restricted folders stay open, and in a restricted
+    folder IIS asks for an account.
+
+3.  Give the accounts read access to the files of the site in Windows.
+    IIS reads a file as the account that logged on, so an account that
+    the `web.config` lets in, but that cannot read the file, is still
+    refused.
+
+A `web.config` that saros.base wrote is written again on the next run. A
+restricted folder that holds a `web.config` of the site's own stops the
+function before anything is written, as that file may hold other
+settings for the folder.
