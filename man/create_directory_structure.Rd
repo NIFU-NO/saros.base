@@ -16,7 +16,7 @@ create_directory_structure(
   case = c("asis", "sentence", "title", "lower", "upper", "snake"),
   replacement_list = c(project_initials = "SSN"),
   create = FALSE,
-  count_existing_folders = FALSE
+  count_existing_folders = NULL
 )
 }
 \arguments{
@@ -48,7 +48,9 @@ each word.}
 the R files of \code{r_files_out_path}. With \code{FALSE} nothing is written, and the
 path of each folder is listed instead.}
 
-\item{count_existing_folders}{Boolean. Defaults to FALSE.}
+\item{count_existing_folders}{Removed in saros.base 2.x. It never had an
+effect: the numbering of the folders starts at 1, whatever is in \code{path}. A
+call that gives it stops, and says so.}
 }
 \value{
 No return value, called for side effects

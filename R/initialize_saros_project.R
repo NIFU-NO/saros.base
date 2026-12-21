@@ -24,7 +24,9 @@
 #' @param create Flag. Whether to make the folders, and in `initialize_saros_project()`
 #'   the R files of `r_files_out_path`. With `FALSE` nothing is written, and the
 #'   path of each folder is listed instead.
-#' @param count_existing_folders Boolean. Defaults to FALSE.
+#' @param count_existing_folders Removed in saros.base 2.x. It never had an
+#'   effect: the numbering of the folders starts at 1, whatever is in `path`. A
+#'   call that gives it stops, and says so.
 #' @param r_files_source_path String, path to where to find CSV-field containing the columns folder_name, folder_scope, file_name, file_scope. If NULL, defaults to system.file("templates", "r_files.csv")).
 #' @param r_files_out_path String, path to where to place R placeholder files. If NULL, will not create any.
 #'   Each file is placed in the folder named in its `folder_name` column.
@@ -48,7 +50,7 @@ initialize_saros_project <-
            replacement_list = NULL,
            numbering_parent_child_separator = word_separator,
            case = c("asis", "sentence", "title", "lower", "upper", "snake"),
-           count_existing_folders = FALSE,
+           count_existing_folders = NULL,
            r_files_out_path = NULL,
            r_files_source_path = system.file("templates", "r_files.csv", package = "saros.base"),
            r_optionals = TRUE,
@@ -56,6 +58,10 @@ initialize_saros_project <-
            r_prefix_file_scope = "### ",
            r_add_folder_scope_as_README = FALSE,
            create = TRUE) {
+    # Taken and never read (GH #383). It keeps its place among the arguments,
+    # so that a 1.x call that gives it by position stops here too, rather than
+    # binding its value to `r_files_out_path`.
+    check_count_existing_folders_removed(!missing(count_existing_folders), "initialize_saros_project")
     if (missing(structure_path) ||
       !rlang::is_string(structure_path) ||
       structure_path == "") {
@@ -83,8 +89,7 @@ initialize_saros_project <-
         numbering_parent_child_separator = numbering_parent_child_separator,
         case = case,
         replacement_list = replacement_list,
-        create = create,
-        count_existing_folders = count_existing_folders
+        create = create
       )
 
 

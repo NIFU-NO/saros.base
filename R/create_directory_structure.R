@@ -47,25 +47,26 @@ handle_naming_conventions <- function(name = "Journal manuscripts",
 }
 
 
-#' Handle Maximum Observed Numbering
+#' Stop a call that gives `count_existing_folders`
 #'
-#' @param parent_path String. The path to the parent directory.
-#' @param count_existing_folders Boolean. Whether to count existing folders for numbering.
-#' @return String. Appropriate numbering based on the maximum observed value.
+#' The argument was taken by [create_directory_structure()] and
+#' [initialize_saros_project()] and never read (GH #383): the numbering of the
+#' folders started at 1 whatever was in `path`.
+#'
+#' @param given Flag. Whether the call gave the argument.
+#' @param fn String. The name of the function that was called.
+#' @param call The environment of that function, for the error.
+#' @return `NULL`, invisibly, when `given` is `FALSE`.
 #' @keywords internal
-handle_max_observed <- function(parent_path, count_existing_folders = FALSE) {
-  if (count_existing_folders) {
-    existing_folders <- list.dirs(parent_path, recursive = FALSE, full.names = FALSE)
-    existing_numbers <- stringi::stri_extract_first_regex(existing_folders, "^\\d+")
-    existing_numbers <- existing_numbers[!is.na(existing_numbers)]
-    max_number <- max(as.integer(existing_numbers), na.rm = TRUE)
-
-    if (is.finite(max_number)) {
-      return(as.character(max_number + 1))
-    }
+check_count_existing_folders_removed <- function(given, fn, call = rlang::caller_env()) {
+  if (!isTRUE(given)) {
+    return(invisible(NULL))
   }
-
-  return("1")
+  cli::cli_abort(c(
+    "{.arg count_existing_folders} was removed from {.fn {fn}} in saros.base 2.x.",
+    "i" = "It never had an effect: the numbering of the folders starts at 1, whatever is in {.arg path}. Leave it out of the call.",
+    "i" = "To stay on the 1.x line of saros.base instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+  ), call = call)
 }
 
 #' Handle numbering inheritance
@@ -75,13 +76,10 @@ handle_max_observed <- function(parent_path, count_existing_folders = FALSE) {
 #'        (counts with leading zeroes matching the maximally observed items in any
 #'        of the subfolders), "max_local" (same as max_global, but only considering the
 #'        current folder of the item)
-#' @param parent_path String, path to parent folder.
 #' @param parent_numbering String, or NA. If not NA, adds the parent_numbering
 #'        to the left side of the counter.
 #' @param numbering_parent_child_separator String, separates the parent number from
 #'        the child number, if parent_numbering is not NA.
-#' @param count_existing_folders Flag. Whether to consider existing folders when
-#'        counting. Defaults to FALSE.
 #' @param max_folder_count_digits Integer. The fixed width of the counting.
 #'
 #' @return String
@@ -89,10 +87,8 @@ handle_max_observed <- function(parent_path, count_existing_folders = FALSE) {
 handle_numbering_inheritance <- function(counter = 1,
                                          numbering_prefix = c("none", "max_global", "max_local"),
                                          max_folder_count_digits = 0,
-                                         parent_path = "Journal manuscripts",
                                          parent_numbering = NA,
-                                         numbering_parent_child_separator = "_",
-                                         count_existing_folders = FALSE) {
+                                         numbering_parent_child_separator = "_") {
   # Generate numbering based on prefix
   numbering <- switch(numbering_prefix,
     "none" = "",
@@ -152,7 +148,10 @@ create_directory_structure <- function(
     case = c("asis", "sentence", "title", "lower", "upper", "snake"),
     replacement_list = c(project_initials = "SSN"),
     create = FALSE,
-    count_existing_folders = FALSE) {
+    count_existing_folders = NULL) {
+  # Taken and never read (GH #383). It keeps its place among the arguments, so
+  # that a 1.x call that gives it by position stops here too.
+  check_count_existing_folders_removed(!missing(count_existing_folders), "create_directory_structure")
   if (!file.exists(structure_path)) cli::cli_abort(message = c(x = "{.arg structure_path} not found: {.file {structure_path}}"))
   numbering_prefix <- rlang::arg_match(numbering_prefix)
   case <- rlang::arg_match(case)
@@ -187,7 +186,6 @@ create_directory_structure <- function(
       }
       numbering <- handle_numbering_inheritance(
         counter = counter,
-        parent_path = parent_path,
         numbering_prefix = numbering_prefix,
         max_folder_count_digits = max_folder_count_digits,
         parent_numbering = if (numbering_inheritance) parent_numbering else NA,
