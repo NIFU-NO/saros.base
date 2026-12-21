@@ -2,6 +2,10 @@
 #'
 #' Can be used programatically from the console, or simply use the New Project Wizard.
 #'
+#' The naming and numbering arguments apply to the folders of `structure_path`.
+#' The R files of `r_files_out_path`, and their folders, are named as written
+#' in `r_files_source_path` (see [create_r_files()]).
+#'
 #' @param path String, path to where to create the project files
 #' @param structure_path String. Path to the YAML file that defines the folder structure. Defaults to system.file("templates", "_project_structure_en.yaml").
 #' @param numbering_prefix String. One of c("none", "max_local", "max_global").
