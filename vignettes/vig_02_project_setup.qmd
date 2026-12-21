@@ -79,7 +79,6 @@ saros.base::initialize_saros_project(
   numbering_name_separator = " ",
   numbering_parent_child_separator = NULL,
   case = "asis",
-  count_existing_folders = FALSE,
   r_files_out_path = fs::path(project_path, paste0(saros_folder_name, project_initials), "01_script", "script_templates"), 
   create = FALSE) # SET create = TRUE when you are satisfied with the folder structure
 ```

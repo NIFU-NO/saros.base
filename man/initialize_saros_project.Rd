@@ -14,7 +14,7 @@ initialize_saros_project(
   replacement_list = NULL,
   numbering_parent_child_separator = word_separator,
   case = c("asis", "sentence", "title", "lower", "upper", "snake"),
-  count_existing_folders = FALSE,
+  count_existing_folders = NULL,
   r_files_out_path = NULL,
   r_files_source_path = system.file("templates", "r_files.csv", package = "saros.base"),
   r_optionals = TRUE,
@@ -49,7 +49,9 @@ itself, so it is not used with \code{numbering_prefix = "none"} or
 lower case, as \code{stringr::str_to_sentence()} does; \code{"title"} does so for
 each word.}
 
-\item{count_existing_folders}{Boolean. Defaults to FALSE.}
+\item{count_existing_folders}{Removed in saros.base 2.x. It never had an
+effect: the numbering of the folders starts at 1, whatever is in \code{path}. A
+call that gives it stops, and says so.}
 
 \item{r_files_out_path}{String, path to where to place R placeholder files. If NULL, will not create any.
 Each file is placed in the folder named in its \code{folder_name} column.}

@@ -63,37 +63,12 @@ testthat::test_that("handle_naming_conventions applies replacement list", {
   testthat::expect_equal(result, "project: MyProject")
 })
 
-testthat::test_that("handle_max_observed returns correct numbering", {
-  # Test without existing folders
-  temp_dir <- tempdir()
-  test_folder <- file.path(temp_dir, "test_max_obs", paste0("test_", gsub("[: -]", "_", Sys.time())))
-  dir.create(test_folder, recursive = TRUE, showWarnings = FALSE)
-  on.exit(unlink(test_folder, recursive = TRUE), add = TRUE)
-  
-  result <- saros.base:::handle_max_observed(test_folder, count_existing_folders = FALSE)
-  testthat::expect_equal(result, "1")
-  
-  # Test with existing numbered folders (use sanitized names)
-  dir.create(file.path(test_folder, "01_folder1"), showWarnings = FALSE)
-  dir.create(file.path(test_folder, "02_folder2"), showWarnings = FALSE)
-  dir.create(file.path(test_folder, "03_folder3"), showWarnings = FALSE)
-  
-  result <- saros.base:::handle_max_observed(test_folder, count_existing_folders = TRUE)
-  testthat::expect_equal(result, "4")
-  
-  # Test with non-sequential numbering
-  dir.create(file.path(test_folder, "10_folder10"), showWarnings = FALSE)
-  result <- saros.base:::handle_max_observed(test_folder, count_existing_folders = TRUE)
-  testthat::expect_equal(result, "11")
-})
-
 testthat::test_that("handle_numbering_inheritance formats numbering correctly", {
   # Test none prefix
   result <- saros.base:::handle_numbering_inheritance(
     counter = 5,
     numbering_prefix = "none",
     max_folder_count_digits = 2,
-    parent_path = "test",
     parent_numbering = NA
   )
   testthat::expect_equal(result, "")
@@ -103,7 +78,6 @@ testthat::test_that("handle_numbering_inheritance formats numbering correctly", 
     counter = 5,
     numbering_prefix = "max_local",
     max_folder_count_digits = 3,
-    parent_path = "test",
     parent_numbering = NA
   )
   testthat::expect_equal(result, "005")
@@ -113,7 +87,6 @@ testthat::test_that("handle_numbering_inheritance formats numbering correctly", 
     counter = 12,
     numbering_prefix = "max_global",
     max_folder_count_digits = 4,
-    parent_path = "test",
     parent_numbering = NA
   )
   testthat::expect_equal(result, "0012")
@@ -123,7 +96,6 @@ testthat::test_that("handle_numbering_inheritance formats numbering correctly", 
     counter = 3,
     numbering_prefix = "max_local",
     max_folder_count_digits = 2,
-    parent_path = "test",
     parent_numbering = "01",
     numbering_parent_child_separator = "_"
   )
@@ -134,7 +106,6 @@ testthat::test_that("handle_numbering_inheritance formats numbering correctly", 
     counter = 7,
     numbering_prefix = "max_local",
     max_folder_count_digits = 2,
-    parent_path = "test",
     parent_numbering = "05",
     numbering_parent_child_separator = "."
   )
@@ -214,4 +185,42 @@ testthat::test_that("case = \"sentence\" and case = \"title\" give different nam
   structure <- c("data Collection:", "  survey One:")
   testthat::expect_identical(folders_made(structure, case = "sentence"), c("Data collection", "Data collection/Survey one"))
   testthat::expect_identical(folders_made(structure, case = "title"), c("Data Collection", "Data Collection/Survey One"))
+})
+
+testthat::test_that("count_existing_folders stops both functions before anything is made (#383)", {
+  for (value in list(TRUE, FALSE)) {
+    out <- withr::local_tempdir()
+    testthat::expect_error(
+      saros.base::create_directory_structure(
+        path = out, structure_path = withr::local_tempfile(lines = two_levels, fileext = ".yaml"),
+        create = TRUE, count_existing_folders = value
+      ),
+      regexp = "(?s)count_existing_folders.{0,5} was removed from .{0,5}create_directory_structure.*saros\\.base@v1",
+      perl = TRUE
+    )
+    testthat::expect_identical(list.files(out, recursive = TRUE, include.dirs = TRUE), character(0))
+
+    project <- withr::local_tempdir()
+    testthat::expect_error(
+      saros.base::initialize_saros_project(
+        path = project, r_files_out_path = file.path(project, "scripts"), count_existing_folders = value
+      ),
+      regexp = "(?s)count_existing_folders.{0,5} was removed from .{0,5}initialize_saros_project.*saros\\.base@v1",
+      perl = TRUE
+    )
+    testthat::expect_identical(list.files(project, recursive = TRUE, include.dirs = TRUE), character(0))
+  }
+
+  # A 1.x call that gives it by position, as the tenth argument, stops on it
+  # rather than binding the value to `r_files_out_path`.
+  testthat::expect_error(
+    saros.base::initialize_saros_project(
+      withr::local_tempdir(), NULL, "none", TRUE, NULL, " ", NULL, NULL, "asis", FALSE
+    ),
+    regexp = "count_existing_folders.{0,5} was removed",
+    perl = TRUE
+  )
+
+  # Positive control: without it, the folders are made.
+  testthat::expect_length(folders_made(two_levels), 7)
 })
