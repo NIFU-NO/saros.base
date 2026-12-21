@@ -41,7 +41,8 @@ passwords, made with \code{\link[=password_store_keepassxc]{password_store_keepa
 password is needed, and new users are added to it (see
 \code{append_users}). A user with an empty password stops the function.
 \code{\link[=copy_passwords_to_store]{copy_passwords_to_store()}} copies the users of a plain-text
-password file into a store.}
+password file into a store. Not used with \code{type = "iis"}, where
+giving one stops the function.}
 
 \item{username_folder_matching_df}{Data frame. If NULL (default), will use
 folder names as usernames. Otherwise, a data frame with two columns:
@@ -54,23 +55,31 @@ name, the function stops, and the path tells them apart. A folder
 can have several rows, one for each user, and a user can have
 several folders. A missing or empty value stops the function. A row
 that fits none of the restricted folders is left out, with a warning
-that lists it.}
+that lists it. With \code{type = "iis"} the usernames are Windows or
+Active Directory accounts, such as \code{"DOMAIN\\\\user"}, and with \code{NULL}
+a folder gets only the \code{universal_usernames}: its name is not taken
+as an account.}
 
 \item{universal_usernames}{Character vector. Usernames in \code{password_store}
 who have access to every restricted folder. A restricted folder that
-would have no user at all stops the function.}
+would have no user at all stops the function. With \code{type = "iis"}
+they are Windows or Active Directory accounts, and the default
+\code{"admin"} is not used: only the names that the call gives count.}
 
 \item{log_rounds}{Integer, number of rounds in the bcrypt algorithm. The higher the
-more time consuming and harder to brute-force.}
+more time consuming and harder to brute-force. Not used with
+\code{type = "iis"}.}
 
 \item{append_users}{Boolean, if TRUE (default) will create new users and add them
-to \code{password_store}. See also password_input.}
+to \code{password_store}. See also password_input. Not used with
+\code{type = "iis"}.}
 
 \item{password_input}{String, either "prompt" which asks the user for input.
 Alternatively, a number stored as string for a generated random password of
 said length: "8", "10", "12", "16". Generated passwords come from the
 operating system's cryptographic random number generator, so they do
-not depend on \code{set.seed()} and differ on every run.}
+not depend on \code{set.seed()} and differ on every run. Not used with
+\code{type = "iis"}.}
 
 \item{type}{String, the server of the site, which has to be given.
 "netlify" will create _headers file used for Netlify.
@@ -78,6 +87,9 @@ not depend on \code{set.seed()} and differ on every run.}
 "nginx" will create \code{saros_access.conf} and a password file for each
 restricted folder in \code{nginx_dir}, outside the site (see the section
 on nginx below).
+"iis" will create a \code{web.config} in each restricted folder, which
+lets in the Windows or Active Directory accounts of the folder (see
+the section on IIS below). No password is generated or read.
 A call names one of them: a site is served by one server, and the
 files of another would be files of the site like any other. For a
 site that moves to another server, run the function again with that
@@ -110,12 +122,13 @@ Invisibly, a character vector with the paths of the files written
 for \code{type}: \verb{_headers} for \code{"netlify"}; the \code{.htaccess} and \code{.htpasswd} of
 each restricted folder for \code{"apache"}, and the main \code{.htaccess} with
 \code{create_main_htaccess = TRUE}; the password file of each restricted folder
-and \code{saros_access.conf}, in \code{nginx_dir}, for \code{"nginx"}.
+and \code{saros_access.conf}, in \code{nginx_dir}, for \code{"nginx"}; the \code{web.config}
+of each restricted folder for \code{"iis"}.
 }
 \description{
 Create a _headers file for 'Netlify' publishing, a set of .htaccess and .htpasswd files (FTP)
-placed in the specific subfolders, or a configuration and password files
-for 'nginx'.
+placed in the specific subfolders, a configuration and password files
+for 'nginx', or a web.config in each restricted folder for 'IIS'.
 }
 \details{
 The pages in the restricted folders are also taken out of the site
@@ -151,5 +164,34 @@ itself. The password files
 hold bcrypt hashes, which nginx reads with the \code{crypt()} of the system;
 on Linux that reads them. The files are written with a line feed at the
 end of each line, as on the server.
+}
+
+\section{IIS}{
+
+IIS reads no password file. Its URL Authorization lets in the Windows or
+Active Directory accounts that the \code{web.config} of a folder names, once
+the server has checked their password. So \code{type = "iis"} writes a
+\code{web.config} into each restricted folder, which lets in the accounts of
+the folder and no one else, and no password is generated or read. IIS
+does not serve a file named \code{web.config}. The administrator of the
+server sets up the site:
+\enumerate{
+\item Add the role services URL Authorization, and Windows Authentication
+or Basic Authentication, to the Web Server (IIS) role.
+\item Turn on Windows Authentication for the site, or Basic Authentication
+over HTTPS only, as it sends the password as plain text. IIS locks
+these settings at the level of the server, so a \code{web.config} in the
+site cannot turn them on. Anonymous Authentication can stay on: the
+pages outside the restricted folders stay open, and in a restricted
+folder IIS asks for an account.
+\item Give the accounts read access to the files of the site in Windows. IIS
+reads a file as the account that logged on, so an account that the
+\code{web.config} lets in, but that cannot read the file, is still refused.
+}
+
+A \code{web.config} that saros.base wrote is written again on the next run. A
+restricted folder that holds a \code{web.config} of the site's own stops the
+function before anything is written, as that file may hold other
+settings for the folder.
 }
 
