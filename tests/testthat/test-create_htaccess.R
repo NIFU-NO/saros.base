@@ -135,7 +135,7 @@ testthat::test_that("create_htaccess returns invisibly", {
 
   on.exit(unlink(test_dir, recursive = TRUE), add = TRUE)
 
-  result <- saros.base:::create_htaccess(
+  result <- withVisible(saros.base:::create_htaccess(
     remote_basepath = "/test",
     local_basepath = local_base,
     rel_path_base_to_parent_of_user_restricted_folder = rel_path,
@@ -144,9 +144,16 @@ testthat::test_that("create_htaccess returns invisibly", {
     log_rounds = 4,
     append_users = FALSE,
     password_input = "8"
-  )
+  ))
 
-  testthat::expect_null(result)
+  # The value is the paths of the files written, which
+  # setup_access_restrictions() returns (#387). It was NULL, against what
+  # ?setup_access_restrictions said.
+  testthat::expect_false(result$visible)
+  testthat::expect_identical(
+    normalizePath(result$value),
+    normalizePath(file.path(abs_path, "folder1", c(".htaccess", ".htpasswd")))
+  )
 })
 
 testthat::test_that("create_htaccess creates main .htaccess when create_main_htaccess=TRUE", {

@@ -116,23 +116,28 @@ create_nginx_files <- function(local_basepath,
     local_file <- file.path(nginx_dir, password_file)
     dir.create(dirname(local_file), recursive = TRUE, showWarnings = FALSE)
     write_lf_lines(paste0(names(credentials), ":", unname(credentials)), local_file)
-    c(
-      paste0("location ^~ \"/", path, "/\" {"),
-      paste0("    auth_basic \"Saros-report access: ", folders$name[k], "\";"),
-      paste0("    auth_basic_user_file \"", server_dir, "/", password_file, "\";"),
-      "}"
+    list(
+      file = local_file,
+      lines = c(
+        paste0("location ^~ \"/", path, "/\" {"),
+        paste0("    auth_basic \"Saros-report access: ", folders$name[k], "\";"),
+        paste0("    auth_basic_user_file \"", server_dir, "/", password_file, "\";"),
+        "}"
+      )
     )
   })
 
   conf <- c(
     "# Written by saros.base::setup_access_restrictions(type = \"nginx\").",
     paste0("# Put the files of this folder in ", if (nzchar(server_dir)) server_dir else "/", " on the server, and include this file in the server block of the site."),
-    unlist(blocks)
+    unlist(lapply(blocks, `[[`, "lines"))
   )
   out_file <- file.path(nginx_dir, "saros_access.conf")
   dir.create(nginx_dir, recursive = TRUE, showWarnings = FALSE)
   write_lf_lines(conf, out_file)
-  out_file
+  # The paths of the files written, which setup_access_restrictions()
+  # returns (GH #387).
+  c(vapply(blocks, `[[`, character(1), "file"), out_file)
 }
 
 # Helper: Write lines as UTF-8 with a line feed after each, on any platform.

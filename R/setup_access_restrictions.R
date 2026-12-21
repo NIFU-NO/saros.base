@@ -59,7 +59,8 @@
 #'        than one, or none, stops the function before anything is written.
 #' @param create_main_htaccess Logical. If TRUE, creates a main .htaccess file in
 #'        local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
-#'        Only applicable when type is "apache". Default is FALSE.
+#'        Only applicable when type is "apache": with another type, `TRUE` stops
+#'        the function before anything is written. Default is FALSE.
 #' @param nginx_dir String, a local folder for the files of `type = "nginx"`,
 #'        which it needs: `saros_access.conf`, and the password file of each
 #'        restricted folder at its path from `local_basepath`, such as
@@ -102,7 +103,11 @@
 #'   package. Without it, the function warns when the search lists such pages,
 #'   and leaves the file as it is.
 #'
-#' @return String, the path to the newly created _headers-file or .htaccess files.
+#' @return Invisibly, a character vector with the paths of the files written
+#'   for `type`: `_headers` for `"netlify"`; the `.htaccess` and `.htpasswd` of
+#'   each restricted folder for `"apache"`, and the main `.htaccess` with
+#'   `create_main_htaccess = TRUE`; the password file of each restricted folder
+#'   and `saros_access.conf`, in `nginx_dir`, for `"nginx"`.
 #' @export
 setup_access_restrictions <- function(remote_basepath = "/home/",
                                       local_basepath,
@@ -172,6 +177,15 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     type = type, local_basepath = local_basepath,
     nginx_dir = nginx_dir, nginx_server_dir = nginx_server_dir
   )
+  # The main .htaccess is a file for Apache. With another type it was left
+  # out, and nothing said so (GH #388).
+  if (isTRUE(create_main_htaccess) && type != "apache") {
+    cli::cli_abort(c(
+      "{.code create_main_htaccess = TRUE} is only used with {.code type = \"apache\"}, not {.val {type}}.",
+      "i" = "The main {.file .htaccess} is a file for Apache. Leave {.arg create_main_htaccess} out of the call, or give {.code type = \"apache\"}.",
+      "i" = "saros.base 1.x left it out without a word. To stay on the 1.x line instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+    ))
+  }
 
   if (!is.null(username_folder_matching_df) &&
     (!inherits(username_folder_matching_df, "data.frame") ||
@@ -191,8 +205,10 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
   warn_unmatched_folder_rows(attr(folders, "unmatched"))
 
 
+  # The paths of the files written, returned at the end (GH #387). The value
+  # of the writer of each type used to be dropped.
   if (type == "netlify") {
-    create__headers_file(
+    out <- create__headers_file(
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
@@ -204,8 +220,8 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
       password_input = password_input
     )
   }
-  out <- if (type == "apache") {
-    create_htaccess(
+  if (type == "apache") {
+    out <- create_htaccess(
       remote_basepath = remote_basepath, # Not used in this function, included for consistency
       local_basepath = local_basepath,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
@@ -219,7 +235,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     )
   }
   if (type == "nginx") {
-    create_nginx_files(
+    out <- create_nginx_files(
       local_basepath = local_basepath,
       rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder,
       session = session,
@@ -238,7 +254,7 @@ setup_access_restrictions <- function(remote_basepath = "/home/",
     rel_path_base_to_parent_of_user_restricted_folder = rel_path_base_to_parent_of_user_restricted_folder
   )
 
-  if (is.null(out)) invisible(out) else out
+  invisible(as.character(out))
 }
 
 # Helper: Is jsonlite installed? A function of its own, so that tests can say no.

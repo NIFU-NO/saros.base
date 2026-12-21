@@ -98,7 +98,9 @@ create_htaccess <-
       universal_usernames = universal_usernames
     )
 
-    lapply(seq_len(nrow(folders)), function(k) {
+    # The paths of the files written, which setup_access_restrictions()
+    # returns (GH #387).
+    written <- lapply(seq_len(nrow(folders)), function(k) {
       ### .htaccess
       parent <- folders$parent[k]
       folder_name <- folders$name[k]
@@ -140,21 +142,24 @@ Require valid-user'
         row.names = NULL, stringsAsFactors = FALSE
       )
 
+      htpasswd_path <- file.path(
+        local_basepath,
+        parent,
+        folder_name,
+        ".htpasswd"
+      )
       write_htpasswd_file(
         x = credentials,
-        file = file.path(
-          local_basepath,
-          parent,
-          folder_name,
-          ".htpasswd"
-        )
+        file = htpasswd_path
       )
+      c(outpath, htpasswd_path)
     })
+    written <- as.character(unlist(written))
 
     # Create main .htaccess file with security headers if requested
     if (isTRUE(create_main_htaccess)) {
-      create_main_htaccess_file(local_basepath = local_basepath)
+      written <- c(written, create_main_htaccess_file(local_basepath = local_basepath))
     }
 
-    invisible()
+    invisible(written)
   }
