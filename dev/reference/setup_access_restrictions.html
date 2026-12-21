@@ -176,7 +176,8 @@ than one, or none, stops the function before anything is written.</p></dd>
 <dt id="arg-create-main-htaccess">create_main_htaccess<a class="anchor" aria-label="anchor" href="#arg-create-main-htaccess"></a></dt>
 <dd><p>Logical. If TRUE, creates a main .htaccess file in
 local_basepath with security headers (HSTS, X-Content-Type-Options, X-Frame-Options, etc.).
-Only applicable when type is "apache". Default is FALSE.</p></dd>
+Only applicable when type is "apache": with another type, <code>TRUE</code> stops
+the function before anything is written. Default is FALSE.</p></dd>
 
 
 <dt id="arg-nginx-dir">nginx_dir<a class="anchor" aria-label="anchor" href="#arg-nginx-dir"></a></dt>
@@ -203,7 +204,11 @@ stops, and says how to copy the users of the file into a
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>String, the path to the newly created _headers-file or .htaccess files.</p>
+    <p>Invisibly, a character vector with the paths of the files written
+for <code>type</code>: <code>_headers</code> for <code>"netlify"</code>; the <code>.htaccess</code> and <code>.htpasswd</code> of
+each restricted folder for <code>"apache"</code>, and the main <code>.htaccess</code> with
+<code>create_main_htaccess = TRUE</code>; the password file of each restricted folder
+and <code>saros_access.conf</code>, in <code>nginx_dir</code>, for <code>"nginx"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

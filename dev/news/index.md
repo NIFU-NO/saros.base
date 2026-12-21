@@ -199,6 +199,13 @@ behave differently is listed here as it lands.
   had an effect: the numbering of the folders started at 1 whatever was
   in `path`, with `TRUE` as with `FALSE`. A call that gives it stops,
   says so, and says how to install 1.x.
+- `setup_access_restrictions(create_main_htaccess = TRUE)` stops when
+  `type` is not `"apache"`
+  ([\#388](https://github.com/NIFU-NO/saros.base/issues/388)). The main
+  `.htaccess` is a file for Apache, and with `"netlify"` or `"nginx"`
+  the argument was left out without a word. The call stops before
+  anything is written, as one that gives `nginx_dir` with a type other
+  than `"nginx"` does, and says how to install 1.x.
 
 ### New features
 
@@ -684,6 +691,15 @@ behave differently is listed here as it lands.
   `word_separator = NULL`, was not affected. Running the function again
   on a project set up with such names makes the folders under the right
   names next to them.
+- [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+  returns, invisibly, the paths of the files it writes for `type`, as
+  its documentation said
+  ([\#387](https://github.com/NIFU-NO/saros.base/issues/387)). It
+  returned `NULL` for every type. The paths are those of `_headers` for
+  `"netlify"`; of the `.htaccess` and `.htpasswd` of each restricted
+  folder, and the main `.htaccess` with `create_main_htaccess = TRUE`,
+  for `"apache"`; and of the password files and `saros_access.conf` in
+  `nginx_dir` for `"nginx"`.
 
 ### Documentation
 
