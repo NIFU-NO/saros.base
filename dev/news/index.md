@@ -309,6 +309,21 @@ behave differently is listed here as it lands.
 
 ### Bug fixes
 
+- A report rendered to Word from the default chunk templates no longer
+  opens with a message that the file is damaged
+  ([\#391](https://github.com/NIFU-NO/saros.base/issues/391)). In Word,
+  Quarto puts each table float in a one-cell table and nests the data
+  table in that cell. The templates printed the table with `gt::gt()`,
+  which writes its Word table as raw XML, and Pandoc adds no paragraph
+  after a raw table. The cell then ended with a table, which Word does
+  not allow, and Word offered to repair the file. The table templates of
+  all five variants now print the table with
+  [`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html) when the
+  report is rendered to Word, and with `gt::gt()` otherwise, so HTML,
+  PDF and other formats are unchanged. **This changes the tables of Word
+  reports:** they lose gt’s formatting and take the table style of the
+  Word reference document. A project with its own chunk templates that
+  print gt tables in floats has the same problem in Word.
 - Generated passwords now come from the operating system’s cryptographic
   random number generator
   ([\#284](https://github.com/NIFU-NO/saros.base/issues/284)). With

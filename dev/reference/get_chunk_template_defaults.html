@@ -151,6 +151,9 @@ without an independent variable, which is always a factor. <code>int_table_html<
 and <code>chr_table</code> exist only without one. Each template calls
 <code>saros::makeme()</code> with the <code>type</code> of the same name, except <code>chr_table</code>,
 whose type is <code>chr_table_html</code>.</p>
+<p>The table templates print the table with <code>gt::gt()</code>, and with
+<code><a href="https://rdrr.io/pkg/knitr/man/kable.html" class="external-link">knitr::kable()</a></code> when the report is rendered to Word: Word reports a
+file as damaged when a gt table is in a table float.</p>
     </div>
     <div class="section level2">
     <h2 id="variants">Variants<a class="anchor" aria-label="anchor" href="#variants"></a></h2>
