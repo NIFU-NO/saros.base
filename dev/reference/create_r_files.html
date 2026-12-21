@@ -112,7 +112,10 @@ Each file is placed in the folder named in its <code>folder_name</code> column.<
 
 
 <dt id="arg-case">case<a class="anchor" aria-label="anchor" href="#arg-case"></a></dt>
-<dd><p>String. One of c("asis", "sentence", "lower", "upper", "title", "snake").</p></dd>
+<dd><p>String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
+<code>"sentence"</code> puts the first letter of a name in upper case and the rest in
+lower case, as <code><a href="https://stringr.tidyverse.org/reference/case.html" class="external-link">stringr::str_to_sentence()</a></code> does; <code>"title"</code> does so for
+each word.</p></dd>
 
 
 <dt id="arg-numbering-prefix">numbering_prefix<a class="anchor" aria-label="anchor" href="#arg-numbering-prefix"></a></dt>
@@ -124,7 +127,10 @@ Each file is placed in the folder named in its <code>folder_name</code> column.<
 
 
 <dt id="arg-numbering-parent-child-separator">numbering_parent_child_separator<a class="anchor" aria-label="anchor" href="#arg-numbering-parent-child-separator"></a></dt>
-<dd><p>String. Defaults to word_separator.</p></dd>
+<dd><p>String. Defaults to word_separator.
+Put between the number of a folder's parent and the number of the folder
+itself, so it is not used with <code>numbering_prefix = "none"</code> or
+<code>numbering_inheritance = FALSE</code>.</p></dd>
 
 
 <dt id="arg-numbering-name-separator">numbering_name_separator<a class="anchor" aria-label="anchor" href="#arg-numbering-name-separator"></a></dt>

@@ -62,12 +62,17 @@ initialize_saros_project(
 
 - numbering_parent_child_separator:
 
-  String. Defaults to word_separator.
+  String. Defaults to word_separator. Put between the number of a
+  folder's parent and the number of the folder itself, so it is not used
+  with `numbering_prefix = "none"` or `numbering_inheritance = FALSE`.
 
 - case:
 
   String. One of c("asis", "sentence", "lower", "upper", "title",
-  "snake").
+  "snake"). `"sentence"` puts the first letter of a name in upper case
+  and the rest in lower case, as
+  [`stringr::str_to_sentence()`](https://stringr.tidyverse.org/reference/case.html)
+  does; `"title"` does so for each word.
 
 - count_existing_folders:
 
@@ -118,5 +123,5 @@ Returns invisibly `path`
 
 ``` r
 initialize_saros_project(path = tempdir())
-#> RtmpTTWsHs
+#> RtmpL4IIpI
 ```

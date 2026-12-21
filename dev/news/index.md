@@ -167,6 +167,17 @@ behave differently is listed here as it lands.
   A call whose groups have such a name no longer writes that folder. A
   folder that an earlier run wrote is left where it is, and has to be
   deleted by hand.
+- `case = "sentence"` in
+  [`create_directory_structure()`](https://nifu-no.github.io/saros.base/dev/reference/create_directory_structure.md)
+  and
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  gives sentence case
+  ([\#382](https://github.com/NIFU-NO/saros.base/issues/382)):
+  `data Collection` becomes `Data collection`. It gave title case,
+  `Data Collection`, the same as `case = "title"`. A project set up with
+  `case = "sentence"` keeps its folders. Running the function again on
+  it makes folders under the new names next to the old ones, on a file
+  system that tells upper and lower case apart, such as that of Linux.
 
 ### New features
 
@@ -639,6 +650,19 @@ behave differently is listed here as it lands.
   written in the encoding of the locale, so a username or a path with a
   letter such as `å` was written in other bytes, and in a locale that
   has no such letter, such as `C`, as the text `<U+00E5>`.
+- [`create_directory_structure()`](https://nifu-no.github.io/saros.base/dev/reference/create_directory_structure.md)
+  and
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  no longer put the numbering separator in front of folder names
+  ([\#381](https://github.com/NIFU-NO/saros.base/issues/381)). With a
+  `numbering_parent_child_separator`, which defaults to
+  `word_separator`, a call without numbering wrote
+  `_ Administration/__ Application/___ Call`, one more separator at each
+  level, and a numbered call put it at the start of each number, as in
+  `.01 Administration/.01.01 Application`. The default call, with
+  `word_separator = NULL`, was not affected. Running the function again
+  on a project set up with such names makes the folders under the right
+  names next to them.
 
 ### Documentation
 

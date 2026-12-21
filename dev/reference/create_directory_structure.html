@@ -102,7 +102,10 @@
 
 
 <dt id="arg-numbering-parent-child-separator">numbering_parent_child_separator<a class="anchor" aria-label="anchor" href="#arg-numbering-parent-child-separator"></a></dt>
-<dd><p>String. Defaults to word_separator.</p></dd>
+<dd><p>String. Defaults to word_separator.
+Put between the number of a folder's parent and the number of the folder
+itself, so it is not used with <code>numbering_prefix = "none"</code> or
+<code>numbering_inheritance = FALSE</code>.</p></dd>
 
 
 <dt id="arg-numbering-name-separator">numbering_name_separator<a class="anchor" aria-label="anchor" href="#arg-numbering-name-separator"></a></dt>
@@ -110,7 +113,10 @@
 
 
 <dt id="arg-case">case<a class="anchor" aria-label="anchor" href="#arg-case"></a></dt>
-<dd><p>String. One of c("asis", "sentence", "lower", "upper", "title", "snake").</p></dd>
+<dd><p>String. One of c("asis", "sentence", "lower", "upper", "title", "snake").
+<code>"sentence"</code> puts the first letter of a name in upper case and the rest in
+lower case, as <code><a href="https://stringr.tidyverse.org/reference/case.html" class="external-link">stringr::str_to_sentence()</a></code> does; <code>"title"</code> does so for
+each word.</p></dd>
 
 
 <dt id="arg-replacement-list">replacement_list<a class="anchor" aria-label="anchor" href="#arg-replacement-list"></a></dt>
@@ -135,102 +141,102 @@ path of each folder is listed instead.</p></dd>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">struct</span> <span class="op">&lt;-</span> <span class="fu">create_directory_structure</span><span class="op">(</span>path <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, create <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/Call</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/Formalities</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/CVs</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/Collaboration and cooperation</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/Call</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/Formalities</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/CVs</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/Collaboration and cooperation</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> agreements</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/Application</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/Pre-analysis</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Application/For submission</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Budget</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Contracts and agreements</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Invoices, accounting and receipts</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Status reports</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Logo and graphical materials</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Internal meetings</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Internal meetings/Meeting agendas and</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/Application</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/Pre-analysis</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Application/For submission</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Budget</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Contracts and agreements</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Invoices, accounting and receipts</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Status reports</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Logo and graphical materials</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Internal meetings</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Internal meetings/Meeting agendas and</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> invitations</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Internal meetings/Internal presentations</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Administration/Internal meetings/Minutes</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Overall planning</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Consent form</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Ethical-GDPR approval</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Survey questionnaires</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Staff</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Pupils</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Parents</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Researchers</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Leaders</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Teachers</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Principals</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Students</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Interview guides/Population</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Request of data from</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Literature review-design</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Intervention materials</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Randomizing participants</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Materials/Chapter overviews</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature/Topic has policy relevance</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature/Pure theory and framework</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature/Similar empirical studies</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature/Similar instruments and guides for data collection</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature/Relevant analytic methodology</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Literature/Unprocessed (remove from here)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Population data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Population data/Codebook</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Sampling frame</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Registry data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Collected respondent lists</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Respondent list for survey system</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Downloaded response data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Downloaded response data/Codebook</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Qualitative data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Qualitative data/Interview recordings</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Qualitative data/Observational notes</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Text corpus</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/PDF-reports</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Prepared data</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Data/Prepared data/Codebooks</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Scripts</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Resources</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Draft generations</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Draft generations/main</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Draft generations/Reports</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Drafts in editing</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Drafts in editing/main</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Drafts in editing/Reports</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Completed drafts</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Completed drafts/main</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Saros_SSN/Completed drafts/Reports</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Cover letter</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Internal meetings/Internal presentations</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Administration/Internal meetings/Minutes</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Overall planning</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Consent form</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Ethical-GDPR approval</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Survey questionnaires</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Staff</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Pupils</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Parents</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Researchers</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Leaders</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Teachers</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Principals</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Students</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Interview guides/Population</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Request of data from</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Literature review-design</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Intervention materials</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Randomizing participants</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Materials/Chapter overviews</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature/Topic has policy relevance</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature/Pure theory and framework</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature/Similar empirical studies</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature/Similar instruments and guides for data collection</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature/Relevant analytic methodology</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Literature/Unprocessed (remove from here)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Population data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Population data/Codebook</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Sampling frame</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Registry data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Collected respondent lists</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Respondent list for survey system</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Downloaded response data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Downloaded response data/Codebook</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Qualitative data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Qualitative data/Interview recordings</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Qualitative data/Observational notes</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Text corpus</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/PDF-reports</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Prepared data</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Data/Prepared data/Codebooks</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Scripts</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Resources</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Draft generations</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Draft generations/main</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Draft generations/Reports</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Drafts in editing</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Drafts in editing/main</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Drafts in editing/Reports</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Completed drafts</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Completed drafts/main</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Saros_SSN/Completed drafts/Reports</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Cover letter</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> &amp; response to reviewers</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Manuscript</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Analysis</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Figures for</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Manuscript</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Analysis</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Figures for</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> submission</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Tables for</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Tables for</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> submission</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Appendix</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Publications/Paper1-Short title (author initials)/Online</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Appendix</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Publications/Paper1-Short title (author initials)/Online</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> supplementary materials</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach/Research conference presentation</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach/Research conference poster</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach/Stakeholders and reference group</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach/Stakeholders' communication channels</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach/Practitioners and special interest channels</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Outreach/Public through mass media channels</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpTTWsHs/Other</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach/Research conference presentation</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach/Research conference poster</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach/Stakeholders and reference group</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach/Stakeholders' communication channels</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach/Practitioners and special interest channels</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Outreach/Public through mass media channels</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> /tmp/RtmpL4IIpI/Other</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
