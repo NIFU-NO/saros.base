@@ -119,9 +119,16 @@ initialize_saros_project(
 
 Returns invisibly `path`
 
+## Details
+
+The naming and numbering arguments apply to the folders of
+`structure_path`. The R files of `r_files_out_path`, and their folders,
+are named as written in `r_files_source_path` (see
+[`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md)).
+
 ## Examples
 
 ``` r
 initialize_saros_project(path = tempdir())
-#> RtmpL4IIpI
+#> RtmpEsezSh
 ```

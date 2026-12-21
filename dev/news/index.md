@@ -178,6 +178,19 @@ behave differently is listed here as it lands.
   `case = "sentence"` keeps its folders. Running the function again on
   it makes folders under the new names next to the old ones, on a file
   system that tells upper and lower case apart, such as that of Linux.
+- [`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md)
+  no longer takes `word_separator`, `case`, `numbering_prefix`,
+  `numbering_inheritance`, `numbering_parent_child_separator` and
+  `numbering_name_separator`
+  ([\#360](https://github.com/NIFU-NO/saros.base/issues/360)). They
+  never changed the names it writes: the folders and files are named as
+  in `r_files_source_path`. A call that gives one of them stops, says
+  so, and says how to install 1.x.
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  still takes them for the folders of `structure_path`; it did not pass
+  them on to
+  [`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md),
+  and does not now.
 
 ### New features
 
