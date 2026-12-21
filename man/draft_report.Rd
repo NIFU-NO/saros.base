@@ -41,7 +41,7 @@ draft_report(
   auxiliary_variables = NULL,
   serialized_format = "rds",
   max_path_warning_threshold = 260,
-  data_filename_prefix = "data_",
+  data_filename_prefix = NULL,
   report_includes_prefix = "{{< include \\"",
   report_includes_suffix = "\\" >}}",
   qmd_engine = c("recursion", "loop"),
@@ -337,9 +337,11 @@ quickly breach this limit. When set, a warning will be returned if files are fou
 to be longer than this threshold. Also note that spaces count as three characters
 due to its URL-conversion: \%20. To avoid test, set to Inf}
 
-\item{data_filename_prefix}{\emph{String attached to beginning of data-file and data-object}
+\item{data_filename_prefix}{\emph{Removed}
 
-\verb{scalar<string>} // \emph{default:} \code{"data_"}}
+Removed in saros.base 2.x. It never had an effect: the data file and the
+data object of each chapter are named \verb{data_<chapter>}, whatever it was.
+A call that gives it stops, and says so.}
 
 \item{report_includes_prefix}{\emph{String before each file in report.qmd}
 

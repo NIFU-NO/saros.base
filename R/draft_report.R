@@ -360,9 +360,11 @@
 #'   Format for serialized data when storing chapter dataset.
 #'   Currently only `"rds"` is supported.
 #'
-#' @param data_filename_prefix *String attached to beginning of data-file and data-object*
+#' @param data_filename_prefix *Removed*
 #'
-#'   `scalar<string>` // *default:* `"data_"`
+#'   Removed in saros.base 2.x. It never had an effect: the data file and the
+#'   data object of each chapter are named `data_<chapter>`, whatever it was.
+#'   A call that gives it stops, and says so.
 #'
 #'
 #' @importFrom rlang !!!
@@ -445,11 +447,13 @@ draft_report <-
            auxiliary_variables = NULL,
            serialized_format = "rds", # For attach_chapter_dataset
            max_path_warning_threshold = 260, # Tidy up argument name: max_width_path_warning. Keep here
-           data_filename_prefix = "data_",
+           data_filename_prefix = NULL,
            report_includes_prefix = '{{< include "',
            report_includes_suffix = '" >}}',
            qmd_engine = c("recursion", "loop"),
            log_file = NULL) {
+    check_data_filename_prefix_removed(!missing(data_filename_prefix))
+
     args <- utils::modifyList(
       as.list(environment()),
       rlang::list2(...)

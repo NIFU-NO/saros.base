@@ -1,3 +1,22 @@
+# Helper: Stop a call of draft_report() that gives `data_filename_prefix` (GH #395)
+#
+# draft_report() validated it and never passed it on, so the data of a chapter
+# was `data_<chapter>` whatever it was. Passing it on would not have helped:
+# every chunk template refers to `data_{.chapter_foldername}`. A YAML file of
+# write_default_draft_report_args() written before 2.x has a line for it, which
+# is why the message mentions that file. Checked before anything is written.
+check_data_filename_prefix_removed <- function(given, call = rlang::caller_env()) {
+  if (!isTRUE(given)) {
+    return(invisible(NULL))
+  }
+  cli::cli_abort(c(
+    "{.arg data_filename_prefix} was removed from {.fn draft_report} in saros.base 2.x.",
+    "i" = "It never had an effect: the data file and the data object of each chapter are named {.code data_<chapter>}, whatever it was. Leave it out of the call.",
+    "i" = "If it comes from a YAML file written by {.fn write_default_draft_report_args}, delete its line there.",
+    "i" = "To stay on the 1.x line of saros.base instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+  ), call = call)
+}
+
 # Helper: Check if argument is a scalar finite numeric
 is_scalar_finite_doubleish <- function(x) {
   is.numeric(x) && length(x) == 1 && is.finite(x)
@@ -49,7 +68,6 @@ get_draft_report_validation_rules <- function(params, env, core_chapter_structur
     glue_heading_for_group = list(fun = function(x) is.null(x) || (is.character(x) && rlang::is_named(x) && sum(duplicated(names(x))) == 0)),
     chapter_setup_packages = list(fun = function(x) is.null(x) || is.character(x)),
     format = list(fun = function(x) is_string(x)),
-    data_filename_prefix = list(fun = function(x) is_string(x) || is.null(x)),
     report_includes_prefix = list(fun = function(x) is_string(x)),
     report_includes_suffix = list(fun = function(x) is_string(x)),
     # `nzchar()` matters: `cat(file = "")` writes to stdout rather than to a

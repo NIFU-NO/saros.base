@@ -48,6 +48,15 @@
 #'   Ignored when `chapter_yaml_file` is supplied, since that file then
 #'   provides the whole front matter, `format:` included.
 #'
+#' @param data_filename_prefix *String in front of the data file and data object of a chapter*
+#'
+#'   `scalar<string>` // *default:* `"data_"`
+#'
+#'   Documented here rather than inherited: [draft_report()] no longer takes
+#'   it (GH #395), and never passed it on, so a report drafted by
+#'   [draft_report()] always has the default, which the chunk templates
+#'   refer to.
+#'
 #' @return Side-effects: qmd-files generated in the specified working directory.
 #' @keywords internal
 #'

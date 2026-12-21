@@ -190,3 +190,61 @@ testthat::test_that("an empty chapter structure is reported before its columns a
     regexp = "is missing"
   )
 })
+
+# GH #395. `data_filename_prefix` was validated and never passed on, so the
+# data file and data object of a chapter were `data_<chapter>` whatever it was.
+# It is removed in 2.x, and a call that gives it stops.
+
+removed_prefix_message <- function(path, ...) {
+  err <- testthat::expect_error(suppressMessages(draft_for_message(path, ...)))
+  gsub("[[:space:]]+", " ", conditionMessage(err))
+}
+
+testthat::test_that("draft_report() stops on data_filename_prefix, before writing anything (#395)", {
+  # Every value stops, the old default and NULL included: none of them ever
+  # had an effect.
+  for (value in list("d_", "data_", NULL)) {
+    path <- withr::local_tempdir()
+    said <- removed_prefix_message(path, data_filename_prefix = value)
+    testthat::expect_match(said, "`data_filename_prefix` was removed from `draft_report()` in saros.base 2.x", fixed = TRUE)
+    testthat::expect_match(said, "write_default_draft_report_args()", fixed = TRUE)
+    testthat::expect_match(said, 'pak::pak("NIFU-NO/saros.base@v1")', fixed = TRUE)
+    testthat::expect_length(list.files(path, recursive = TRUE, all.files = TRUE), 0L)
+  }
+})
+
+testthat::test_that("without data_filename_prefix, the data of a chapter are data_<chapter> (#395)", {
+  # Positive control for the test above: the same call drafts the chapter.
+  path <- withr::local_tempdir()
+  suppressMessages(draft_for_message(path))
+  rds <- list.files(path, pattern = "[.]rds$", recursive = TRUE)
+  testthat::expect_length(rds, 1L)
+  testthat::expect_match(basename(rds), "^data_")
+})
+
+testthat::test_that("a YAML file of write_default_draft_report_args() can be passed on to draft_report() (#395)", {
+  yaml_path <- withr::local_tempfile(fileext = ".yaml")
+  saros.base::write_default_draft_report_args(path = yaml_path)
+  args <- saros.base::read_default_draft_report_args(yaml_path)
+  testthat::expect_false("data_filename_prefix" %in% names(args))
+  # The file holds the other arguments.
+  testthat::expect_true(all(c("attach_chapter_dataset", "serialized_format", "report_includes_prefix") %in% names(args)))
+
+  path <- withr::local_tempdir()
+  suppressMessages(do.call(draft_for_message, c(list(path = path), args)))
+  testthat::expect_length(list.files(path, pattern = "[.]rds$", recursive = TRUE), 1L)
+})
+
+testthat::test_that("a YAML file with a line for data_filename_prefix stops draft_report() (#395)", {
+  # As written before 2.x.
+  yaml_path <- withr::local_tempfile(fileext = ".yaml")
+  saros.base::write_default_draft_report_args(path = yaml_path)
+  cat("data_filename_prefix: data_\n", file = yaml_path, append = TRUE)
+  args <- saros.base::read_default_draft_report_args(yaml_path)
+  testthat::expect_identical(args$data_filename_prefix, "data_")
+
+  path <- withr::local_tempdir()
+  said <- do.call(removed_prefix_message, c(list(path = path), args))
+  testthat::expect_match(said, "delete its line there", fixed = TRUE)
+  testthat::expect_length(list.files(path, recursive = TRUE, all.files = TRUE), 0L)
+})

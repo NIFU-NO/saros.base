@@ -227,9 +227,14 @@ chapter qmd-files, if \code{attach_chapter_dataset=TRUE}. Not publicly available
 Format for serialized data when storing chapter dataset.
 Currently only \code{"rds"} is supported.}
 
-\item{data_filename_prefix}{\emph{String attached to beginning of data-file and data-object}
+\item{data_filename_prefix}{\emph{String in front of the data file and data object of a chapter}
 
-\verb{scalar<string>} // \emph{default:} \code{"data_"}}
+\verb{scalar<string>} // \emph{default:} \code{"data_"}
+
+Documented here rather than inherited: \code{\link[=draft_report]{draft_report()}} no longer takes
+it (GH #395), and never passed it on, so a report drafted by
+\code{\link[=draft_report]{draft_report()}} always has the default, which the chunk templates
+refer to.}
 
 \item{qmd_engine}{\emph{Traversal engine for the grouping tree}
 
