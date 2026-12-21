@@ -67,6 +67,10 @@ without an independent variable, which is always a factor. \code{int_table_html}
 and \code{chr_table} exist only without one. Each template calls
 \code{saros::makeme()} with the \code{type} of the same name, except \code{chr_table},
 whose type is \code{chr_table_html}.
+
+The table templates print the table with \code{gt::gt()}, and with
+\code{knitr::kable()} when the report is rendered to Word: Word reports a
+file as damaged when a gt table is in a table float.
 }
 
 \section{Variants}{

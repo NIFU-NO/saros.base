@@ -140,9 +140,18 @@ testthat::test_that("the open answers of a mesos report follow the size of the g
       ),
       info = info
     )
+    # gt in HTML, kable in Word, where a gt table in a float damages the
+    # file (#391).
     testthat::expect_identical(
-      lines[shown],
-      paste0("if (nrow(", object, ") > 0L) gt::gt(", object, ")"),
+      lines[shown + -1:1],
+      c(
+        paste0("if (nrow(", object, ") > 0L) {{"),
+        paste0(
+          "  if (knitr::pandoc_to('docx')) knitr::kable(", object,
+          ") else gt::gt(", object, ")"
+        ),
+        "}}"
+      ),
       info = info
     )
   }

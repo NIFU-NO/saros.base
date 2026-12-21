@@ -167,7 +167,7 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{
 {.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\ttype = 'int_table_html')
 link <- saros::make_link(data = {.obj_name})
 x <- I(link)
-gt::gt({.obj_name})
+if (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})
 ```
 
 _{.variable_label_prefix_dep}_. `{{r}} x`.
@@ -189,7 +189,7 @@ _{.variable_label_prefix_dep}_. `{{r}} x`.
 nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\tindep = c({.variable_name_indep})))
 link <- saros::make_link(data={.obj_name})
 x <- I(paste0(c(nrange, link), collapse=', '))
-gt::gt({.obj_name})
+if (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})
 ```
 
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} x`.
@@ -211,7 +211,7 @@ _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{
 nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep})))
 link <- saros::make_link(data={.obj_name})
 x <- I(paste0(c(nrange, link), collapse=', '))
-gt::gt({.obj_name})
+if (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})
 ```
 
 _{.variable_label_prefix_dep}_. `{{r}} x`.
@@ -230,7 +230,7 @@ _{.variable_label_prefix_dep}_. `{{r}} x`.
 
 ```{{r}}
 {.obj_name} <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html')
-gt::gt({.obj_name})
+if (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})
 ```
 
 _{.variable_label_prefix_dep}_.
@@ -493,7 +493,7 @@ lapply(names(tbls), function(.x) {{
     'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
     'link <- saros::make_link(data = tbls[[.x]])',
     'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
-    'gt::gt(tbls[[.x]])',
+    'if (knitr::pandoc_to(\\'docx\\')) knitr::kable(tbls[[.x]]) else gt::gt(tbls[[.x]])',
     '```',
     '',
     '`r x`',
@@ -540,7 +540,7 @@ lapply(names(tbls), function(.x) {{
     'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
     'link <- saros::make_link(data = tbls[[.x]])',
     'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
-    'gt::gt(tbls[[.x]])',
+    'if (knitr::pandoc_to(\\'docx\\')) knitr::kable(tbls[[.x]]) else gt::gt(tbls[[.x]])',
     '```',
     '',
     '`r x`',
@@ -574,7 +574,9 @@ if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_gr
   {.obj_name} <- data.frame()
   note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note
 }}
-if (nrow({.obj_name}) > 0L) gt::gt({.obj_name})
+if (nrow({.obj_name}) > 0L) {{
+  if (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})
+}}
 ```
 
 `{{r}} note_hidden`
@@ -749,7 +751,7 @@ if (nrow(table) > 0L) {{
   nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
   link <- saros::make_link(data = table)
   x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
-  gt::gt(table)
+  if (knitr::pandoc_to('docx')) knitr::kable(table) else gt::gt(table)
 }}
 ```
 
@@ -775,7 +777,7 @@ if (nrow(table) > 0L) {{
   nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
   link <- saros::make_link(data = table)
   x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
-  gt::gt(table)
+  if (knitr::pandoc_to('docx')) knitr::kable(table) else gt::gt(table)
 }}
 
 ```
@@ -815,7 +817,7 @@ if (nrow(table) > 0L) {{
   nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'target'))
   link <- saros::make_link(data = table)
   x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
-  gt::gt(table)
+  if (knitr::pandoc_to('docx')) knitr::kable(table) else gt::gt(table)
 }}
 ```
 
@@ -839,7 +841,7 @@ if (nrow(table) > 0L) {{
   nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = 'others'))
   link <- saros::make_link(data = table)
   x <- I(paste0(paste0(c(nrange, link), collapse = ', '), '.'))
-  gt::gt(table)
+  if (knitr::pandoc_to('docx')) knitr::kable(table) else gt::gt(table)
 }}
 
 ```
@@ -872,7 +874,9 @@ if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_gr
   table <- data.frame()
   note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note
 }}
-if (nrow(table) > 0L) gt::gt(table)
+if (nrow(table) > 0L) {{
+  if (knitr::pandoc_to('docx')) knitr::kable(table) else gt::gt(table)
+}}
 ```
 
 `{{r}} note_hidden`
@@ -1023,7 +1027,7 @@ lapply(names(tbls), function(.x) {{
     'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
     'link <- saros::make_link(data = tbls[[.x]])',
     'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
-    'gt::gt(tbls[[.x]])',
+    'if (knitr::pandoc_to(\\'docx\\')) knitr::kable(tbls[[.x]]) else gt::gt(tbls[[.x]])',
     '```',
     '',
     '`r x`',
@@ -1070,7 +1074,7 @@ names(crowd_of) <- unlist(saros::global_settings_get(fn_name = 'makeme')$transla
       'nrange <- stringi::stri_c(\\'N = \\', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\tindep = c({.variable_name_indep}), \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\tcrowd = crowd_of[[.x]]))',
       'link <- saros::make_link(data = tbls[[.x]])',
       'x <- I(paste0(c(nrange, link), collapse=\\', \\'))',
-      'gt::gt(tbls[[.x]])',
+      'if (knitr::pandoc_to(\\'docx\\')) knitr::kable(tbls[[.x]]) else gt::gt(tbls[[.x]])',
       '```',
       '',
       '`r x`',
@@ -1104,7 +1108,9 @@ if (isTRUE(sum(data_{.chapter_foldername}[[params$mesos_var]] == params$mesos_gr
   tbl <- data.frame()
   note_hidden <- saros::global_settings_get(fn_name = 'makeme')$translations$hidden_note
 }}
-if (nrow(tbl) > 0L) gt::gt(tbl)
+if (nrow(tbl) > 0L) {{
+  if (knitr::pandoc_to('docx')) knitr::kable(tbl) else gt::gt(tbl)
+}}
 ```
 
 `{{r}} note_hidden`
@@ -1217,7 +1223,7 @@ tbl <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_n
 nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\tdep = c({.variable_name_dep}), \n\tindep = c({.variable_name_indep})))
 link <- saros::make_link(data=tbl)
 x <- I(paste0(c(nrange, link), collapse=', '))
-gt::gt(tbl)
+if (knitr::pandoc_to('docx')) knitr::kable(tbl) else gt::gt(tbl)
 ```
 
 _{.variable_label_prefix_dep}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} x`.
@@ -1239,7 +1245,7 @@ tbl <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_n
 nrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep})))
 link <- saros::make_link(data=tbl)
 x <- I(paste0(c(nrange, link), collapse=', '))
-gt::gt(tbl)
+if (knitr::pandoc_to('docx')) knitr::kable(tbl) else gt::gt(tbl)
 ```
 
 _{.variable_label_prefix_dep}_. `{{r}} x`.
@@ -1258,7 +1264,7 @@ _{.variable_label_prefix_dep}_. `{{r}} x`.
 
 ```{{r}}
 tbl <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html')
-gt::gt(tbl)
+if (knitr::pandoc_to('docx')) knitr::kable(tbl) else gt::gt(tbl)
 ```
 
 _{.variable_label_prefix_dep}_.

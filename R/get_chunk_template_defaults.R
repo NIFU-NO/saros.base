@@ -53,6 +53,10 @@
 #' `saros::makeme()` with the `type` of the same name, except `chr_table`,
 #' whose type is `chr_table_html`.
 #'
+#' The table templates print the table with `gt::gt()`, and with
+#' `knitr::kable()` when the report is rendered to Word: Word reports a
+#' file as damaged when a gt table is in a table float.
+#'
 #' # Variants
 #'
 #' \describe{
