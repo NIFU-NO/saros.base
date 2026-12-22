@@ -23,7 +23,9 @@
 write_default_draft_report_args <-
   function(path, ignore_args = c("data", "...", "dep", "indep", "chapter_structure", "chapter_overview", "path")) {
     args <- formals(saros.base::draft_report)
-    args <- args[!names(args) %in% ignore_args]
+    # `data_filename_prefix` was removed in 2.x, and a call that gives it
+    # stops (GH #395), so a file written here must not hold it.
+    args <- args[!names(args) %in% c(ignore_args, "data_filename_prefix")]
     args$serialized_format <- args$serialized_format[1]
     args <- lapply(args, eval)
     args <- lapply(args, function(x) if (any(rlang::have_name(x))) as.list(x) else x)
