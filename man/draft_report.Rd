@@ -39,6 +39,7 @@ draft_report(
   write_qmd = TRUE,
   attach_chapter_dataset = TRUE,
   chapter_dataset = c("whole", "chapter"),
+  display_rules = NULL,
   auxiliary_variables = NULL,
   serialized_format = "rds",
   max_path_warning_threshold = 260,
@@ -330,6 +331,22 @@ chapter.
 }
 
 Only used when \code{attach_chapter_dataset = TRUE}.}
+
+\item{display_rules}{\emph{The display rules of the report}
+
+\verb{scalar<character>} // \emph{default:} \code{NULL} (\code{optional})
+
+The path of a YAML file with settings of \code{saros::makeme()}, such as the
+thresholds of the \verb{hide_for_crowd_if_*} rules. See
+\code{\link[=read_display_rules]{read_display_rules()}} for the file. It is checked against \code{data} before
+anything is written, with every profile in it. Each chapter then gets a
+chunk, after the one that loads its data, that reads the file and sets
+the settings with \code{saros::global_settings_set()}. Changing a value in the
+file and rendering again is then enough.
+
+The chunk gives the path from the folder of the Quarto project around
+\code{path}, where it finds the file from every page of a mesos report, and
+from \code{path} when there is no project.}
 
 \item{auxiliary_variables}{\emph{Auxiliary variables to be included in datasets}
 

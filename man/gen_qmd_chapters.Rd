@@ -23,6 +23,7 @@ gen_qmd_chapters(
   write_qmd = TRUE,
   attach_chapter_dataset = TRUE,
   chapter_dataset = c("whole", "chapter"),
+  display_rules = NULL,
   auxiliary_variables = NULL,
   serialized_format = "rds",
   filename_prefix = "",
@@ -230,6 +231,15 @@ chapter.
 }
 
 Only used when \code{attach_chapter_dataset = TRUE}.}
+
+\item{display_rules}{\emph{The display rules file, as the chapters give it}
+
+\verb{scalar<character>} // \emph{default:} \code{NULL} (\code{optional})
+
+Documented here rather than inherited: \code{\link[=draft_report]{draft_report()}} checks the file
+and passes on the path that each chapter gives
+\code{\link[=read_display_rules]{read_display_rules()}}, from the Quarto project around \code{path} or from
+\code{path} (GH #335). With \code{NULL}, no chunk for it.}
 
 \item{auxiliary_variables}{\emph{Auxiliary variables to be included in datasets}
 
