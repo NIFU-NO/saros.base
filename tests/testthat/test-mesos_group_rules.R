@@ -63,8 +63,9 @@ testthat::test_that("min_rate: a rate just below the limit is left out, one at o
   # The rate is compared as it is. 7 of 25 is 28%, and 0.28 * 25 is a little
   # more than 7 in floating point, so comparing the respondents with the rate
   # times the size would leave this group out.
-  res <- decide(respondents(c(A = 7)), "school", min_rate = 0.28, population = list(school = sizes_of(c(A = 25))))
-  testthat::expect_identical(reported(res), c(A = TRUE))
+  # B passes either way, so that the call does not stop for want of a group.
+  res <- decide(respondents(c(A = 7, B = 25)), "school", min_rate = 0.28, population = list(school = sizes_of(c(A = 25, B = 25))))
+  testthat::expect_identical(reported(res), c(A = TRUE, B = TRUE))
   # Positive control: the two comparisons do differ here.
   testthat::expect_true(7 / 25 >= 0.28)
   testthat::expect_false(7 >= 0.28 * 25)
