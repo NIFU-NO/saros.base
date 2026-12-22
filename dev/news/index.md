@@ -349,6 +349,33 @@ behave differently is listed here as it lands.
   needs a saros that has `hidden_note()` (see Breaking changes). A
   chapter file that is already drafted keeps its chunks until it is
   drafted again.
+- The display rules of a report can be kept in one YAML file
+  ([\#335](https://github.com/NIFU-NO/saros.base/issues/335)). The new
+  argument `display_rules` of
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  takes its path. The file holds settings of `saros::makeme()`, such as
+  the thresholds of the `hide_for_crowd_if_*` rules and
+  `categories_treated_as_na`, and a threshold can differ between
+  questions, with `default:` and `variables:`.
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  checks the file against the data before it writes anything, and each
+  chapter gets a chunk that reads the file with the new
+  [`read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md)
+  when it is rendered and sets the settings with
+  `saros::global_settings_set()`. To change a rule, change its value in
+  the file and render again, with no change to the chapters. Under
+  `profiles:`, the file can hold other values for a version of the
+  report, used when Quarto renders with that profile, as with
+  `quarto render --profile internal`. A key that is not an argument of
+  `saros::makeme()`, also in a profile that is not used, and a question
+  that is not in the data stop with a message that names them. While
+  Quarto renders a project, a relative path is taken from the folder of
+  the project, so that the pages of a mesos report find the file too. A
+  threshold that differs between questions needs a saros that takes one
+  (NIFU-NO/saros#662); a development build of saros 2.0.0.9000 made
+  before that was merged does not, under the same version number.
+  [`vignette("vig_03_configure_report_cycle")`](https://nifu-no.github.io/saros.base/dev/articles/vig_03_configure_report_cycle.md)
+  describes the file.
 
 ### Bug fixes
 

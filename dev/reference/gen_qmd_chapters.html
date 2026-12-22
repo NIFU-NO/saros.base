@@ -80,6 +80,7 @@
 <span>  write_qmd <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  attach_chapter_dataset <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  chapter_dataset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"whole"</span>, <span class="st">"chapter"</span><span class="op">)</span>,</span>
+<span>  display_rules <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  auxiliary_variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  serialized_format <span class="op">=</span> <span class="st">"rds"</span>,</span>
 <span>  filename_prefix <span class="op">=</span> <span class="st">""</span>,</span>
@@ -273,6 +274,15 @@ its own data. A setting that names a variable of another chapter, such
 as a threshold of <code>saros::makeme()</code> named by variable, then stops the
 chapter.</p></li>
 </ul><p>Only used when <code>attach_chapter_dataset = TRUE</code>.</p></dd>
+
+
+<dt id="arg-display-rules">display_rules<a class="anchor" aria-label="anchor" href="#arg-display-rules"></a></dt>
+<dd><p><em>The display rules file, as the chapters give it</em></p>
+<p><code>scalar&lt;character&gt;</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
+<p>Documented here rather than inherited: <code><a href="draft_report.html">draft_report()</a></code> checks the file
+and passes on the path that each chapter gives
+<code><a href="read_display_rules.html">read_display_rules()</a></code>, from the Quarto project around <code>path</code> or from
+<code>path</code> (GH #335). With <code>NULL</code>, no chunk for it.</p></dd>
 
 
 <dt id="arg-auxiliary-variables">auxiliary_variables<a class="anchor" aria-label="anchor" href="#arg-auxiliary-variables"></a></dt>

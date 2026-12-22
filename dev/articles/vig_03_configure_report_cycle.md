@@ -25,3 +25,182 @@ saros.base::get_chunk_template_defaults()
 6                                                                                                                                                                                                                                                                                                                                                                                                                                          \n::: {{#tbl-{.chunk_name}}}\n\n```{r}\n{.obj_name} <- \n\tdata_{.chapter_foldername} |>\n\t\tsaros::makeme(dep = c({.variable_name_dep}), \n\t\ttype = 'cat_table_html')\nnrange <- stringi::stri_c('N = ', saros::n_range(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep})))\nlink <- saros::make_link(data={.obj_name})\nx <- I(paste0(c(nrange, link), collapse=', '))\nif (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})\n```\n\n_{.variable_label_prefix_dep}_. `{r} x`.\n\n:::\n\n\n
 7                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      \n::: {{#tbl-{.chunk_name}}}\n\n```{r}\n{.obj_name} <- \n\tsaros::makeme(data = data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\ttype = 'chr_table_html')\nif (knitr::pandoc_to('docx')) knitr::kable({.obj_name}) else gt::gt({.obj_name})\n```\n\n_{.variable_label_prefix_dep}_.\n\n:::\n\n\n
 ```
+
+## Display rules
+
+The display rules of a report say what it does not show: a question that
+too few have answered, or whose answers vary too little, and the answer
+categories that do not count as answers. They are settings of
+`saros::makeme()`. Keep them in one YAML file for each report cycle, and
+give its path to
+[`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md):
+
+``` r
+
+saros.base::draft_report(
+  data = data,
+  chapter_structure = chapter_structure,
+  path = "Reports/2025/drafts",
+  display_rules = "Settings/2025/display_rules.yaml"
+)
+```
+
+[`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+checks the file against the data before it writes anything. Each chapter
+then gets a chunk, after the one that loads its data, that reads the
+file when the chapter is rendered. To change a rule, change its value in
+the file and render again. The chapters need not be drafted again.
+
+### The file
+
+``` yaml
+makeme:
+  hide_for_crowd_if_valid_n_below:
+    default: 10
+    variables:
+      follow_up_1: 20
+      follow_up_2: 20
+  hide_for_crowd_if_category_k_below: 2
+  categories_treated_as_na: ["Don't know", "Not relevant"]
+profiles:
+  internal:
+    makeme:
+      hide_for_crowd_if_valid_n_below: 0
+```
+
+Every key under `makeme:` is an argument of `saros::makeme()`, and takes
+what the argument takes. A key that is not one, such as a misspelled
+one, stops
+[`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+and the render, with a message that names it and the argument closest to
+it. `data`, `dep` and `indep` belong to each figure and table, and
+cannot be set here.
+
+A threshold can differ between questions. `default:` holds the value for
+the questions not named, and `variables:` a value for each question
+named, by its column name in the data. The file above sets
+`hide_for_crowd_if_valid_n_below = c(follow_up_1 = 20, follow_up_2 = 20, 10)`.
+Without `default:`, the questions not named keep the default of
+`saros::makeme()`.
+
+A setting that takes a data frame, such as `hide_prop_denominator` with
+the size of each group, takes a list of rows, each with the same keys:
+
+``` yaml
+makeme:
+  hide_for_crowd_if_valid_prop_below: 0.5
+  hide_prop_denominator:
+    - f_uni: Uni of A
+      size: 120
+    - f_uni: Uni of B
+      size: 80
+```
+
+### The settings that hide a question
+
+A question is hidden for a crowd, such as all respondents or the target
+group of a mesos report, when one of these rules applies.
+`?saros::makeme` describes each of them, and the other settings the file
+can hold.
+
+| Setting | The question is hidden for a crowd when | Default |
+|----|----|----|
+| `hide_for_crowd_if_valid_n_below` | fewer than this many have answered it | 0 |
+| `hide_for_crowd_if_category_k_below` | fewer than this many of its categories are used | 2 |
+| `hide_for_crowd_if_category_n_below` | one of its categories has fewer answers than this, but some | 0 |
+| `hide_for_crowd_if_cell_n_below` | a category, within a group of the independent variable, has fewer answers than this, but some | 0 |
+| `hide_for_crowd_if_valid_prop_below` | the share who answered it, of those who could have, is below this | 0 |
+| `hide_for_crowd_if_units_below` | its answers come from fewer units than this, such as study programmes | 0 |
+| `hide_for_crowd_if_unit_coverage_below` | the units that answered it, as a share of the units of the crowd, are below this | 0 |
+
+A value of 0 turns the rule off. Each of them can differ between
+questions, with `default:` and `variables:`.
+
+Some settings go with these rules:
+
+- `categories_treated_as_na` lists the answer categories that do not
+  count as answers, such as “Don’t know”. The rules do not count them,
+  and the mean and median leave them out.
+- `hide_prop_numerator` says what `hide_for_crowd_if_valid_prop_below`
+  counts as an answer: `"valid"`, the default, or `"all"`, which counts
+  the categories of `categories_treated_as_na` too.
+  `hide_prop_denominator` says who could have answered: `"asked"`, the
+  default, those who answered at least one question of the figure or
+  table; `"respondents"`, all of the crowd; or a table with the size of
+  each group, such as the number of registered students.
+- `hide_coverage_unit_var` names the column of the units, for the two
+  rules on units. `hide_coverage_units` is a table with the number of
+  units in each group, units without respondents included, and
+  `hide_coverage_unit_min_n` the number of answers a unit needs to
+  count.
+- `hide_for_all_crowds_if_hidden_for_crowd` names a crowd, such as
+  `target`. A question hidden for that crowd is then hidden for every
+  crowd.
+
+### Versions of a report
+
+Under `profiles:`, the file can hold other values for a version of the
+report, such as an internal one. When Quarto renders with a profile, as
+with `quarto render --profile internal` or with the environment variable
+`QUARTO_PROFILE=internal`, each setting of that profile replaces the
+setting of the same name under `makeme:` as a whole. In the file above,
+the internal version sets `hide_for_crowd_if_valid_n_below` to 0 for
+every question, `follow_up_1` and `follow_up_2` included. The settings
+the profile does not name stay as they are under `makeme:`.
+
+Put the strictest values under `makeme:`. A profile that is not in the
+file is passed over without a word, since the file need not have one for
+every Quarto profile. A version rendered without its profile, or with a
+misspelled one, then keeps the strictest values.
+
+[`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+checks every profile in the file, also those that it is not rendered
+with.
+
+Quarto also reads `_quarto-internal.yml`, next to `_quarto.yml`, when it
+renders with the profile `internal`. With `output-dir: _site_internal`
+in it, the internal version does not overwrite the public one.
+
+### Adding a question
+
+Put its column name under `variables:` of the setting, with its value,
+and render again. If the question is new in the report, also add it to
+the chapter overview and draft the report again, with the same
+`display_rules`. A column name that is not in the data stops
+[`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+and the render, with a message that names it.
+
+### Changing the division into chapters
+
+By default, each chapter reads the whole dataset
+(`chapter_dataset = "whole"`), so every question that the file names is
+there, whatever chapter it is in. Change the chapter overview and draft
+the report again. The file stays as it is.
+
+With `chapter_dataset = "chapter"`, each chapter has only the columns of
+its own questions. Its chunk then leaves out the questions of the other
+chapters, rather than stop on them.
+
+### Where the file is found
+
+The chunk gives the path of the file from the folder of the Quarto
+project around the chapters, and while Quarto renders a project,
+[`read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md)
+takes a relative path from there. Every page finds the file that way,
+the pages of a mesos report that
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+puts in folders below the chapters included. Without a Quarto project,
+the path is from the folder of the chapters.
+
+### In a script
+
+The same rules can be set in an R session, for figures and tables made
+outside a report:
+
+``` r
+
+saros::global_settings_set(
+  new = saros.base::read_display_rules("Settings/2025/display_rules.yaml", data = data),
+  fn_name = "makeme"
+)
+```

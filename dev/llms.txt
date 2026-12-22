@@ -46,6 +46,8 @@ The only functions you will probably use, in the order listed
 
 - [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
   : Automatically Draft a Quarto Report
+- [`read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md)
+  : Read the Display Rules of a Report
 - [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
   : Mesos groups from the data, leaving out groups with too few
   respondents

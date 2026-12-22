@@ -25,6 +25,7 @@ gen_qmd_chapters(
   write_qmd = TRUE,
   attach_chapter_dataset = TRUE,
   chapter_dataset = c("whole", "chapter"),
+  display_rules = NULL,
   auxiliary_variables = NULL,
   serialized_format = "rds",
   filename_prefix = "",
@@ -283,6 +284,19 @@ gen_qmd_chapters(
     then stops the chapter.
 
   Only used when `attach_chapter_dataset = TRUE`.
+
+- display_rules:
+
+  *The display rules file, as the chapters give it*
+
+  `scalar<character>` // *default:* `NULL` (`optional`)
+
+  Documented here rather than inherited:
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  checks the file and passes on the path that each chapter gives
+  [`read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md),
+  from the Quarto project around `path` or from `path` (GH \#335). With
+  `NULL`, no chunk for it.
 
 - auxiliary_variables:
 

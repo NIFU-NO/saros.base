@@ -46,6 +46,7 @@ draft_report(
   write_qmd = TRUE,
   attach_chapter_dataset = TRUE,
   chapter_dataset = c("whole", "chapter"),
+  display_rules = NULL,
   auxiliary_variables = NULL,
   serialized_format = "rds",
   max_path_warning_threshold = 260,
@@ -414,6 +415,25 @@ draft_report(
     then stops the chapter.
 
   Only used when `attach_chapter_dataset = TRUE`.
+
+- display_rules:
+
+  *The display rules of the report*
+
+  `scalar<character>` // *default:* `NULL` (`optional`)
+
+  The path of a YAML file with settings of `saros::makeme()`, such as
+  the thresholds of the `hide_for_crowd_if_*` rules. See
+  [`read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md)
+  for the file. It is checked against `data` before anything is written,
+  with every profile in it. Each chapter then gets a chunk, after the
+  one that loads its data, that reads the file and sets the settings
+  with `saros::global_settings_set()`. Changing a value in the file and
+  rendering again is then enough.
+
+  The chunk gives the path from the folder of the Quarto project around
+  `path`, where it finds the file from every page of a mesos report, and
+  from `path` when there is no project.
 
 - auxiliary_variables:
 
