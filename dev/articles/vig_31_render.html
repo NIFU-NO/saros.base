@@ -95,7 +95,39 @@
 <li>The website files can add up to many MB and it is good not to store this in the common area’s storage space.</li>
 <li>This obviously entails disadvantages, such as navigating to these files and sharing across project members…</li>
 </ul>
-<script id="quarto-html-after-body" type="application/javascript">
+<section class="level2"><h2 id="versions-of-a-report">Versions of a report<a class="anchor" aria-label="anchor" href="#versions-of-a-report"></a>
+</h2>
+<p>A report can have versions, such as a public one with strict thresholds and an internal one for the institution itself, with lower ones. A version is a Quarto profile. <code><a href="../reference/render_versions.html">render_versions()</a></code> renders each version from the same chapter files into a folder of its own:</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
+<span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
+<span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    public <span class="op">=</span> <span class="st">"C:/Users/me/AppData/Local/Saros/2025/public"</span>,</span>
+<span>    internal <span class="op">=</span> <span class="st">"C:/Users/me/AppData/Local/Saros/2025/internal"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  leave_out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"f_uni/Uni_of_C"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>The thresholds of each version come from the profiles of the display rules file. See the section “Versions of a report” in <code><a href="../articles/vig_03_configure_report_cycle.html">vignette("vig_03_configure_report_cycle")</a></code>.</p>
+<section class="level3"><h3 id="why-not-render-each-version-in-the-project">Why not render each version in the project<a class="anchor" aria-label="anchor" href="#why-not-render-each-version-in-the-project"></a>
+</h3>
+<p>Quarto keeps the results of a render in <code>_freeze</code>, and shares them between profiles. With <code>freeze: auto</code>, a version rendered after another shows the results of the other. The chapters also write files next to themselves, such as the data files behind the figures. <code><a href="../reference/render_versions.html">render_versions()</a></code> therefore renders each version in a fresh copy of the project, in a temporary folder, and copies only its output to the folder of the version. The copy leaves out <code>_freeze</code>, <code>.quarto</code>, <code>.git</code>, <code>.Rproj.user</code> and the output folders. Each version thus computes all of its results.</p>
+<p>The folder of a version is replaced as a whole, so that no page left out since an earlier render stays in it. A folder that holds something else, or another version, stops the call before anything is rendered. When one version cannot be rendered, the call stops, and no folder of a version is changed.</p>
+<p>Keep the data and the display rules file inside the project. A path in a chapter that leads out of the project leads somewhere else from the copy.</p>
+</section><section class="level3"><h3 id="a-group-with-an-internal-report-and-no-public-one">A group with an internal report and no public one<a class="anchor" aria-label="anchor" href="#a-group-with-an-internal-report-and-no-public-one"></a>
+</h3>
+<p><code>leave_out</code> names, for each version, the folders of the project to leave out of it, such as the folder that <code><a href="../reference/setup_mesos.html">setup_mesos()</a></code> made for a group. The group then has pages in the internal version and none in the public one. A sidebar that lists the pages by name, rather than with <code>auto</code>, must leave them out too.</p>
+</section><section class="level3"><h3 id="showing-the-version">Showing the version<a class="anchor" aria-label="anchor" href="#showing-the-version"></a>
+</h3>
+<p>The chapters can read the version from <code>Sys.getenv("QUARTO_PROFILE")</code>. To show it in the report, so that a file passed on can be recognised, give the version a profile file next to <code>_quarto.yml</code>. With this <code>_quarto-internal.yml</code>, every page of the internal version has a banner:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
+<p>A version without such a file looks like the others.</p>
+</section><section class="level3"><h3 id="access-restrictions">Access restrictions<a class="anchor" aria-label="anchor" href="#access-restrictions"></a>
+</h3>
+<p><code><a href="../reference/setup_access_restrictions.html">setup_access_restrictions()</a></code> writes its files into the folder of a version, which <code><a href="../reference/render_versions.html">render_versions()</a></code> replaces. Run <code><a href="../reference/setup_access_restrictions.html">setup_access_restrictions()</a></code> on the folder again after each render, before it is published. <code><a href="../reference/render_versions.html">render_versions()</a></code> warns when the folder it replaced held such files.</p>
+</section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
@@ -241,7 +273,8 @@
       }
     }
   });
-  </script></main>
+  </script></main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+    </nav></aside>
 </div>
 
 

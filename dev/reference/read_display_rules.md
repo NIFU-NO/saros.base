@@ -116,6 +116,8 @@ and an internal one. When Quarto renders with a profile, as with
 replaces the setting of the same name under `makeme:` as a whole. Put
 the strictest values under `makeme:`, so that a version rendered without
 its profile, or with a profile that is misspelled, keeps them.
+[`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
+renders each version into a folder of its own.
 
 The file stops with a message that names what is wrong:
 

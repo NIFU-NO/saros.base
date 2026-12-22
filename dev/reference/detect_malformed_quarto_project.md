@@ -29,21 +29,21 @@ A data.frame with columns: type, path, details
 ``` r
 detect_malformed_quarto_project(tempdir())
 #>                 type                                                   path
-#> 1  missing_index.qmd                                        /tmp/RtmpcVassU
-#> 2  missing_index.qmd               /tmp/RtmpcVassU/analyze_model_bivariates
-#> 3  missing_index.qmd                  /tmp/RtmpcVassU/analyze_model_effects
-#> 4  missing_index.qmd                           /tmp/RtmpcVassU/analyze_text
-#> 5  missing_index.qmd /tmp/RtmpcVassU/bslib-24b7b805bf86b0f225b9f1af4449d8cd
-#> 6  missing_index.qmd                      /tmp/RtmpcVassU/configure_project
-#> 7  missing_index.qmd                          /tmp/RtmpcVassU/describe_data
-#> 8  missing_index.qmd                                /tmp/RtmpcVassU/downlit
-#> 9  missing_index.qmd                        /tmp/RtmpcVassU/example_project
-#> 10 missing_index.qmd                /tmp/RtmpcVassU/example_project/Chapter
-#> 11 missing_index.qmd                               /tmp/RtmpcVassU/finalize
-#> 12 missing_index.qmd                      /tmp/RtmpcVassU/generate_chapters
-#> 13 missing_index.qmd                            /tmp/RtmpcVassU/plan_design
-#> 14 missing_index.qmd                              /tmp/RtmpcVassU/prep_data
-#> 15 missing_index.qmd                      /tmp/RtmpcVassU/validate_measures
+#> 1  missing_index.qmd                                        /tmp/RtmpGNaXh7
+#> 2  missing_index.qmd               /tmp/RtmpGNaXh7/analyze_model_bivariates
+#> 3  missing_index.qmd                  /tmp/RtmpGNaXh7/analyze_model_effects
+#> 4  missing_index.qmd                           /tmp/RtmpGNaXh7/analyze_text
+#> 5  missing_index.qmd /tmp/RtmpGNaXh7/bslib-24b7b805bf86b0f225b9f1af4449d8cd
+#> 6  missing_index.qmd                      /tmp/RtmpGNaXh7/configure_project
+#> 7  missing_index.qmd                          /tmp/RtmpGNaXh7/describe_data
+#> 8  missing_index.qmd                                /tmp/RtmpGNaXh7/downlit
+#> 9  missing_index.qmd                        /tmp/RtmpGNaXh7/example_project
+#> 10 missing_index.qmd                /tmp/RtmpGNaXh7/example_project/Chapter
+#> 11 missing_index.qmd                               /tmp/RtmpGNaXh7/finalize
+#> 12 missing_index.qmd                      /tmp/RtmpGNaXh7/generate_chapters
+#> 13 missing_index.qmd                            /tmp/RtmpGNaXh7/plan_design
+#> 14 missing_index.qmd                              /tmp/RtmpGNaXh7/prep_data
+#> 15 missing_index.qmd                      /tmp/RtmpGNaXh7/validate_measures
 #>                      details
 #> 1  No index.qmd in subfolder
 #> 2  No index.qmd in subfolder

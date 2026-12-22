@@ -157,9 +157,16 @@ misspelled one, then keeps the strictest values.
 checks every profile in the file, also those that it is not rendered
 with.
 
-Quarto also reads `_quarto-internal.yml`, next to `_quarto.yml`, when it
-renders with the profile `internal`. With `output-dir: _site_internal`
-in it, the internal version does not overwrite the public one.
+Render the versions with
+[`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md),
+which renders each into a folder of its own; see
+[`vignette("vig_31_render")`](https://nifu-no.github.io/saros.base/dev/articles/vig_31_render.md).
+Rendering them one after the other in the project is not safe: Quarto
+shares its cache of results, `_freeze`, between profiles, so with
+`freeze: auto` a version can show the results of the version rendered
+before it. Quarto also reads `_quarto-internal.yml`, next to
+`_quarto.yml`, when it renders with the profile `internal`, which is
+where a version can be made to show which it is.
 
 ### Adding a question
 

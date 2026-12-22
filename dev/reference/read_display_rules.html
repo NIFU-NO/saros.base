@@ -173,7 +173,8 @@ an internal one. When Quarto renders with a profile, as with
 <code>quarto render --profile internal</code>, each setting of that profile replaces
 the setting of the same name under <code>makeme:</code> as a whole. Put the strictest
 values under <code>makeme:</code>, so that a version rendered without its profile, or
-with a profile that is misspelled, keeps them.</p>
+with a profile that is misspelled, keeps them. <code><a href="render_versions.html">render_versions()</a></code> renders
+each version into a folder of its own.</p>
 <p>The file stops with a message that names what is wrong:</p><ul><li><p>a key that is not an argument of <code>saros::makeme()</code>, also in a profile
 that is not used;</p></li>
 <li><p><code>data</code>, <code>dep</code> or <code>indep</code>, which belong to each call;</p></li>

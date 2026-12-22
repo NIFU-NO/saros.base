@@ -376,6 +376,34 @@ behave differently is listed here as it lands.
   before that was merged does not, under the same version number.
   [`vignette("vig_03_configure_report_cycle")`](https://nifu-no.github.io/saros.base/dev/articles/vig_03_configure_report_cycle.md)
   describes the file.
+- [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
+  renders the versions of a report, such as a public and an internal
+  one, from the same chapter files, each into a folder of its own
+  ([\#336](https://github.com/NIFU-NO/saros.base/issues/336)). A version
+  is a Quarto profile, so its thresholds come from the profiles of the
+  display rules file
+  ([\#335](https://github.com/NIFU-NO/saros.base/issues/335)), and
+  `_quarto-<version>.yml` applies to it. Each version is rendered in a
+  fresh copy of the project, in a temporary folder, and only its output
+  is copied to its folder. Rendering the versions one after the other in
+  the project is not safe: Quarto shares its cache of results,
+  `_freeze`, between profiles, so with `freeze: auto` a version showed
+  the results of the version rendered before it, and the chapters write
+  files such as the data behind the figures next to themselves.
+  `leave_out` leaves folders out of a version, such as that of a mesos
+  group that gets an internal report and no public one. The folder of a
+  version is replaced as a whole, so that no page left out since an
+  earlier render stays. A folder that holds something else, or another
+  version, stops the call before anything is rendered, and when one
+  version cannot be rendered, no folder is changed. A version shows
+  which it is through its `_quarto-<version>.yml`, such as a banner, and
+  the chapters can read it from `QUARTO_PROFILE`.
+  [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
+  warns when the folder it replaced held files of
+  [`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md),
+  which then has to be run again.
+  [`vignette("vig_31_render")`](https://nifu-no.github.io/saros.base/dev/articles/vig_31_render.md)
+  describes it.
 
 ### Bug fixes
 
