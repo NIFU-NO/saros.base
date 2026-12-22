@@ -104,7 +104,8 @@ an internal one. When Quarto renders with a profile, as with
 \verb{quarto render --profile internal}, each setting of that profile replaces
 the setting of the same name under \verb{makeme:} as a whole. Put the strictest
 values under \verb{makeme:}, so that a version rendered without its profile, or
-with a profile that is misspelled, keeps them.
+with a profile that is misspelled, keeps them. \code{\link[=render_versions]{render_versions()}} renders
+each version into a folder of its own.
 
 The file stops with a message that names what is wrong:
 \itemize{

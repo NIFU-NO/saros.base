@@ -54,7 +54,8 @@
 #' `quarto render --profile internal`, each setting of that profile replaces
 #' the setting of the same name under `makeme:` as a whole. Put the strictest
 #' values under `makeme:`, so that a version rendered without its profile, or
-#' with a profile that is misspelled, keeps them.
+#' with a profile that is misspelled, keeps them. [render_versions()] renders
+#' each version into a folder of its own.
 #'
 #' The file stops with a message that names what is wrong:
 #' * a key that is not an argument of `saros::makeme()`, also in a profile
