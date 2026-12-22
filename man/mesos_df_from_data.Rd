@@ -2,9 +2,17 @@
 % Please edit documentation in R/mesos_df_from_data.R
 \name{mesos_df_from_data}
 \alias{mesos_df_from_data}
-\title{Mesos groups from the data, leaving out groups with too few respondents}
+\title{Mesos groups from the data, by the number of respondents and the response rate}
 \usage{
-mesos_df_from_data(data, mesos_vars, abbreviation_vars = NULL, min_n = 1)
+mesos_df_from_data(
+  data,
+  mesos_vars,
+  abbreviation_vars = NULL,
+  min_n = 1,
+  min_rate = NULL,
+  population = NULL,
+  versions = NULL
+)
 }
 \arguments{
 \item{data}{A data frame with one row for each respondent.}
@@ -24,29 +32,97 @@ get abbreviations made from the group names by \code{\link[=setup_mesos]{setup_m
 \item{min_n}{Whole number, at least 1. The fewest respondents a group can
 have and still get its pages. Defaults to 1, which leaves out only groups
 that no one has, and rows that have no group.}
+
+\item{min_rate}{The lowest response rate a group can have and still get its
+pages, or \code{NULL} (default) for no rule by response rate. Either a data
+frame with the columns \code{n} and \code{rate}, a row for each number of
+respondents from which a rate applies (see the section Response rate), or
+a single rate for every group. A rate is a number from 0 to 1. \code{n} holds
+whole numbers, each once, and the smallest must be at most \code{min_n}, so
+that every group with enough respondents has a rate to meet. Needs
+\code{population}.}
+
+\item{population}{The size of each group, for the response rate, or \code{NULL}
+(default). A list named by mesos variable of data frames, each with a
+column named like the mesos variable for the groups and a numeric column
+\code{size}, such as
+\code{list(school = data.frame(school = c("Ashby", "Brook"), size = c(40, 12)))}.
+This is the table that \code{saros::makeme(hide_prop_denominator = )} takes.
+Every group with respondents in \code{data} must have a size, and a group with
+more respondents than its size stops the function. With \code{min_rate}, every
+mesos variable needs a table.}
+
+\item{versions}{Rules for each version of the report, or \code{NULL} (default)
+for one set of rules. A list named by version, each element a list with
+\code{min_n} and \code{min_rate}, as the arguments of the same names, such as
+\code{list(public = list(min_n = 10, min_rate = 0.5), internal = list(min_n = 3))}.
+The names are the versions of \code{\link[=render_versions]{render_versions()}}. A version without
+\code{min_n} takes 1, and one without \code{min_rate} has no rule by response rate.
+With \code{versions}, give \code{min_n} and \code{min_rate} in it, not as arguments.}
 }
 \value{
 A list with
 \describe{
 \item{\code{mesos_df}}{The list of data frames to pass to \code{\link[=setup_mesos]{setup_mesos()}} as
-\code{mesos_df}, named by mesos variable.}
-\item{\code{left_out}}{A data frame of the groups left out, with the columns
-\code{mesos_var}, \code{group}, \code{n} (its respondents) and \code{reason}.}
+\code{mesos_df}, named by mesos variable. With \code{versions}, it has the groups
+that get at least one version.}
+\item{\code{left_out}}{A data frame of the groups that get no report, with
+the columns \code{mesos_var}, \code{group}, \code{n} (its respondents) and \code{reason}.
+With \code{versions}, the groups that get none of them, with the reason of
+each version, such as
+\code{"public: fewer than 10 respondents; internal: fewer than 3 respondents"}.}
+\item{\code{groups}}{A data frame with a row for each group, and with
+\code{versions} for each group and version, with the columns \code{mesos_var},
+\code{group}, \code{version} (\code{NA} without \code{versions}), \code{n}, \code{size} and \code{rate}
+(\code{NA} without a size), \code{report} (\code{TRUE} for a group that gets the
+report) and \code{reason} (\code{NA} for a group that gets it).}
 }
 }
 \description{
 Makes the \code{mesos_df} that \code{\link[=setup_mesos]{setup_mesos()}} takes, from the data of the
-survey: one data frame for each mesos variable, with the groups that have
-at least \code{min_n} respondents. It says which groups it leaves out, and why,
-both in a message for each mesos variable and in the table \code{left_out}.
+survey: one data frame for each mesos variable, with the groups that get a
+report. A group gets one when it has at least \code{min_n} respondents and, with
+\code{min_rate}, a response rate of at least the one that its number of
+respondents calls for. The function says which groups it leaves out, and
+why, in a message for each mesos variable and in the tables \code{left_out} and
+\code{groups}.
 }
 \details{
 A group is a value of the mesos variable. Its respondents are the rows of
 \code{data} with that value. For a factor, every level is a group, so a level
-that no one has is left out with \code{n = 0}. Rows where the mesos variable is
-missing, empty or spaces alone belong to no group, and are counted in
-\code{left_out} as one row with \code{group = NA}.
+that no one has is left out with \code{n = 0}, and so is a group of \code{population}
+that no one has. Rows where the mesos variable is missing, empty or spaces
+alone belong to no group, and are counted in \code{left_out} as one row with
+\code{group = NA}.
 }
+\section{Response rate}{
+
+The response rate of a group is its number of respondents divided by its
+size in \code{population}, and it is compared as it is, without rounding.
+\code{min_rate} gives the lowest rate for each number of respondents: a group
+uses the row with the largest \code{n} that it reaches. With
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{min_rate = data.frame(n = c(1, 20, 50), rate = c(0.8, 0.5, 0.3))
+}\if{html}{\out{</div>}}
+
+a group of 1 to 19 respondents needs a rate of at least 80\%, a group of 20
+to 49 respondents at least 50\%, and a group of 50 or more at least 30\%. A
+group is judged by its own numbers alone, so what happens to one group, of
+the same mesos variable or of another, does not change what happens to
+the others.
+}
+
+\section{Versions}{
+
+\code{versions} gives each version of the report rules of its own, such as a
+public version that leaves out more groups than an internal one. \code{mesos_df}
+then has every group that gets at least one version, and \code{\link[=setup_mesos]{setup_mesos()}}
+makes pages for all of them. \code{\link[=mesos_leave_out]{mesos_leave_out()}} turns \code{groups} and the
+folders that \code{\link[=setup_mesos]{setup_mesos()}} returns into the \code{leave_out} of
+\code{\link[=render_versions]{render_versions()}}, which leaves the pages of the other groups out of each
+version.
+}
+
 \examples{
 data <- data.frame(
   school = c("Ashby", "Ashby", "Ashby", "Brook", NA),
@@ -55,8 +131,22 @@ data <- data.frame(
 groups <- mesos_df_from_data(data, mesos_vars = c("school", "region"), min_n = 2)
 groups$left_out
 groups$mesos_df
+
+# By the response rate, with a public and an internal version
+sizes <- list(
+  school = data.frame(school = c("Ashby", "Brook"), size = c(4, 5)),
+  region = data.frame(region = c("North", "South"), size = c(2, 10))
+)
+groups <- mesos_df_from_data(
+  data, mesos_vars = c("school", "region"), population = sizes,
+  versions = list(
+    public = list(min_n = 2, min_rate = 0.5),
+    internal = list(min_n = 1)
+  )
+)
+groups$groups
 }
 \seealso{
 \code{\link[=setup_mesos]{setup_mesos()}}, which also returns \code{left_out}, for the rows of
-\code{mesos_df} without a group name.
+\code{mesos_df} without a group name. \code{\link[=mesos_leave_out]{mesos_leave_out()}}, for the versions.
 }

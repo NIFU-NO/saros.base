@@ -25,7 +25,7 @@ testthat::test_that("mesos_df_from_data() keeps the groups with at least min_n r
   res <- suppressMessages(
     saros.base::mesos_df_from_data(survey_data(), c("school", "region"), min_n = 2)
   )
-  testthat::expect_named(res, c("mesos_df", "left_out"))
+  testthat::expect_named(res, c("mesos_df", "left_out", "groups"))
   testthat::expect_named(res$mesos_df, c("school", "region"))
   # The groups in the order of the factor levels, or of first appearance.
   testthat::expect_identical(as.vector(res$mesos_df$school$school), c("Ashby", "Cole"))

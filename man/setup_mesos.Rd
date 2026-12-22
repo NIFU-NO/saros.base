@@ -83,10 +83,12 @@ setting is not written, and a run with \code{TRUE} takes out what an earlier
 run wrote.}
 }
 \value{
-A list with \code{files_renamed}, which is \code{files_to_process}, and
+A list with \code{files_renamed}, which is \code{files_to_process},
 \code{left_out}, a data frame of the rows of \code{mesos_df} that were left out,
 with the columns \code{mesos_var}, \code{group} (\code{NA}), \code{n} (the number of rows)
-and \code{reason}. It has no rows when nothing was left out.
+and \code{reason}, and no rows when nothing was left out, and \code{folders}, a
+data frame of the folder of each group, with the columns \code{mesos_var},
+\code{group} and \code{folder}, as \code{\link[=mesos_leave_out]{mesos_leave_out()}} takes it.
 }
 \description{
 Simply create qmd-files and yml-files for mesos reports

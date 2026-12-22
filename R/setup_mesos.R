@@ -793,7 +793,8 @@ write_group_metadata <- function(yml_contents) {
     }
 }
 
-# Returns, for each of `files_to_process`, whether the pages include it
+# Returns `is_used`, for each of `files_to_process` whether the pages include
+# it, and `folders`, the folder of each group.
 create_mesos_stubs_from_main_files <- function(mesos_df,
                                                main_directory,
                                                mesos_var_subfolder,
@@ -849,7 +850,8 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
     warn_mesos_page_depths(in_main$stubs$path, mesos_df, mesos_var_subfolder)
     write_stub_files(in_main$stubs)
 
-    # For each mesos_var
+    # For each mesos_var, and the folder of each group, for mesos_leave_out()
+    folders <- vector("list", length(mesos_df))
     for (j in seq_len(length(mesos_df))) {
         # Extract metadata
         metadata <- metadata_per_var[[j]]
@@ -876,9 +878,21 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
             search = search
         )
         write_group_metadata(yml_contents)
+        # The folder of each group is the one its _metadata.yml went to.
+        folders[[j]] <- data.frame(
+            mesos_var = rep(metadata$mesos_var, length(metadata$mesos_groups_pretty)),
+            group = metadata$mesos_groups_pretty,
+            folder = as.character(fs::path_dir(as.character(names(yml_contents)))),
+            stringsAsFactors = FALSE
+        )
     }
+    folders <- do.call(rbind, c(
+        list(data.frame(mesos_var = character(), group = character(), folder = character(), stringsAsFactors = FALSE)),
+        folders
+    ))
+    rownames(folders) <- NULL
 
-    invisible(in_main$is_used)
+    invisible(list(is_used = in_main$is_used, folders = folders))
 }
 
 
@@ -933,10 +947,12 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'     that the pages below them are left out of the search. With `TRUE`, the
 #'     setting is not written, and a run with `TRUE` takes out what an earlier
 #'     run wrote.
-#' @return A list with `files_renamed`, which is `files_to_process`, and
+#' @return A list with `files_renamed`, which is `files_to_process`,
 #'     `left_out`, a data frame of the rows of `mesos_df` that were left out,
 #'     with the columns `mesos_var`, `group` (`NA`), `n` (the number of rows)
-#'     and `reason`. It has no rows when nothing was left out.
+#'     and `reason`, and no rows when nothing was left out, and `folders`, a
+#'     data frame of the folder of each group, with the columns `mesos_var`,
+#'     `group` and `folder`, as [mesos_leave_out()] takes it.
 #' @export
 setup_mesos <- function(
   main_directory = character(),
@@ -995,7 +1011,7 @@ setup_mesos <- function(
         )
     }
 
-    is_used <- create_mesos_stubs_from_main_files(
+    stubs <- create_mesos_stubs_from_main_files(
         mesos_df = mesos_df,
         main_directory = main_directory,
         mesos_var_subfolder = mesos_var_subfolder,
@@ -1006,6 +1022,7 @@ setup_mesos <- function(
         suffix = suffix,
         search = search
     )
+    is_used <- stubs$is_used
 
     if (is.character(read_syntax_pattern) &&
         is.character(read_syntax_replacement) &&
@@ -1031,6 +1048,7 @@ setup_mesos <- function(
 
     list(
         files_renamed = files_to_process,
-        left_out = left_out
+        left_out = left_out,
+        folders = stubs$folders
     )
 }

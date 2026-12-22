@@ -98,8 +98,9 @@ such files.
 
 \code{leave_out} removes folders from the copy of a version before it is
 rendered, such as the folder that \code{\link[=setup_mesos]{setup_mesos()}} made for a mesos group
-that gets an internal report and no public one. A sidebar that lists its
-pages by name, rather than with \code{auto}, must leave them out too.
+that gets an internal report and no public one. \code{\link[=mesos_leave_out]{mesos_leave_out()}} gives
+these folders for the groups of \code{\link[=mesos_df_from_data]{mesos_df_from_data()}}. A sidebar that
+lists its pages by name, rather than with \code{auto}, must leave them out too.
 }
 
 \examples{
