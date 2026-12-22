@@ -411,6 +411,11 @@ behave differently is listed here as it lands.
 
 ### Bug fixes
 
+- [`check_variable_labels()`](https://nifu-no.github.io/saros.base/dev/reference/check_variable_labels.md)
+  no longer stops on R 4.2 and 4.3 with `could not find function "%||%"`
+  ([\#401](https://github.com/NIFU-NO/saros.base/issues/401)). It used
+  the `%||%` of base R, which came with R 4.4.0, and now imports the one
+  of rlang.
 - A report rendered to Word from the default chunk templates no longer
   opens with a message that the file is damaged
   ([\#391](https://github.com/NIFU-NO/saros.base/issues/391)). In Word,
