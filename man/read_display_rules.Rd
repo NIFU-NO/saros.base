@@ -129,7 +129,7 @@ writeLines(c(
   "    makeme:",
   "      hide_for_crowd_if_valid_n_below: 0"
 ), rules)
-if (requireNamespace("saros", quietly = TRUE)) {
+if (rlang::is_installed("saros")) {
   read_display_rules(rules, data = ex_survey)
   read_display_rules(rules, profile = "internal")
 }

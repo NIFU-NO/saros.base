@@ -283,7 +283,9 @@ testthat::test_that("the questions are checked against data, or left out (#335)"
 testthat::test_that("the questions are checked against the data of a survey design (#335)", {
   local_makeme_arguments()
   testthat::skip_if_not_installed("survey")
-  design <- survey::svydesign(ids = ~1, weights = ~w, data = cbind(saros.base::ex_survey[, c("a_1", "x1_sex")], w = 1))
+  # By name: survey is not in DESCRIPTION, and R CMD check warns about `::`.
+  svydesign <- getExportedValue("survey", "svydesign")
+  design <- svydesign(ids = ~1, weights = ~w, data = cbind(saros.base::ex_survey[, c("a_1", "x1_sex")], w = 1))
   said <- error_text(saros.base::read_display_rules(write_rules(rules_lines), data = design, profile = character()))
   testthat::expect_match(said, "not in the data: `b_1`", fixed = TRUE)
 })

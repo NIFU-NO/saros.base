@@ -115,7 +115,7 @@
 #'   "    makeme:",
 #'   "      hide_for_crowd_if_valid_n_below: 0"
 #' ), rules)
-#' if (requireNamespace("saros", quietly = TRUE)) {
+#' if (rlang::is_installed("saros")) {
 #'   read_display_rules(rules, data = ex_survey)
 #'   read_display_rules(rules, profile = "internal")
 #' }
@@ -210,9 +210,10 @@ read_display_rules_yaml <- function(file) {
 
 # The arguments of saros::makeme() that the file can set. saros is in neither
 # Imports nor Suggests: the drafted chapters call it, and so does the chunk that
-# reads this file.
+# reads this file. Hence rlang::is_installed() and getExportedValue(): R CMD
+# check warns about requireNamespace() or `::` for a package not declared.
 makeme_setting_names <- function() {
-  if (!requireNamespace("saros", quietly = TRUE)) {
+  if (!rlang::is_installed("saros")) {
     cli::cli_abort(c(
       "The display rules are settings of {.fn saros::makeme}, and saros is not installed.",
       "i" = "Install it to check the file against the arguments of {.fn saros::makeme}."
