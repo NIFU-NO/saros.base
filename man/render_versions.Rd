@@ -12,7 +12,10 @@ render_versions(path = ".", output_dirs, leave_out = NULL, quiet = TRUE)
 \verb{scalar<character>} // \emph{default:} \code{"."} (\code{optional})
 
 The folder with \verb{_quarto.yml}: a website or a book, whose output goes to
-one folder.}
+one folder. The folder of each version's output is read from
+\code{output-dir} under \code{project} in \verb{_quarto-<version>.yml} and
+\verb{_quarto.yml}, and is \verb{_site} for a website and \verb{_book} for a book where
+neither sets it. A project of another type needs \code{output-dir}.}
 
 \item{output_dirs}{\emph{The versions and their folders}
 

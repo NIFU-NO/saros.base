@@ -224,3 +224,133 @@ testthat::test_that("a project that is not rendered into one folder inside it st
   testthat::expect_match(said, "which is not a folder inside it", fixed = TRUE)
   testthat::expect_false(fs::dir_exists(fs::path(out, "public")))
 })
+
+## The output folder, read from the project files (#400) ---------------------
+
+# A project with the files given as `name = lines`, and its pages.
+config_project <- function(files, pages = "index.qmd") {
+  project <- withr::local_tempdir(.local_envir = parent.frame())
+  for (name in names(files)) writeLines(files[[name]], fs::path(project, name))
+  for (page in pages) writeLines(c("---", "title: Page", "---", "", "Text."), fs::path(project, page))
+  project
+}
+
+output_dir_configs <- function() {
+  list(
+    website = list(`_quarto.yml` = c("project:", "  type: website")),
+    website_dirs = list(
+      `_quarto.yml` = c("project:", "  type: website", "  output-dir: docs"),
+      `_quarto-internal.yml` = c("project:", "  output-dir: docs-internal")
+    ),
+    yaml_files = list(
+      `_quarto.yaml` = c("project:", "  type: website"),
+      `_quarto-public.yaml` = c("project:", "  output-dir: out/public")
+    ),
+    both_extensions = list(
+      `_quarto.yml` = c("project:", "  type: website", "  output-dir: from-yml"),
+      `_quarto.yaml` = c("project:", "  type: website", "  output-dir: from-yaml"),
+      `_quarto-public.yml` = c("project:", "  output-dir: public-yml"),
+      `_quarto-public.yaml` = c("project:", "  output-dir: public-yaml")
+    ),
+    book = list(
+      `_quarto.yml` = c("project:", "  type: book", "book:", "  title: Book", "  chapters:", "    - index.qmd"),
+      `_quarto-internal.yml` = c("project:", "  output-dir: _book-internal")
+    ),
+    default_with_dir = list(`_quarto.yml` = c("project:", "  type: default", "  output-dir: out"))
+  )
+}
+
+testthat::test_that("the output folder of a version is read from _quarto.yml and the file of its profile (#400)", {
+  configs <- output_dir_configs()
+  site_dir <- function(project, version) {
+    as.character(fs::path_rel(saros.base:::versions_site_dir(project, version), project))
+  }
+  expected <- list(
+    website = c(public = "_site", internal = "_site"),
+    website_dirs = c(public = "docs", internal = "docs-internal"),
+    yaml_files = c(public = "out/public", internal = "_site"),
+    both_extensions = c(public = "public-yml", internal = "from-yml"),
+    book = c(public = "_book", internal = "_book-internal"),
+    default_with_dir = c(public = "out", internal = "out")
+  )
+  for (name in names(configs)) {
+    project <- config_project(configs[[name]])
+    for (version in c("public", "internal")) {
+      testthat::expect_identical(site_dir(project, version), expected[[name]][[version]], info = paste(name, version))
+    }
+  }
+
+  # A type whose folder is not known, such as one from a Quarto extension,
+  # stops unless output-dir is set.
+  project <- config_project(list(`_quarto.yml` = c("project:", "  type: myext")))
+  said <- error_text(saros.base:::versions_site_dir(project, "public"))
+  testthat::expect_match(said, "does not know which folder a project of `type: myext` renders to", fixed = TRUE)
+  writeLines(c("project:", "  type: myext", "  output-dir: built"), fs::path(project, "_quarto.yml"))
+  testthat::expect_identical(site_dir(project, "public"), "built")
+
+  # An absolute output-dir is taken as it is, and must be inside the project.
+  elsewhere <- withr::local_tempdir()
+  project <- config_project(list(
+    `_quarto.yml` = c("project:", "  type: website"),
+    `_quarto-public.yml` = c("project:", paste0("  output-dir: '", elsewhere, "'"))
+  ))
+  said <- error_text(saros.base:::versions_site_dir(project, "public"))
+  testthat::expect_match(said, "which is not a folder inside it", fixed = TRUE)
+  writeLines(c("project:", paste0("  output-dir: '", fs::path(project, "built"), "'")), fs::path(project, "_quarto-public.yml"))
+  testthat::expect_identical(site_dir(project, "public"), "built")
+
+  # A file that cannot be read.
+  project <- config_project(list(`_quarto.yml` = c("project:", "  type: website"), `_quarto-public.yml` = "project: [unclosed"))
+  said <- error_text(saros.base:::versions_site_dir(project, "public"))
+  testthat::expect_match(said, "_quarto-public.yml' of", fixed = TRUE)
+  testthat::expect_match(said, "could not be read", fixed = TRUE)
+})
+
+testthat::test_that("the output folder read is the one Quarto reports, where quarto inspect can read the project (#400)", {
+  skip_unless_quarto_renders()
+  configs <- output_dir_configs()
+  for (name in names(configs)) {
+    project <- config_project(configs[[name]])
+    for (version in c("public", "internal")) {
+      inspected <- quarto::quarto_inspect(input = as.character(project), profile = version)
+      by_quarto <- inspected$config$project[["output-dir"]]
+      # Positive control: Quarto names a folder for each of them.
+      testthat::expect_true(is.character(by_quarto) && nzchar(by_quarto), info = paste(name, version))
+      testthat::expect_identical(
+        saros.base:::versions_site_dir(project, version),
+        as.character(fs::path_norm(fs::path(project, by_quarto))),
+        info = paste(name, version)
+      )
+    }
+  }
+})
+
+testthat::test_that("a project set up by setup_mesos() renders, also into the output-dir of a profile (#400)", {
+  skip_unless_quarto_renders()
+  project <- withr::local_tempdir()
+  writeLines(c("project:", "  type: website", "website:", "  title: Groups"), fs::path(project, "_quarto.yml"))
+  writeLines(c("project:", "  output-dir: _site-internal"), fs::path(project, "_quarto-internal.yml"))
+  writeLines(c("---", "title: Home", "---", "", "Home."), fs::path(project, "index.qmd"))
+  writeLines(c("---", "title: Chapter", "---", "", "Text of the chapter."), fs::path(project, "_chapter.qmd"))
+  suppressMessages(saros.base::setup_mesos(
+    main_directory = project,
+    files_to_process = fs::path(project, "_chapter.qmd"),
+    mesos_df = list(school = data.frame(school = c("Ashby", "Brook"))),
+    read_syntax_pattern = NULL,
+    read_syntax_replacement = NULL
+  ))
+  # Positive control: the include in the stub of the mesos variable that
+  # quarto inspect resolves from the wrong folder.
+  testthat::expect_identical(readLines(fs::path(project, "school", "_chapter.qmd")), "{{< include \"../../_chapter.qmd\" >}}")
+  source_files <- files_in(project)
+
+  out <- withr::local_tempdir()
+  folders <- c(public = fs::path(out, "public"), internal = fs::path(out, "internal"))
+  suppressMessages(saros.base::render_versions(project, folders, leave_out = list(public = "school/Brook")))
+  testthat::expect_match(read_html(fs::path(folders[["public"]], "school", "Ashby", "chapter.html")), "Text of the chapter", fixed = TRUE)
+  testthat::expect_false(fs::dir_exists(fs::path(folders[["public"]], "school", "Brook")))
+  # The internal version was rendered into _site-internal of its copy, and
+  # found there.
+  testthat::expect_match(read_html(fs::path(folders[["internal"]], "school", "Brook", "chapter.html")), "Text of the chapter", fixed = TRUE)
+  testthat::expect_identical(files_in(project), source_files)
+})
