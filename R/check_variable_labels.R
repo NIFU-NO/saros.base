@@ -7,6 +7,7 @@
 #' @param special_chars String of regular expression.
 #'
 #' @returns Data frame
+#' @importFrom rlang %||%
 #' @export
 #'
 #' @examples
