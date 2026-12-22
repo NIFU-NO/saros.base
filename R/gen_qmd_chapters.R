@@ -78,12 +78,26 @@ gen_qmd_chapters <-
            chapter_qmd_end_section_filepath = NULL,
            write_qmd = TRUE,
            attach_chapter_dataset = TRUE,
+           chapter_dataset = c("whole", "chapter"),
            auxiliary_variables = NULL,
            serialized_format = "rds",
            filename_prefix = "",
            data_filename_prefix = "data_",
            qmd_engine = c("recursion", "loop")) {
     path <- fs::as_fs_path(path)
+    chapter_dataset <- rlang::arg_match(chapter_dataset)
+
+    # Saved once, before the chapters, for all of them to load (GH #394).
+    whole_dataset_file <-
+      if (isTRUE(attach_chapter_dataset) && chapter_dataset == "whole") {
+        attach_whole_dataset(
+          data = data,
+          path = path,
+          data_filename_prefix = data_filename_prefix,
+          filename_prefix = filename_prefix,
+          serialized_format = serialized_format
+        )
+      }
 
     grouping_structure <- dplyr::group_vars(chapter_structure)
 
@@ -161,7 +175,15 @@ gen_qmd_chapters <-
           )
 
           load_dataset <-
-            if (isTRUE(attach_chapter_dataset)) {
+            if (!isTRUE(attach_chapter_dataset)) {
+              NULL
+            } else if (chapter_dataset == "whole") {
+              chapter_dataset_import_chunk(
+                chapter_foldername_clean = chapter_foldername_clean,
+                data_filename_prefix = data_filename_prefix,
+                filepath_relative = whole_dataset_file
+              )
+            } else {
               attach_chapter_dataset(
                 data = data,
                 chapter_structure_chapter = chapter_structure_chapter,

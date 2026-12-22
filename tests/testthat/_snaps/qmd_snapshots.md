@@ -4,9 +4,8 @@
       cat(relative_files(path), sep = "\n")
     Output
       1_Trivsel.qmd
-      1_Trivsel/data_1_Trivsel.rds
       2_Bakgrunn.qmd
-      2_Bakgrunn/data_2_Bakgrunn.rds
+      data_report.rds
       index.qmd
       report.qmd
 
@@ -71,7 +70,7 @@
       ```
       ```{r}
       #| label: 'Import data for 1_Bakgrunn'
-      data_1_Bakgrunn <- readRDS('1_Bakgrunn/data_1_Bakgrunn.rds')
+      data_1_Bakgrunn <- readRDS('data_report.rds')
       ```
       
       ## Gender{#sec-Gender-3314e4}
@@ -216,7 +215,7 @@
       ```
       ```{r}
       #| label: 'Import data for 1_Bakgrunn'
-      data_1_Bakgrunn <- readRDS('1_Bakgrunn/data_1_Bakgrunn.rds')
+      data_1_Bakgrunn <- readRDS('data_report.rds')
       ```
       
       ## Gender{#sec-Gender-3314e4}
@@ -429,7 +428,7 @@
       ```
       ```{r}
       #| label: 'Import data for 1_Num'
-      data_1_Num <- readRDS('1_Num/data_1_Num.rds')
+      data_1_Num <- readRDS('data_report.rds')
       ```
       
       ## How many years of experience do you have in{#sec-How-many-years-of-experience-do-you-have-in-9c9145}
@@ -486,7 +485,7 @@
       ```
       ```{r}
       #| label: 'Import data for 1_Num'
-      data_1_Num <- readRDS('1_Num/data_1_Num.rds')
+      data_1_Num <- readRDS('data_report.rds')
       ```
       
       ## How many years of experience do you have in{#sec-How-many-years-of-experience-do-you-have-in-9c9145}

@@ -38,6 +38,7 @@ draft_report(
   combined_report = TRUE,
   write_qmd = TRUE,
   attach_chapter_dataset = TRUE,
+  chapter_dataset = c("whole", "chapter"),
   auxiliary_variables = NULL,
   serialized_format = "rds",
   max_path_warning_threshold = 260,
@@ -306,19 +307,37 @@ a combined report.}
 Sometimes it is useful to only create chapter_dataset files if these have been updated,
 without having to overwrite the qmd files.}
 
-\item{attach_chapter_dataset}{\emph{Toggle inclusion of chapter-specific datasets in qmd-files}
+\item{attach_chapter_dataset}{\emph{Toggle inclusion of datasets in qmd-files}
 
 \verb{scalar<logical>} // \emph{default:} \code{TRUE}
 
-Whether to save in each chapter folder an 'Rds'-file with the
-chapter-specific dataset, and load it at the top of each QMD-file.}
+Whether to save the data as an 'Rds'-file and load it at the top of each
+QMD-file, as \verb{data_<chapter>}. Which data, and where, is set by
+\code{chapter_dataset}.}
+
+\item{chapter_dataset}{\emph{The data each chapter loads}
+
+\verb{scalar<character>} // \emph{default:} \code{"whole"}
+\itemize{
+\item \code{"whole"}: \code{data} is saved once, as \code{data_report.rds} in \code{path}, and
+every chapter loads all of it.
+\item \code{"chapter"}: each chapter folder gets an 'Rds'-file with the columns
+of that chapter and \code{auxiliary_variables}, and the chapter loads that.
+This is for chapters that are edited outside the project, each with
+its own data. A setting that names a variable of another chapter, such
+as a threshold of \code{saros::makeme()} named by variable, then stops the
+chapter.
+}
+
+Only used when \code{attach_chapter_dataset = TRUE}.}
 
 \item{auxiliary_variables}{\emph{Auxiliary variables to be included in datasets}
 
 \verb{vector<character>} // \emph{default:} \code{NULL} (\code{optional})
 
-Column names in \code{data} that should always be included in datasets for
-chapter qmd-files, if \code{attach_chapter_dataset=TRUE}. Not publicly available.}
+Column names in \code{data} that should always be included in the dataset of
+each chapter, with \code{chapter_dataset = "chapter"}. The whole dataset of
+\code{"whole"} has them anyway. Not publicly available.}
 
 \item{serialized_format}{\emph{Serialized format}
 
