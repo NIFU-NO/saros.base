@@ -1078,3 +1078,130 @@ testthat::test_that("the pages of a mesos project find their data in every layou
     }
   }
 })
+
+## Display rules (#335) --------------------------------------------------------
+
+# An end section for the chapter that prints, at the end of the render, the
+# threshold saros holds for makeme() and the number of rows of a table of a_1
+# and a_2. It goes through glue, hence `{{r}}`.
+display_rules_probe <- function(envir = parent.frame()) {
+  file <- withr::local_tempfile(fileext = ".qmd", .local_envir = envir)
+  writeLines(c(
+    "```{{r}}",
+    "#| label: probe-display-rules",
+    "#| results: asis",
+    "probe_s <- saros::global_settings_get(fn_name = 'makeme')$hide_for_crowd_if_valid_n_below",
+    "probe_rows <- nrow(saros::makeme(data = data_1_Ch1, dep = c(a_1, a_2), type = 'cat_table_html'))",
+    "cat('PROBE-',",
+    "  if (is.null(probe_s)) 'none' else paste0(names(probe_s), '=', format(probe_s, scientific = FALSE, trim = TRUE), collapse = ','),",
+    "  '-ROWS-', probe_rows, '-END', sep = '')",
+    "```"
+  ), file)
+  file
+}
+
+# What the probe printed: the threshold and the rows, or NA when the page has
+# no probe.
+probe_result <- function(html_file) {
+  html <- paste(readLines(html_file, warn = FALSE), collapse = "\n")
+  found <- regmatches(html, regexec("PROBE-([^<]*?)-ROWS-([0-9]+)-END", html))[[1]]
+  if (length(found) < 3) {
+    return(list(threshold = NA_character_, rows = NA_integer_))
+  }
+  list(threshold = found[2], rows = as.integer(found[3]))
+}
+
+hide_a_1_lines <- c(
+  "makeme:",
+  "  hide_for_crowd_if_valid_n_below:",
+  "    default: 0",
+  "    variables:",
+  "      a_1: 100000",
+  "profiles:",
+  "  internal:",
+  "    makeme:",
+  "      hide_for_crowd_if_valid_n_below: 1"
+)
+
+testthat::test_that("a chapter follows the display rules file when it renders: the file as it is then, and the Quarto profile (#335)", {
+  skip_unless_renderable()
+  skip_unless_saros_thresholds_by_variable()
+  withr::local_envvar(QUARTO_PROFILE = NA, QUARTO_PROJECT_DIR = NA)
+  probe <- display_rules_probe()
+  render <- function(path) {
+    withr::with_dir(path, quarto::quarto_render(input = "1_Ch1.qmd", quiet = TRUE))
+    probe_result(fs::path(path, "1_Ch1.html"))
+  }
+
+  # Positive control: a chapter without the file shows both questions, with the
+  # threshold saros starts with. The values below differ from it, so that each
+  # shows the file was read.
+  plain <- withr::local_tempdir()
+  draft_minimal(plain, chapter_qmd_end_section_filepath = probe)
+  shown <- render(plain)
+  testthat::expect_identical(shown$threshold, "=0")
+  testthat::expect_gte(shown$rows, 2L)
+
+  path <- withr::local_tempdir()
+  rules <- fs::path(path, "display_rules.yaml")
+  writeLines(hide_a_1_lines, rules)
+  draft_minimal(path, display_rules = rules, chapter_qmd_end_section_filepath = probe)
+  hidden <- render(path)
+  testthat::expect_identical(hidden$threshold, "a_1=100000,=0")
+  testthat::expect_lt(hidden$rows, shown$rows)
+  # The chapter still shows a_2.
+  html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE), collapse = "\n")
+  testthat::expect_match(html, "id=\"fig-", fixed = TRUE)
+
+  # A change to the file reaches the chapter without drafting it again.
+  writeLines(c("makeme:", "  hide_for_crowd_if_valid_n_below: 2"), rules)
+  changed <- render(path)
+  testthat::expect_identical(changed$threshold, "=2")
+  testthat::expect_identical(changed$rows, shown$rows)
+
+  # The profile of the render replaces the threshold.
+  writeLines(hide_a_1_lines, rules)
+  internal <- withr::with_envvar(c(QUARTO_PROFILE = "internal"), render(path))
+  testthat::expect_identical(internal$threshold, "=1")
+  testthat::expect_identical(internal$rows, shown$rows)
+})
+
+testthat::test_that("the pages of a mesos project find the display rules file from the project root (#335)", {
+  # The pages are three folders below the chapter, so a path taken from the
+  # folder of the page would not find the file.
+  skip_unless_renderable()
+  skip_unless_saros_thresholds_by_variable()
+  withr::local_envvar(QUARTO_PROFILE = NA, QUARTO_PROJECT_DIR = NA)
+
+  groups <- c("Uni of A", "Uni of B")
+  root <- withr::local_tempdir()
+  cat("project:\n  type: website\n", file = fs::path(root, "_quarto.yml"))
+  fs::dir_create(fs::path(root, "settings"))
+  rules <- fs::path(root, "settings", "display_rules.yaml")
+  writeLines(hide_a_1_lines, rules)
+  draft_minimal(root, display_rules = rules, chapter_qmd_end_section_filepath = display_rules_probe())
+
+  source_file <- fs::path(root, "_1_Ch1.qmd")
+  fs::file_move(fs::path(root, "1_Ch1.qmd"), source_file)
+  testthat::expect_true(any(grepl("read_display_rules('settings/display_rules.yaml',", readLines(source_file, warn = FALSE), fixed = TRUE)))
+  fs::file_delete(fs::dir_ls(root, type = "file", regexp = "/[^_/][^/]*[.]qmd$"))
+  suppressMessages(saros.base::setup_mesos(
+    main_directory = root, files_to_process = source_file,
+    mesos_var_subfolder = "Rapport", mesos_df = list(data.frame(f_uni = groups))
+  ))
+
+  rendered <- tryCatch(
+    {
+      withr::with_dir(root, quarto::quarto_render(as_job = FALSE, quiet = TRUE))
+      "rendered"
+    },
+    error = function(e) conditionMessage(e)
+  )
+  testthat::expect_identical(rendered, "rendered")
+  for (group in c("Uni_of_A", "Uni_of_B")) {
+    html_file <- fs::path(root, "_site", "f_uni", "Rapport", group, "1_Ch1.html")
+    testthat::expect_true(fs::file_exists(html_file), info = group)
+    if (!fs::file_exists(html_file)) next
+    testthat::expect_identical(probe_result(html_file)$threshold, "a_1=100000,=0", info = group)
+  }
+})

@@ -306,6 +306,22 @@
 #'
 #'   Only used when `attach_chapter_dataset = TRUE`.
 #'
+#' @param display_rules *The display rules of the report*
+#'
+#'   `scalar<character>` // *default:* `NULL` (`optional`)
+#'
+#'   The path of a YAML file with settings of `saros::makeme()`, such as the
+#'   thresholds of the `hide_for_crowd_if_*` rules. See
+#'   [read_display_rules()] for the file. It is checked against `data` before
+#'   anything is written, with every profile in it. Each chapter then gets a
+#'   chunk, after the one that loads its data, that reads the file and sets
+#'   the settings with `saros::global_settings_set()`. Changing a value in the
+#'   file and rendering again is then enough.
+#'
+#'   The chunk gives the path from the folder of the Quarto project around
+#'   `path`, where it finds the file from every page of a mesos report, and
+#'   from `path` when there is no project.
+#'
 #' @param auxiliary_variables *Auxiliary variables to be included in datasets*
 #'
 #'   `vector<character>` // *default:* `NULL` (`optional`)
@@ -462,6 +478,7 @@ draft_report <-
            write_qmd = TRUE,
            attach_chapter_dataset = TRUE,
            chapter_dataset = c("whole", "chapter"),
+           display_rules = NULL,
            auxiliary_variables = NULL,
            serialized_format = "rds", # For attach_chapter_dataset
            max_path_warning_threshold = 260, # Tidy up argument name: max_width_path_warning. Keep here
@@ -482,6 +499,11 @@ draft_report <-
     # Matched here, before anything is written, so that a wrong value is
     # reported against this call (GH #394).
     args$chapter_dataset <- rlang::arg_match(chapter_dataset)
+    # Checked against the whole data, every profile included, before anything
+    # is written (GH #335).
+    if (!is.null(display_rules)) {
+      check_display_rules_for_report(display_rules, data = data)
+    }
 
 
     # `combined_report` defaults to TRUE and `report_includes_files` to FALSE,
@@ -558,6 +580,7 @@ draft_report <-
         write_qmd = args$write_qmd,
         attach_chapter_dataset = args$attach_chapter_dataset,
         chapter_dataset = args$chapter_dataset,
+        display_rules = if (!is.null(display_rules)) display_rules_path_for_chapters(display_rules, args$path),
         auxiliary_variables = args$auxiliary_variables,
         serialized_format = args$serialized_format,
         qmd_engine = args$qmd_engine

@@ -115,26 +115,7 @@ testthat::test_that("an unknown chapter_dataset stops before anything is written
 # The reason for the change, with the saros that has thresholds named by
 # variable (saros#662). saros checks the names against the columns of `data`,
 # also when the threshold comes from global_settings_set().
-skip_unless_saros_thresholds_by_variable <- function() {
-  testthat::skip_if_not_installed("saros")
-  makeme <- getExportedValue("saros", "makeme")
-  # Two values, a name and a default, as in the test: saros 1.6.3 takes a
-  # single named number, and stops on two.
-  takes_them <- tryCatch(
-    {
-      makeme(
-        data = saros.base::ex_survey, dep = "a_1", type = "cat_table_html",
-        hide_for_crowd_if_valid_n_below = c(a_1 = 1, 0)
-      )
-      TRUE
-    },
-    error = function(e) FALSE
-  )
-  if (!takes_them) {
-    testthat::skip("The installed saros cannot take thresholds named by variable (saros#662).")
-  }
-}
-
+# skip_unless_saros_thresholds_by_variable() is in helper-saros.R.
 testthat::test_that("a threshold named by a variable of another chapter stops only a chapter with its own dataset (#394)", {
   skip_unless_saros_thresholds_by_variable()
   makeme <- getExportedValue("saros", "makeme")

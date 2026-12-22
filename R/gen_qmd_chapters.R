@@ -57,6 +57,15 @@
 #'   [draft_report()] always has the default, which the chunk templates
 #'   refer to.
 #'
+#' @param display_rules *The display rules file, as the chapters give it*
+#'
+#'   `scalar<character>` // *default:* `NULL` (`optional`)
+#'
+#'   Documented here rather than inherited: [draft_report()] checks the file
+#'   and passes on the path that each chapter gives
+#'   [read_display_rules()], from the Quarto project around `path` or from
+#'   `path` (GH #335). With `NULL`, no chunk for it.
+#'
 #' @return Side-effects: qmd-files generated in the specified working directory.
 #' @keywords internal
 #'
@@ -79,6 +88,7 @@ gen_qmd_chapters <-
            write_qmd = TRUE,
            attach_chapter_dataset = TRUE,
            chapter_dataset = c("whole", "chapter"),
+           display_rules = NULL,
            auxiliary_variables = NULL,
            serialized_format = "rds",
            filename_prefix = "",
@@ -196,6 +206,16 @@ gen_qmd_chapters <-
               )
             }
 
+          # After the data, against which it checks the questions (GH #335).
+          display_rules_chunk <- chapter_display_rules_chunk(
+            chapter_foldername_clean = chapter_foldername_clean,
+            rules_path = display_rules,
+            data_object = if (isTRUE(attach_chapter_dataset)) {
+              stringi::stri_c(data_filename_prefix, chapter_foldername_clean)
+            },
+            missing_variables = if (isTRUE(attach_chapter_dataset) && chapter_dataset == "chapter") "omit" else "stop"
+          )
+
           out <- c(
             yaml_section,
             stringi::stri_c("# ", chapter), # Should use generalized function to get also reference, prefix and suffix
@@ -203,6 +223,7 @@ gen_qmd_chapters <-
             chapter_setup_chunk(chapter_foldername_clean, packages = chapter_setup_packages),
             chapter_parameters_chunk(chapter_foldername_clean, enabled = chapter_setup_parameters),
             load_dataset,
+            display_rules_chunk,
             qmd_start_section,
             chapter_contents,
             qmd_end_section

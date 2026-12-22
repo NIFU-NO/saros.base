@@ -19,6 +19,7 @@ reference:
   desc: The only functions you will probably use, in the order listed
   contents: 
   - draft_report
+  - read_display_rules
   - mesos_df_from_data
   - setup_mesos
   - setup_mesos_structure
