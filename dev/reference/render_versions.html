@@ -99,7 +99,10 @@ next to themselves, such as the data files behind the figures.</p>
 <dd><p><em>The Quarto project</em></p>
 <p><code>scalar&lt;character&gt;</code> // <em>default:</em> <code>"."</code> (<code>optional</code>)</p>
 <p>The folder with <code>_quarto.yml</code>: a website or a book, whose output goes to
-one folder.</p></dd>
+one folder. The folder of each version's output is read from
+<code>output-dir</code> under <code>project</code> in <code>_quarto-&lt;version&gt;.yml</code> and
+<code>_quarto.yml</code>, and is <code>_site</code> for a website and <code>_book</code> for a book where
+neither sets it. A project of another type needs <code>output-dir</code>.</p></dd>
 
 
 <dt id="arg-output-dirs">output_dirs<a class="anchor" aria-label="anchor" href="#arg-output-dirs"></a></dt>

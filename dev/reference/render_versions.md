@@ -29,7 +29,10 @@ render_versions(path = ".", output_dirs, leave_out = NULL, quiet = TRUE)
   `scalar<character>` // *default:* `"."` (`optional`)
 
   The folder with `_quarto.yml`: a website or a book, whose output goes
-  to one folder.
+  to one folder. The folder of each version's output is read from
+  `output-dir` under `project` in `_quarto-<version>.yml` and
+  `_quarto.yml`, and is `_site` for a website and `_book` for a book
+  where neither sets it. A project of another type needs `output-dir`.
 
 - output_dirs:
 
