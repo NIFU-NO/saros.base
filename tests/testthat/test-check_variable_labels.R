@@ -96,3 +96,12 @@ testthat::test_that("check_variable_labels detects all label issues", {
   result_good <- suppressMessages(check_variable_labels(df_good))
   testthat::expect_null(result_good)
 })
+
+testthat::test_that("%||% comes from rlang, as base R has it only from 4.4.0 (#401)", {
+  # DESCRIPTION allows R 4.2.0. check_variable_labels() uses %||%, and on R 4.2
+  # and 4.3, which have none in base, it stopped unless the package imports it.
+  imports <- parent.env(asNamespace("saros.base"))
+  testthat::expect_true(exists("%||%", envir = imports, inherits = FALSE))
+  # On R 4.4 and later, rlang's %||% is the one of base.
+  testthat::expect_identical(get("%||%", envir = imports, inherits = FALSE), getExportedValue("rlang", "%||%"))
+})
