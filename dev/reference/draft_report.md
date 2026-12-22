@@ -48,7 +48,7 @@ draft_report(
   auxiliary_variables = NULL,
   serialized_format = "rds",
   max_path_warning_threshold = 260,
-  data_filename_prefix = "data_",
+  data_filename_prefix = NULL,
   report_includes_prefix = "{{< include \"",
   report_includes_suffix = "\" >}}",
   qmd_engine = c("recursion", "loop"),
@@ -429,9 +429,11 @@ draft_report(
 
 - data_filename_prefix:
 
-  *String attached to beginning of data-file and data-object*
+  *Removed*
 
-  `scalar<string>` // *default:* `"data_"`
+  Removed in saros.base 2.x. It never had an effect: the data file and
+  the data object of each chapter are named `data_<chapter>`, whatever
+  it was. A call that gives it stops, and says so.
 
 - report_includes_prefix:
 

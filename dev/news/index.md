@@ -202,6 +202,18 @@ behave differently is listed here as it lands.
   had an effect: the numbering of the folders started at 1 whatever was
   in `path`, with `TRUE` as with `FALSE`. A call that gives it stops,
   says so, and says how to install 1.x.
+- [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  no longer takes `data_filename_prefix`
+  ([\#395](https://github.com/NIFU-NO/saros.base/issues/395)). It never
+  had an effect: the data file and the data object of each chapter were
+  named `data_<chapter>`, whatever it was. A call that gives it stops,
+  says so, and says how to install 1.x. A YAML file written by
+  [`write_default_draft_report_args()`](https://nifu-no.github.io/saros.base/dev/reference/write_default_draft_report_args.md)
+  before 2.x has a line for it; delete that line before passing the file
+  on to
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md).
+  [`write_default_draft_report_args()`](https://nifu-no.github.io/saros.base/dev/reference/write_default_draft_report_args.md)
+  no longer writes it.
 - `setup_access_restrictions(create_main_htaccess = TRUE)` stops when
   `type` is not `"apache"`
   ([\#388](https://github.com/NIFU-NO/saros.base/issues/388)). The main

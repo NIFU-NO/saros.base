@@ -285,9 +285,16 @@ gen_qmd_chapters(
 
 - data_filename_prefix:
 
-  *String attached to beginning of data-file and data-object*
+  *String in front of the data file and data object of a chapter*
 
   `scalar<string>` // *default:* `"data_"`
+
+  Documented here rather than inherited:
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  no longer takes it (GH \#395), and never passed it on, so a report
+  drafted by
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  always has the default, which the chunk templates refer to.
 
 - qmd_engine:
 

@@ -275,8 +275,12 @@ Currently only <code>"rds"</code> is supported.</p></dd>
 
 
 <dt id="arg-data-filename-prefix">data_filename_prefix<a class="anchor" aria-label="anchor" href="#arg-data-filename-prefix"></a></dt>
-<dd><p><em>String attached to beginning of data-file and data-object</em></p>
-<p><code>scalar&lt;string&gt;</code> // <em>default:</em> <code>"data_"</code></p></dd>
+<dd><p><em>String in front of the data file and data object of a chapter</em></p>
+<p><code>scalar&lt;string&gt;</code> // <em>default:</em> <code>"data_"</code></p>
+<p>Documented here rather than inherited: <code><a href="draft_report.html">draft_report()</a></code> no longer takes
+it (GH #395), and never passed it on, so a report drafted by
+<code><a href="draft_report.html">draft_report()</a></code> always has the default, which the chunk templates
+refer to.</p></dd>
 
 
 <dt id="arg-qmd-engine">qmd_engine<a class="anchor" aria-label="anchor" href="#arg-qmd-engine"></a></dt>
