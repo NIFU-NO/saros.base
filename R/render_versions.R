@@ -56,7 +56,10 @@
 #'   `scalar<character>` // *default:* `"."` (`optional`)
 #'
 #'   The folder with `_quarto.yml`: a website or a book, whose output goes to
-#'   one folder.
+#'   one folder. The folder of each version's output is read from
+#'   `output-dir` under `project` in `_quarto-<version>.yml` and
+#'   `_quarto.yml`, and is `_site` for a website and `_book` for a book where
+#'   neither sets it. A project of another type needs `output-dir`.
 #'
 #' @param output_dirs *The versions and their folders*
 #'
@@ -301,27 +304,42 @@ check_versions_destinations <- function(versions) {
 
 # The folder Quarto renders the project to with a profile (NULL for none).
 # With `required = FALSE`, character() when there is none inside the project.
+#
+# It is read from `project:` in `_quarto-<version>.yml` over `_quarto.yml`, as
+# Quarto merges them, with the folder Quarto uses for a website or a book when
+# neither sets `output-dir`. `quarto inspect` cannot be asked (GH #400): it
+# stops on the pages of setup_mesos(), as it resolves the include in the stub
+# of a mesos variable from the folder of the stub, where `quarto render`
+# resolves it from the page.
 versions_site_dir <- function(project, version, required = TRUE) {
-  inspected <- tryCatch(
-    quarto::quarto_inspect(input = as.character(project), profile = version),
-    error = function(e) {
-      cli::cli_abort(c(
-        "Quarto could not read the project {.path {project}}.",
-        "i" = if (!is.null(version)) "It was read with the profile {.val {version}}."
-      ), parent = e)
-    }
-  )
-  output_dir <- inspected$config$project[["output-dir"]]
+  config <- versions_project_options(project, NULL)
+  if (!is.null(version)) {
+    config <- utils::modifyList(config, versions_project_options(project, version))
+  }
+  output_dir <- config[["output-dir"]]
+  if (is.null(output_dir) && !is.null(config$type)) {
+    output_dir <- switch(as.character(config$type)[1],
+      website = "_site",
+      book = "_book"
+    )
+  }
   if (!is_string(output_dir) || !nzchar(output_dir)) {
     if (!required) {
       return(character())
+    }
+    type <- config$type
+    if (is_string(type) && !type %in% c("default", "website", "book")) {
+      cli::cli_abort(c(
+        "{.fn render_versions} does not know which folder a project of {.code type: {type}} renders to.",
+        "i" = "Set it as {.field output-dir} under {.field project} in {.file _quarto.yml} of {.path {project}}."
+      ))
     }
     cli::cli_abort(c(
       "The project {.path {project}} renders version {.val {version}} next to its sources, not into one folder.",
       "i" = "{.fn render_versions} needs a website or a book, as {.code project: type: website} in {.file _quarto.yml}."
     ))
   }
-  site <- path_clean(fs::path(project, output_dir))
+  site <- path_clean(if (fs::is_absolute_path(output_dir)) output_dir else fs::path(project, output_dir))
   if (site == project || !path_is_within(site, project)) {
     if (!required) {
       return(character())
@@ -332,6 +350,23 @@ versions_site_dir <- function(project, version, required = TRUE) {
     ))
   }
   as.character(site)
+}
+
+# The options under `project:` in `_quarto.yml`, or for a version in
+# `_quarto-<version>.yml`, as a list: empty when there is no such file or key.
+# Quarto reads `.yml` before `.yaml`.
+versions_project_options <- function(project, version) {
+  stem <- if (is.null(version)) "_quarto" else paste0("_quarto-", version)
+  files <- as.character(fs::path(project, paste0(stem, c(".yml", ".yaml"))))
+  files <- files[fs::file_exists(files)]
+  if (length(files) == 0L) {
+    return(list())
+  }
+  config <- tryCatch(yaml::read_yaml(files[1]), error = function(e) {
+    cli::cli_abort("{.file {fs::path_file(files[1])}} of {.path {project}} could not be read.", parent = e)
+  })
+  options <- if (is.list(config)) config$project
+  if (is.list(options)) options else list()
 }
 
 # Copies `from` to `to`, leaving out the folders and files of `excluded`. The
