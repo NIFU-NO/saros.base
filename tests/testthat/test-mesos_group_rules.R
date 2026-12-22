@@ -366,7 +366,12 @@ testthat::test_that("setup_mesos() and setup_mesos_structure() return the folder
     mesos_groups = list(region = c("North", "South")),
     read_syntax_pattern = NULL
   ))
-  testthat::expect_identical(structure_out$folders$folder, as.character(fs::path(project, "region", c("North", "South"))))
+  # setup_mesos_structure() spells the folders in full, resolving links and
+  # short names, such as /private/var for /var on macOS.
+  testthat::expect_identical(
+    as.character(fs::path_real(structure_out$folders$folder)),
+    as.character(fs::path_real(fs::path(project, "region", c("North", "South"))))
+  )
   testthat::expect_true(all(fs::file_exists(fs::path(structure_out$folders$folder, "chapter.qmd"))))
 })
 
@@ -397,6 +402,41 @@ testthat::test_that("mesos_leave_out() gives the folders of the groups that do n
     rel <- setup_in(basename(project), groups$mesos_df)
     testthat::expect_identical(saros.base::mesos_leave_out(groups, rel, path = basename(project)), leave_out)
   })
+})
+
+testthat::test_that("mesos_leave_out() finds the folders however the project folder is spelled (#337)", {
+  # setup_mesos_structure() returns the folders spelled in full, with links
+  # and short names resolved, while `path` may come through a link, or as the
+  # temporary folder of macOS (/var for /private/var) or of Windows (a short
+  # name) does.
+  project <- mesos_project()
+  link <- fs::path(withr::local_tempdir(), "link")
+  linked <- tryCatch({
+    fs::link_create(project, link)
+    TRUE
+  }, error = function(e) FALSE)
+  testthat::skip_if_not(linked, "A link to a folder cannot be made here.")
+  data <- data.frame(region = rep(c("North", "South"), c(16, 2)))
+  groups <- decide(data, "region", versions = list(public = list(min_n = 10), internal = list(min_n = 1)))
+  out <- suppressMessages(saros.base::setup_mesos_structure(
+    main_directory = link,
+    files_to_process = fs::path(link, "_chapter.qmd"),
+    mesos_groups = list(region = c("North", "South")),
+    read_syntax_pattern = NULL
+  ))
+  # Positive control: the folders are spelled from the project, not the link.
+  testthat::expect_false(any(startsWith(out$folders$folder, as.character(link))))
+  testthat::expect_identical(
+    saros.base::mesos_leave_out(groups, out, path = link),
+    list(public = "region/South", internal = character())
+  )
+  # And the other way round: folders spelled through the link, `path` in full.
+  through_link <- out
+  through_link$folders$folder <- as.character(fs::path(link, "region", c("North", "South")))
+  testthat::expect_identical(
+    saros.base::mesos_leave_out(groups, through_link, path = project),
+    list(public = "region/South", internal = character())
+  )
 })
 
 testthat::test_that("mesos_leave_out() stops when the groups and the folders do not belong together (#337)", {

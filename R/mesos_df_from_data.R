@@ -568,8 +568,10 @@ mesos_leave_out <- function(groups, setup, path = ".") {
     ))
   }
 
-  project <- path_clean(path)
-  folders <- path_clean(setup$folder)
+  # One spelling for both: setup_mesos_structure() resolves links and short
+  # names in the folders it returns, and setup_mesos() does not.
+  project <- canonical_path(path)
+  folders <- vapply(setup$folder, canonical_path, character(1), USE.NAMES = FALSE)
   outside <- !path_is_within(folders, project) | path_key(folders) == path_key(project)
   if (any(outside)) {
     cli::cli_abort(c(
