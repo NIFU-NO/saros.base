@@ -194,6 +194,19 @@ behave differently is listed here as it lands.
   them on to
   [`create_r_files()`](https://nifu-no.github.io/saros.base/dev/reference/create_r_files.md),
   and does not now.
+- [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  saves the data once, as `data_report.rds` in `path`, and every chapter
+  loads all of it
+  ([\#394](https://github.com/NIFU-NO/saros.base/issues/394)). It saved
+  a file for each chapter with only the columns of that chapter. A
+  setting that names a variable of another chapter therefore stopped the
+  chapter, such as a threshold of `saros::makeme()` named by variable
+  and set with `saros::global_settings_set()`. The rendered report is
+  the same. The new argument `chapter_dataset = "chapter"` keeps a file
+  for each chapter, for chapters that are edited outside the project,
+  each with its own data; `auxiliary_variables` applies only there. A
+  chapter drafted before keeps reading its own file until it is drafted
+  again, and drafting again does not remove those files.
 - [`create_directory_structure()`](https://nifu-no.github.io/saros.base/dev/reference/create_directory_structure.md)
   and
   [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)

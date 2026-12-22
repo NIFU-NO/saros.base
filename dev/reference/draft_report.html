@@ -110,6 +110,7 @@ ultimately publish these as usual with Quarto features in RStudio. See also
 <span>  combined_report <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  write_qmd <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  attach_chapter_dataset <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  chapter_dataset <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"whole"</span>, <span class="st">"chapter"</span><span class="op">)</span>,</span>
 <span>  auxiliary_variables <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  serialized_format <span class="op">=</span> <span class="st">"rds"</span>,</span>
 <span>  max_path_warning_threshold <span class="op">=</span> <span class="fl">260</span>,</span>
@@ -366,17 +367,32 @@ without having to overwrite the qmd files.</p></dd>
 
 
 <dt id="arg-attach-chapter-dataset">attach_chapter_dataset<a class="anchor" aria-label="anchor" href="#arg-attach-chapter-dataset"></a></dt>
-<dd><p><em>Toggle inclusion of chapter-specific datasets in qmd-files</em></p>
+<dd><p><em>Toggle inclusion of datasets in qmd-files</em></p>
 <p><code>scalar&lt;logical&gt;</code> // <em>default:</em> <code>TRUE</code></p>
-<p>Whether to save in each chapter folder an 'Rds'-file with the
-chapter-specific dataset, and load it at the top of each QMD-file.</p></dd>
+<p>Whether to save the data as an 'Rds'-file and load it at the top of each
+QMD-file, as <code>data_&lt;chapter&gt;</code>. Which data, and where, is set by
+<code>chapter_dataset</code>.</p></dd>
+
+
+<dt id="arg-chapter-dataset">chapter_dataset<a class="anchor" aria-label="anchor" href="#arg-chapter-dataset"></a></dt>
+<dd><p><em>The data each chapter loads</em></p>
+<p><code>scalar&lt;character&gt;</code> // <em>default:</em> <code>"whole"</code></p><ul><li><p><code>"whole"</code>: <code>data</code> is saved once, as <code>data_report.rds</code> in <code>path</code>, and
+every chapter loads all of it.</p></li>
+<li><p><code>"chapter"</code>: each chapter folder gets an 'Rds'-file with the columns
+of that chapter and <code>auxiliary_variables</code>, and the chapter loads that.
+This is for chapters that are edited outside the project, each with
+its own data. A setting that names a variable of another chapter, such
+as a threshold of <code>saros::makeme()</code> named by variable, then stops the
+chapter.</p></li>
+</ul><p>Only used when <code>attach_chapter_dataset = TRUE</code>.</p></dd>
 
 
 <dt id="arg-auxiliary-variables">auxiliary_variables<a class="anchor" aria-label="anchor" href="#arg-auxiliary-variables"></a></dt>
 <dd><p><em>Auxiliary variables to be included in datasets</em></p>
 <p><code>vector&lt;character&gt;</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
-<p>Column names in <code>data</code> that should always be included in datasets for
-chapter qmd-files, if <code>attach_chapter_dataset=TRUE</code>. Not publicly available.</p></dd>
+<p>Column names in <code>data</code> that should always be included in the dataset of
+each chapter, with <code>chapter_dataset = "chapter"</code>. The whole dataset of
+<code>"whole"</code> has them anyway. Not publicly available.</p></dd>
 
 
 <dt id="arg-serialized-format">serialized_format<a class="anchor" aria-label="anchor" href="#arg-serialized-format"></a></dt>

@@ -45,6 +45,7 @@ draft_report(
   combined_report = TRUE,
   write_qmd = TRUE,
   attach_chapter_dataset = TRUE,
+  chapter_dataset = c("whole", "chapter"),
   auxiliary_variables = NULL,
   serialized_format = "rds",
   max_path_warning_threshold = 260,
@@ -388,12 +389,31 @@ draft_report(
 
 - attach_chapter_dataset:
 
-  *Toggle inclusion of chapter-specific datasets in qmd-files*
+  *Toggle inclusion of datasets in qmd-files*
 
   `scalar<logical>` // *default:* `TRUE`
 
-  Whether to save in each chapter folder an 'Rds'-file with the
-  chapter-specific dataset, and load it at the top of each QMD-file.
+  Whether to save the data as an 'Rds'-file and load it at the top of
+  each QMD-file, as `data_<chapter>`. Which data, and where, is set by
+  `chapter_dataset`.
+
+- chapter_dataset:
+
+  *The data each chapter loads*
+
+  `scalar<character>` // *default:* `"whole"`
+
+  - `"whole"`: `data` is saved once, as `data_report.rds` in `path`, and
+    every chapter loads all of it.
+
+  - `"chapter"`: each chapter folder gets an 'Rds'-file with the columns
+    of that chapter and `auxiliary_variables`, and the chapter loads
+    that. This is for chapters that are edited outside the project, each
+    with its own data. A setting that names a variable of another
+    chapter, such as a threshold of `saros::makeme()` named by variable,
+    then stops the chapter.
+
+  Only used when `attach_chapter_dataset = TRUE`.
 
 - auxiliary_variables:
 
@@ -401,9 +421,9 @@ draft_report(
 
   `vector<character>` // *default:* `NULL` (`optional`)
 
-  Column names in `data` that should always be included in datasets for
-  chapter qmd-files, if `attach_chapter_dataset=TRUE`. Not publicly
-  available.
+  Column names in `data` that should always be included in the dataset
+  of each chapter, with `chapter_dataset = "chapter"`. The whole dataset
+  of `"whole"` has them anyway. Not publicly available.
 
 - serialized_format:
 
