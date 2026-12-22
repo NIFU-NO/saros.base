@@ -6,7 +6,8 @@ skip_unless_saros_thresholds_by_variable <- function() {
   testthat::skip_if_not_installed("saros")
   makeme <- getExportedValue("saros", "makeme")
   # Two values, a name and a default: saros 1.6.3 takes a single named
-  # number, and stops on two.
+  # number, and on two warns that it uses its default, then stops. A warning
+  # alone also means the values were not taken.
   takes_them <- tryCatch(
     {
       makeme(
@@ -15,6 +16,7 @@ skip_unless_saros_thresholds_by_variable <- function() {
       )
       TRUE
     },
+    warning = function(w) FALSE,
     error = function(e) FALSE
   )
   if (!takes_them) {

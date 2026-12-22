@@ -91,7 +91,7 @@ Put the strictest values under `makeme:`. A profile that is not in the file is p
 
 `draft_report()` checks every profile in the file, also those that it is not rendered with.
 
-Quarto also reads `_quarto-internal.yml`, next to `_quarto.yml`, when it renders with the profile `internal`. With `output-dir: _site_internal` in it, the internal version does not overwrite the public one.
+Render the versions with `render_versions()`, which renders each into a folder of its own; see `vignette("vig_31_render")`. Rendering them one after the other in the project is not safe: Quarto shares its cache of results, `_freeze`, between profiles, so with `freeze: auto` a version can show the results of the version rendered before it. Quarto also reads `_quarto-internal.yml`, next to `_quarto.yml`, when it renders with the profile `internal`, which is where a version can be made to show which it is.
 
 ### Adding a question
 
