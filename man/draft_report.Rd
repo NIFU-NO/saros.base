@@ -277,9 +277,15 @@ does not suppress this chunk. Set to \code{FALSE} if your project supplies
 \verb{scalar<character>} // \emph{default:} \code{"html"} (\code{optional})
 
 Written as the \verb{format:} field of the YAML front matter of every generated
-chapter, plus \code{index.qmd} and the combined report. Passed through verbatim,
-so any value Quarto accepts works — \code{"html"}, \code{"pdf"}, \code{"docx"}, or a
-format with options such as \code{"html: default"}.
+chapter, plus \code{index.qmd} and the combined report. The name of any format
+Quarto knows works, such as \code{"html"}, \code{"pdf"}, \code{"docx"}, or that of an
+extension, such as \code{"myextension-html"}. Options of the format cannot be
+given here.
+
+Each file also sets the resolution of static figures, \code{fig-dpi}: 800, and
+96 for HTML, where the figures of the default chunk templates are
+interactive and a high resolution only makes the rendering slow. For
+sharper static figures in HTML, change the 96 in the file.
 
 Ignored for any file whose YAML comes from a file instead: when
 \code{chapter_yaml_file}, \code{index_yaml_file} or \code{report_yaml_file} is supplied,

@@ -129,3 +129,27 @@ testthat::test_that("mesos _metadata.yml omits title when subtitle_separator is 
   testthat::expect_null(metadata$title)
   testthat::expect_null(metadata$subtitle)
 })
+
+################################################################################
+testthat::test_that("process_yaml() gives HTML formats alone a resolution of their own (#408)", {
+  front <- function(...) {
+    yaml::yaml.load(saros.base:::process_yaml(..., add_fences = FALSE))
+  }
+  # The formats of an extension are named `<extension>-html`.
+  for (format in c("html", "demo-html", "my-demo-html")) {
+    out <- front(format = format)
+    testthat::expect_identical(names(out$format), format)
+    testthat::expect_equal(out$format[[1]], list(`fig-dpi` = 96), info = format)
+    testthat::expect_equal(out$`fig-dpi`, 800, info = format)
+  }
+  for (format in c("docx", "pdf", "revealjs", "demo-docx", "html-docx")) {
+    out <- front(format = format)
+    testthat::expect_identical(out$format, format)
+    testthat::expect_equal(out$`fig-dpi`, 800, info = format)
+  }
+
+  # A YAML file has the whole front matter, and nothing is added to it.
+  yaml_file <- withr::local_tempfile(fileext = ".yml")
+  writeLines("format: html", yaml_file)
+  testthat::expect_identical(front(yaml_file = yaml_file), list(format = "html"))
+})

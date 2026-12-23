@@ -1205,3 +1205,31 @@ testthat::test_that("the pages of a mesos project find the display rules file fr
     testthat::expect_identical(probe_result(html_file)$threshold, "a_1=100000,=0", info = group)
   }
 })
+
+testthat::test_that("a page gets 96 dpi in HTML and 800 in Word from the same front matter (#408)", {
+  testthat::skip_on_cran()
+  testthat::skip_if_not_installed("quarto")
+  quarto <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
+  testthat::skip_if(is.null(quarto) || !nzchar(quarto), "Quarto CLI not found")
+  withr::local_envvar(QUARTO_PROFILE = NA, QUARTO_PROJECT_DIR = NA)
+
+  # Quarto decides which of the two values goes before the other, so the page
+  # writes down the one that knitr got.
+  path <- withr::local_tempdir()
+  writeLines(
+    c(
+      saros.base:::process_yaml(title = "T"),
+      "```{r}",
+      'writeLines(as.character(knitr::opts_chunk$get("dpi")), paste0(knitr::pandoc_to(), ".txt"))',
+      "```"
+    ),
+    fs::path(path, "page.qmd")
+  )
+  for (format in c("html", "docx")) {
+    withr::with_dir(path, quarto::quarto_render(
+      input = "page.qmd", output_format = format, quiet = TRUE
+    ))
+  }
+  testthat::expect_identical(readLines(fs::path(path, "html.txt")), "96")
+  testthat::expect_identical(readLines(fs::path(path, "docx.txt")), "800")
+})
