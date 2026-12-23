@@ -4,7 +4,14 @@
 \alias{render_versions}
 \title{Render the Versions of a Report}
 \usage{
-render_versions(path = ".", output_dirs, leave_out = NULL, quiet = TRUE)
+render_versions(
+  path = ".",
+  output_dirs,
+  leave_out = NULL,
+  quiet = TRUE,
+  workers = NULL,
+  sample = NULL
+)
 }
 \arguments{
 \item{path}{\emph{The Quarto project}
@@ -37,12 +44,35 @@ relative to \code{path}, such as \code{list(public = "f_uni/Uni_of_C")}.}
 
 \item{quiet}{\emph{Hide the output of Quarto}
 
-\verb{scalar<logical>} // \emph{default:} \code{TRUE} (\code{optional})}
+\verb{scalar<logical>} // \emph{default:} \code{TRUE} (\code{optional})
+
+With \code{workers}, this concerns the last call to Quarto. The output for a
+group that fails is saved to a file, which \code{render_log.csv} names.}
+
+\item{workers}{\emph{How many groups to render at the same time}
+
+\verb{scalar<integer>} // \emph{default:} \code{NULL} (\code{optional})
+
+With \code{NULL}, Quarto renders each version in one call, page by page. With a
+number, the groups are rendered one by one or side by side, as described
+in the section "Many groups". Four is a good start.}
+
+\item{sample}{\emph{Render this many groups only, to estimate the time}
+
+\verb{scalar<integer>} // \emph{default:} \code{NULL} (\code{optional})
+
+With a number, only that many groups of each version are rendered, and as
+many of the pages outside the groups. The call then says how long all of
+them can be expected to take with \code{workers}, and changes no folder of a
+version. The groups are spread over the whole report. Give at least as many
+as \code{workers}, since a group takes longer when all workers are busy. Their
+results are kept for the full run.}
 }
 \value{
 The folders of the versions, named by version, invisibly. When a
 version cannot be rendered, the call stops, and no folder of a version is
-changed.
+changed. With \code{sample}, the expected time of a full run, as a
+\link[base:difftime]{difftime}, invisibly.
 }
 \description{
 Renders a Quarto project once for each version of a report, such as a
@@ -60,13 +90,59 @@ next to themselves, such as the data files behind the figures.
 \section{What is copied}{
 
 The whole project, except \code{.git}, \code{.Rproj.user}, \code{.quarto}, \verb{_freeze}, the
-output folders that Quarto renders to, and the folders of \code{output_dirs}
-that lie inside the project. A version therefore starts from the source
-alone, and computes all of its results.
+output folders that Quarto renders to, \verb{_saros_render}, and the folders of
+\code{output_dirs} that lie inside the project. A version therefore starts from
+the source alone, and computes all of its results.
 
 Files outside the project are read where they are. A path in a chapter
 that leads out of the project, such as \code{../data.rds}, leads somewhere else
 from the copy. Keep the data and the display rules file inside the project.
+}
+
+\section{Many groups}{
+
+Quarto renders one page at a time. A mesos report with hundreds of groups
+takes many hours that way. With \code{workers}, that many groups are rendered at
+the same time, each worker in a copy of the project of its own. A group is a
+folder of pages with no pages further down, such as the folder that
+\code{\link[=setup_mesos]{setup_mesos()}} makes for a mesos group. Other pages, such as an index of the
+groups, are rendered one by one along with them. A last call to Quarto then
+builds the whole site from the results. It runs no code of the pages, and
+gives them their common navigation, links and search.
+
+While a group is rendered, its copy of the project lacks the pages of the
+other groups, as Quarto reads all pages of a project before it renders one.
+Their folders and other files are there. Code in a chapter that lists the
+pages of all groups therefore finds its own only: have it list the folders,
+or put it in a page outside the groups, which is rendered in a full copy.
+
+A group that fails does not stop the others. When all are done, the call
+stops with the errors, and no folder of a version is changed. The results of
+the other groups are kept in the folder \verb{_saros_render} of the project, so
+that the same call, after the fault is corrected, renders only what is
+missing. The same goes for a call that was interrupted. Results are used
+again only when nothing they depend on has changed: the version, the files of
+the group, the files of the project outside the groups, such as the data and
+the source of the chapters, and the versions of saros, saros.base, R and
+Quarto. A change in a file outside the project, or in another package, is
+not noticed: delete \verb{_saros_render} after such a change. The results are
+deleted when the site is complete.
+
+\verb{_saros_render/render_log.csv} has a row for each group, with its version,
+its number of pages, its status, its time in seconds, and for a group that
+failed the error and the file with the output of Quarto. The status is
+\code{rendered}, \code{kept} for results from an earlier call, or \code{failed}. The table
+is updated as the groups finish, and stays in the project. git ignores the
+folder.
+
+Give \code{sample} first, to see how long the whole will take. Each worker needs
+about half a gigabyte of memory. On a laptop with eight cores, eight workers
+were hardly faster than four.
+
+Quarto runs the scripts under \code{pre-render} and \code{post-render} in
+\verb{_quarto.yml} for every call, and so for every group, and at the end for the
+whole site. A script that is meant for the whole site can check that
+\code{Sys.getenv("QUARTO_PROJECT_RENDER_ALL")} is \code{"1"}.
 }
 
 \section{Showing the version}{
@@ -109,6 +185,18 @@ render_versions(
   path = "Reports/2025",
   output_dirs = c(public = "C:/sites/2025/public", internal = "C:/sites/2025/internal"),
   leave_out = list(public = "f_uni/Uni_of_C")
+)
+
+# A report with many groups: first the expected time, then all of it.
+render_versions(
+  path = "Reports/2025",
+  output_dirs = c(public = "C:/sites/2025/public"),
+  workers = 4, sample = 4
+)
+render_versions(
+  path = "Reports/2025",
+  output_dirs = c(public = "C:/sites/2025/public"),
+  workers = 4
 )
 }
 }

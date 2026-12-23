@@ -129,6 +129,45 @@ The pages of the institutions, the programmes by subject and the programmes by i
 
 With `versions`, `mesos_leave_out()` leaves out the folder of a parent whose groups are all left out, in place of those groups. `setup_access_restrictions()` takes the folder of a parent as any other folder: with `rel_path_base_to_parent_of_user_restricted_folder` set to the folder `programme` of the site and the folder `HVL` in `username_folder_matching_df`, the users of `HVL` get all the programmes of that institution.
 
+### Many groups
+
+Quarto renders one page at a time. A report with several hundred mesos groups and ten chapters has thousands of pages, and takes many hours that way. `render_versions()` can render several groups at the same time, also for a report with one version, which can have any name. This is the setup we recommend:
+
+1.  Draft the chapters with this version of saros.base. The resolution of `fig-dpi: 800`, which earlier versions wrote for HTML too, made a page take more than twice the time. See the help of `format` in `?draft_report`.
+
+2.  Keep the data, the display rules file and all that the chapters read inside the project, and write the site to a folder outside OneDrive.
+
+3.  Do not let the sidebar list the pages of all groups, as `contents: auto` does. Every page then holds the links to every other page, and the last step, which builds the site, takes longer for each page the more pages there are. In a report with 2000 pages it took 5 seconds for each page in place of 1. List the pages that all readers share by name instead.
+
+4.  Estimate the time from a few groups. Nothing is written to the folder of the site:
+
+    ```r
+    saros.base::render_versions(
+      path = "Reports/2025",
+      output_dirs = c(public = "C:/Users/me/AppData/Local/Saros/2025/public"),
+      workers = 4,
+      sample = 4
+    )
+    ```
+
+    This also shows faults that all groups share, before hours are spent on them. Try another number of `workers`, and compare. Four is a good start. Each worker needs about half a gigabyte of memory, and on a laptop with eight cores, eight workers were hardly faster than four.
+
+5.  Render all of them, with the same call without `sample`. The groups of the sample are not rendered again. Set the computer not to go to sleep.
+
+6.  When groups have failed, the call stops at the end and names them. `_saros_render/render_log.csv` in the project has the time, the status and the error of every group. Correct the fault and repeat the call: it renders the groups that are missing, and then builds the site. A correction in the folder of one group concerns that group alone. A change in the data or in the source of a chapter concerns all, and all are then rendered again.
+
+At the end, Quarto builds the whole site from the results in one call, which gives the pages their common navigation, links and search. This step runs no code of the chapters, and cannot be shared between workers.
+
+An example of the times, on the same laptop, for a chapter with four figures and two tables, each for the group and for all others:
+
+| Step | Time |
+|:-----|-----:|
+| One group with one chapter, on its own | 24 s |
+| Four such groups with four workers | 38 s |
+| Building the site at the end | 3 s for each page |
+
+`_saros_render` holds results from the data of the survey until the site is complete, when they are deleted. The folder is ignored by git. Delete it if you give up a run, or after a change that `render_versions()` cannot see, such as in a file outside the project or in another R package.
+
 ### Showing the version
 
 The chapters can read the version from `Sys.getenv("QUARTO_PROFILE")`. To show it in the report, so that a file passed on can be recognised, give the version a profile file next to `_quarto.yml`. With this `_quarto-internal.yml`, every page of the internal version has a banner:
