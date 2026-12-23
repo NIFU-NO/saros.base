@@ -115,7 +115,10 @@ gives each group's
 abbreviation, which names its folder; supply one for every group, as an
 abbreviation that is NA or empty is an error naming the group it belongs
 to. Omit the column entirely to have abbreviations generated from the
-group names.</p></dd>
+group names. The columns <code>.title</code> and <code>.level_1</code>, <code>.level_2</code> and so on
+give each group a title and the units it belongs to (see the section
+Parents). A second column whose name starts with a dot is one of those,
+and no abbreviation.</p></dd>
 
 
 <dt id="arg-files-taking-title">files_taking_title<a class="anchor" aria-label="anchor" href="#arg-files-taking-title"></a></dt>
@@ -131,10 +134,13 @@ does, is not added a second time, so the function can be run again on the
 same files. Any other replacement is made on every run.</p>
 <p></p><div class="sourceCode"><pre><code><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a> The default makes the data paths lead from the pages to the folder of the</span>
 <span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a> source file. When that is <span class="st">`</span><span class="at">main_directory</span><span class="st">`</span>, it puts <span class="st">`</span><span class="at">../../</span><span class="st">`</span> <span class="cf">in</span> front of</span>
-<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a> them, and one more <span class="st">`</span><span class="at">../</span><span class="st">`</span> <span class="cf">for</span> each folder <span class="cf">in</span> <span class="st">`</span><span class="at">mesos_var_subfolder</span><span class="st">`</span>. Set</span>
-<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a> <span class="st">`</span><span class="at">read_syntax_pattern = NULL</span><span class="st">`</span> <span class="cf">in</span> a project with <span class="st">`</span><span class="at">execute-dir: project</span><span class="st">`</span>,</span>
-<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a> where the paths are right as they are. A replacement of your own is one</span>
-<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a> string, or one <span class="cf">for</span> each of <span class="st">`</span><span class="at">files_to_process</span><span class="st">`</span>.</span></code></pre><p></p></div></dd>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a> them, and one more <span class="st">`</span><span class="at">../</span><span class="st">`</span> <span class="cf">for</span> each folder <span class="cf">in</span> <span class="st">`</span><span class="at">mesos_var_subfolder</span><span class="st">`</span> and</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a> <span class="cf">for</span> each level of parents. Where the pages of the mesos variables lie</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a> at different depths, it takes the paths from the folder of the Quarto</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a> project <span class="fu">instead</span> (see the section Pages at different depths). Set</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a> <span class="st">`</span><span class="at">read_syntax_pattern = NULL</span><span class="st">`</span> <span class="cf">in</span> a project with <span class="st">`</span><span class="at">execute-dir: project</span><span class="st">`</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a> where the paths are right as they are. A replacement of your own is one</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a> string, or one <span class="cf">for</span> each of <span class="st">`</span><span class="at">files_to_process</span><span class="st">`</span>.</span></code></pre><p></p></div></dd>
 
 
 <dt id="arg-qmd-regex">qmd_regex<a class="anchor" aria-label="anchor" href="#arg-qmd-regex"></a></dt>
@@ -168,7 +174,65 @@ run wrote.</p></dd>
 with the columns <code>mesos_var</code>, <code>group</code> (<code>NA</code>), <code>n</code> (the number of rows)
 and <code>reason</code>, and no rows when nothing was left out, and <code>folders</code>, a
 data frame of the folder of each group, with the columns <code>mesos_var</code>,
-<code>group</code> and <code>folder</code>, as <code><a href="mesos_leave_out.html">mesos_leave_out()</a></code> takes it.</p>
+<code>group</code>, <code>folder</code> and <code>parent_levels</code> (the levels of parents above it,
+0 without parents), as <code><a href="mesos_leave_out.html">mesos_leave_out()</a></code> takes it.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="parents">Parents<a class="anchor" aria-label="anchor" href="#parents"></a></h2>
+
+
+<p>An element of <code>mesos_df</code> can put its groups under the units they belong
+to, such as programmes under their institution and campus. Its columns
+<code>.level_1</code>, <code>.level_2</code> and so on give the parent of each group at each
+level, the top level first, and <code>.title</code> the title of each group. The first
+column is then the value of the group in the data, by which its pages are
+filtered: a group has one row, one title, and one parent at each level.
+<code><a href="mesos_df_from_data.html">mesos_df_from_data()</a></code> makes such elements with <code>title_vars</code> and
+<code>parent_vars</code>.</p>
+<p>The pages of a group are then in <code>&lt;name&gt;/&lt;parent&gt;/.../&lt;group&gt;/</code>, below
+the folders of <code>mesos_var_subfolder</code> if any, where <code>&lt;name&gt;</code> is the name of
+the element in <code>mesos_df</code>, or its column where it has none. So two
+elements can have the groups of one column, each with parents of its own,
+such as programmes by institution and by subject area. Their pages are
+made, and rendered, for each. Without a variable label, the title of the
+mesos variable is <code>&lt;name&gt;</code>. An element without these columns is in the
+folder of its column, whatever its name.</p>
+<p>A parent is named by its value, and its folder by the value cut to 12
+characters. A folder of a parent or a group needs a name of its own among
+those of the same parent only, and a number is added where two would have
+the same. A generated abbreviation of a group is made from its title.</p>
+<p>Each parent gets an index page with its value as the title. It lists the
+parents below it, or its groups, as Quarto renders the project, so a group
+that a version of <code><a href="render_versions.html">render_versions()</a></code> leaves out is not listed. The index
+page of the mesos variable lists the parents of the top level. A group is
+listed by its first page in <code>files_taking_title</code>, or else by its first
+page. Quarto warns about a listed page that has no YAML header of its own,
+which a page in <code>files_taking_title</code> has.</p>
+<p>With <code><a href="setup_access_restrictions.html">setup_access_restrictions()</a></code>, the parents of the top level can be the
+restricted folders: with <code>rel_path_base_to_parent_of_user_restricted_folder</code>
+set to the folder of the mesos variable, such as <code>"mesos/programme"</code>, a
+row with <code>folder = "HVL"</code> in <code>username_folder_matching_df</code> gives a user
+every group of that parent. A user for one group alone is then not
+possible.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="pages-at-different-depths">Pages at different depths<a class="anchor" aria-label="anchor" href="#pages-at-different-depths"></a></h2>
+
+
+<p>With parents, or with a <code>mesos_var_subfolder</code> that differs between the
+mesos variables, their pages can lie at different depths. They share
+the source files, which hold one data path, so the default of
+<code>read_syntax_replacement</code> then takes the path from the folder of the Quarto
+project, which Quarto gives as <code>QUARTO_PROJECT_DIR</code>, such as
+<code>readRDS(fs::path(Sys.getenv("QUARTO_PROJECT_DIR", "."), "mesos") / 'data.rds')</code>.
+Outside of Quarto, the path is taken from the working directory. The stubs
+in <code>main_directory</code> that lead on to source files kept elsewhere include
+them from the folder of the project, by a path that starts with <code>/</code>.</p>
+<p><code>main_directory</code> must then be in the folder of a Quarto project, with its
+<code>_quarto.yml</code>, and so must source files kept elsewhere. A data path that starts with
+<code>../</code>, as a run for pages at one depth writes, stops the function: draft
+the chapters again. A run for pages at one depth leaves a path from the
+folder of the project as it is, which is right for the pages at any depth.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

@@ -19,7 +19,9 @@ mesos_df_from_data(
   min_n = 1,
   min_rate = NULL,
   population = NULL,
-  versions = NULL
+  versions = NULL,
+  title_vars = NULL,
+  parent_vars = NULL
 )
 ```
 
@@ -35,16 +37,21 @@ mesos_df_from_data(
   is a character or factor column, and its variable label, if any, is
   kept for
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md),
-  which shows it as the name of the mesos variable.
+  which shows it as the name of the mesos variable. A name, such as
+  `c(programme = "programme_code")`, names the element of `mesos_df` and
+  the folder of the mesos variable, so a column can be in it more than
+  once, under names of its own (see the section Parents). Without a
+  name, both are the column.
 
 - abbreviation_vars:
 
   Named character vector, or `NULL` (default). For a mesos variable
   whose groups have an abbreviation in `data`, which names the folder of
-  the group, the name is the mesos variable and the value the column of
-  the abbreviation, such as `c(school = "school_abbr")`. Each group must
-  have one abbreviation. Mesos variables that are not named here get
-  abbreviations made from the group names by
+  the group, the name is the mesos variable, as named in `mesos_vars`,
+  and the value the column of the abbreviation, such as
+  `c(school = "school_abbr")`. Each group must have one abbreviation.
+  Mesos variables that are not named here get abbreviations made from
+  the group names, or their titles, by
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md).
 
 - min_n:
@@ -67,9 +74,9 @@ mesos_df_from_data(
 - population:
 
   The size of each group, for the response rate, or `NULL` (default). A
-  list named by mesos variable of data frames, each with a column named
-  like the mesos variable for the groups and a numeric column `size`,
-  such as
+  list named by the column of the mesos variable, whatever its name in
+  `mesos_vars`, of data frames, each with a column named like the mesos
+  variable for the groups and a numeric column `size`, such as
   `list(school = data.frame(school = c("Ashby", "Brook"), size = c(40, 12)))`.
   This is the table that `saros::makeme(hide_prop_denominator = )`
   takes. Every group with respondents in `data` must have a size, and a
@@ -88,6 +95,23 @@ mesos_df_from_data(
   rule by response rate. With `versions`, give `min_n` and `min_rate` in
   it, not as arguments.
 
+- title_vars:
+
+  Named character vector, or `NULL` (default). For a mesos variable
+  whose groups have a title in another column of `data`, such as codes
+  with a name each, the name is the mesos variable, as named in
+  `mesos_vars`, and the value the column of the title, such as
+  `c(programme = "programme_name")`. Each group must have one title.
+
+- parent_vars:
+
+  Named list, or `NULL` (default). For a mesos variable whose groups
+  belong to other units, the name is the mesos variable, as named in
+  `mesos_vars`, and the value the columns of `data` with the parents of
+  each group, the top level first, such as
+  `list(programme = c("institution", "campus"))`. Each group must have
+  one value in each of these columns.
+
 ## Value
 
 A list with
@@ -96,8 +120,10 @@ A list with
 
   The list of data frames to pass to
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
-  as `mesos_df`, named by mesos variable. With `versions`, it has the
-  groups that get at least one version.
+  as `mesos_df`, named as in `mesos_vars`. With `versions`, it has the
+  groups that get at least one version. A mesos variable with a title,
+  parents or a name of its own has the columns `.title` and `.level_1`,
+  `.level_2` and so on.
 
 - `left_out`:
 
@@ -138,6 +164,33 @@ a group of 1 to 19 respondents needs a rate of at least 80%, a group of
 30%. A group is judged by its own numbers alone, so what happens to one
 group, of the same mesos variable or of another, does not change what
 happens to the others.
+
+## Parents
+
+The groups of a mesos variable can belong to other units, such as
+programmes to an institution and a campus. With `parent_vars`, the
+element of `mesos_df` has a column for the parent at each level, and
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+puts the folder of each group in the folders of its parents. A group is
+still one value of its column, by which its pages are filtered, so it
+must have one parent at each level. Where two institutions have a
+programme of the same name, the column needs a value that tells them
+apart, such as a code, and `title_vars` the name to show:
+
+    mesos_df_from_data(
+      data,
+      mesos_vars = c(
+        "institution",
+        programme = "programme_code",
+        programme_by_subject = "programme_code"
+      ),
+      title_vars = c(programme = "programme_name", programme_by_subject = "programme_name"),
+      parent_vars = list(programme = c("institution", "campus"), programme_by_subject = "subject")
+    )
+
+gives the same programmes under their institution and campus, and under
+their subject area. A column is judged once, whatever the number of its
+names, so `groups` and `left_out` have its groups once.
 
 ## Versions
 
@@ -213,4 +266,22 @@ groups$groups
 #> 6    region North internal 2    2 1.00   TRUE                     <NA>
 #> 7    region South   public 3   10 0.30  FALSE  response rate below 50%
 #> 8    region South internal 3   10 0.30   TRUE                     <NA>
+
+# Classes under their school: the code tells them apart, the name is the
+# title, and each school gets a folder with its classes in it
+classes <- data.frame(
+  class = c("A-1", "A-1", "B-1", "B-1"),
+  name = "Class 1",
+  school = c("Ashby", "Ashby", "Brook", "Brook")
+)
+groups <- mesos_df_from_data(
+  classes, mesos_vars = "class", min_n = 2,
+  title_vars = c(class = "name"), parent_vars = list(class = "school")
+)
+groups$mesos_df
+#> $class
+#>   class  .title .level_1
+#> 1   A-1 Class 1    Ashby
+#> 2   B-1 Class 1    Brook
+#> 
 ```

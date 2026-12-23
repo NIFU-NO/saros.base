@@ -135,6 +135,66 @@ gives
 [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
 the folders of the groups to leave out of each.
 
+### Groups under the units they belong to
+
+A study programme belongs to a campus and an institution, and two
+institutions can each have a programme called Nursing.
+[`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+gives each group its parents with `parent_vars` and its title with
+`title_vars`, while the mesos variable holds a value that tells the
+groups apart, such as a code. The name of a mesos variable in
+`mesos_vars` names its folder, so one column can be set up twice, under
+two names:
+
+``` r
+
+groups <- saros.base::mesos_df_from_data(
+  data,
+  mesos_vars = c(
+    "institution",
+    programme = "programme_code",
+    programme_by_subject = "programme_code"
+  ),
+  title_vars = c(programme = "programme_name", programme_by_subject = "programme_name"),
+  parent_vars = list(programme = c("institution", "campus"), programme_by_subject = "subject")
+)
+
+setup <- saros.base::setup_mesos(
+  main_directory = "Reports/2025",
+  files_to_process = files,
+  mesos_df = groups$mesos_df
+)
+```
+
+The pages of a programme are then in
+`programme/<institution>/<campus>/<programme>/` and in
+`programme_by_subject/<subject>/<programme>/`. The folder of each parent
+has an index page that lists what is below it, and the `auto` sidebar of
+a website shows the tree. A folder name needs to be unique only among
+those of one parent, so Nursing gets the folder `Nursing` at each
+institution. Each group must have one title and one parent at each
+level, and the call stops on a group with none or more than one, and
+names it.
+
+The pages of the institutions, the programmes by subject and the
+programmes by institution now lie at different depths, and they share
+the source files of the chapters.
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+therefore writes the data paths from the folder of the Quarto project,
+which Quarto gives the pages while it renders, and stops when
+`main_directory` is in no Quarto project.
+
+With `versions`,
+[`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+leaves out the folder of a parent whose groups are all left out, in
+place of those groups.
+[`setup_access_restrictions()`](https://nifu-no.github.io/saros.base/dev/reference/setup_access_restrictions.md)
+takes the folder of a parent as any other folder: with
+`rel_path_base_to_parent_of_user_restricted_folder` set to the folder
+`programme` of the site and the folder `HVL` in
+`username_folder_matching_df`, the users of `HVL` get all the programmes
+of that institution.
+
 ### Showing the version
 
 The chapters can read the version from `Sys.getenv("QUARTO_PROFILE")`.

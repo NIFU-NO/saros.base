@@ -234,6 +234,44 @@ behave differently is listed here as it lands.
   the argument was left out without a word. The call stops before
   anything is written, as one that gives `nginx_dir` with a type other
   than `"nginx"` does, and says how to install 1.x.
+- Where the pages of the mesos groups lie at different depths,
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  write the data paths from the folder of the Quarto project, and stop
+  when `main_directory` is in none
+  ([\#338](https://github.com/NIFU-NO/saros.base/issues/338)). The pages
+  lie at different depths when `mesos_var_subfolder` gives some mesos
+  variables more folders than others, or when the groups of some have
+  parents ([\#338](https://github.com/NIFU-NO/saros.base/issues/338),
+  under New features). The pages share the source files, so a path from
+  the pages is right for the pages at one depth only. 1.x writes the
+  path for the pages that are the least far down, and warns about the
+  others ([\#329](https://github.com/NIFU-NO/saros.base/issues/329)).
+  The default of `read_syntax_replacement` now writes
+  `readRDS(fs::path(Sys.getenv("QUARTO_PROJECT_DIR", "."), "<folder>") / '`,
+  which is right from every page, as Quarto gives the folder of the
+  project while it renders. In the same way, the stub that leads on to a
+  source file outside `main_directory`
+  ([\#331](https://github.com/NIFU-NO/saros.base/issues/331)) includes
+  it with a path that starts with `/`, which Quarto takes from the
+  folder of the project. The functions stop before they write anything
+  when there is no `_quarto.yml` in `main_directory` or a folder above
+  it, when such a source file is outside the project, and when a source
+  file has a data path that starts with `../`, as a run for pages at one
+  depth writes: draft the chapter again, then run the function. A setup
+  whose pages lie at one depth gets the same paths as before, and a
+  `read_syntax_replacement` that you give is used as it is.
+- An element of `mesos_df` in
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md),
+  or of `mesos_groups` in
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md),
+  with a column whose name starts with a dot now stops the function,
+  unless the name is `.title` or `.level_1`, `.level_2` and so on
+  ([\#338](https://github.com/NIFU-NO/saros.base/issues/338)). These
+  names give the title and the parents of the groups. 1.x took the
+  second column as the abbreviations of the groups, whatever its name,
+  and left out the columns after it. Rename such a column.
 
 ### New features
 
@@ -429,6 +467,34 @@ behave differently is listed here as it lands.
   [`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
   turns both into the `leave_out` of
   [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md).
+- The mesos groups can be put under the units they belong to, such as
+  study programmes under their institution and campus
+  ([\#338](https://github.com/NIFU-NO/saros.base/issues/338)). In an
+  element of `mesos_df`, the columns `.level_1`, `.level_2` and so on
+  give the parents of each group, the outermost first, and `.title` its
+  title, while the first column holds a value that tells the groups
+  apart, such as a code, and a second column the abbreviations, as
+  before.
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  then put the pages of a group in `<name>/<parent>/<group>/`, where
+  `<name>` is the name of the element, and give the folder of each
+  parent an index page that lists what is below it. The `auto` sidebar
+  of a website shows the tree. A folder name needs to be unique only
+  among those of one parent, and one column can be set up twice under
+  two names, such as programmes by institution and by subject area.
+  [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+  makes such elements with the new arguments `title_vars` and
+  `parent_vars` and with names in `mesos_vars`, and stops on a group
+  with no title or parent, or with more than one. `folders` gives the
+  number of parents of each group in the new column `parent_levels`, and
+  [`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+  leaves out the folder of a parent whose groups are all left out, in
+  place of those groups. An element without the new columns is set up as
+  before. The pages then lie at different depths, and their data paths
+  are taken from the folder of the Quarto project (see Breaking
+  changes).
 
 ### Bug fixes
 
@@ -707,13 +773,14 @@ behave differently is listed here as it lands.
   `read_syntax_replacement` now has one `../` more for each folder in
   `mesos_var_subfolder`. Without a subfolder nothing changes, and
   neither does a value that you give yourself. Where
-  `mesos_var_subfolder` gives the mesos variables different depths, the
-  path can be right for only some of the pages, since they share the
-  source files. It then stays right for those that are the least far
-  down, and a warning names the other mesos variables. A source file
-  that an earlier version has changed still has the short path: draft
-  the chapter again, or add the missing `../` by hand, before you run
-  the function.
+  `mesos_var_subfolder` gives the mesos variables different depths, no
+  path from the pages is right for all of them, since they share the
+  source files, and the path is taken from the folder of the Quarto
+  project instead
+  ([\#338](https://github.com/NIFU-NO/saros.base/issues/338)). A source
+  file that an earlier version has changed still has the short path:
+  draft the chapter again, or add the missing `../` by hand, before you
+  run the function.
 - [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
   now adjusts the data paths in the source files, as
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
@@ -741,7 +808,9 @@ behave differently is listed here as it lands.
   stopped with `Include directive failed`, while the functions had
   finished without a warning. `main_directory` now gets a stub that
   leads on to such a file, and the data paths are counted from the
-  folder of the file. The files can be anywhere on the same drive. Up to
+  folder of the file. The files can be anywhere on the same drive, or in
+  the Quarto project where the pages lie at different depths
+  ([\#338](https://github.com/NIFU-NO/saros.base/issues/338)). Up to
   1.2.0 this worked for files one folder above `main_directory`; the fix
   for [\#212](https://github.com/NIFU-NO/saros.base/issues/212) in 1.3.0
   removed the stub that it needed. Projects from that time go on

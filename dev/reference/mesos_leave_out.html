@@ -84,7 +84,8 @@ not get it.</p>
 
 <dt id="arg-setup">setup<a class="anchor" aria-label="anchor" href="#arg-setup"></a></dt>
 <dd><p>The list that <code><a href="setup_mesos.html">setup_mesos()</a></code> or <code><a href="setup_mesos_structure.html">setup_mesos_structure()</a></code>
-returns, or its table <code>folders</code>.</p></dd>
+returns, or its table <code>folders</code>. A table without the column
+<code>parent_levels</code> has no parents.</p></dd>
 
 
 <dt id="arg-path">path<a class="anchor" aria-label="anchor" href="#arg-path"></a></dt>
@@ -107,6 +108,11 @@ it is given more groups than <code><a href="mesos_df_from_data.html">mesos_df_fr
 every version. The function stops when the two do not belong together: when
 a folder is of a group that <code>groups</code> does not have, or a group that gets a
 version has no folder.</p>
+<p>Where none of the groups of a parent gets a version (see the section
+Parents of <code><a href="setup_mesos.html">setup_mesos()</a></code>), the folder of the parent is left out in their
+place, so that its index page is not left with nothing to list. A group in
+two mesos variables of one column, such as programmes by institution and by
+subject area, is left out of both.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>

@@ -28,7 +28,8 @@ mesos_leave_out(groups, setup, path = ".")
   [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
   or
   [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
-  returns, or its table `folders`.
+  returns, or its table `folders`. A table without the column
+  `parent_levels` has no parents.
 
 - path:
 
@@ -54,6 +55,14 @@ makes when it is given more groups than
 kept, is left out of every version. The function stops when the two do
 not belong together: when a folder is of a group that `groups` does not
 have, or a group that gets a version has no folder.
+
+Where none of the groups of a parent gets a version (see the section
+Parents of
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)),
+the folder of the parent is left out in their place, so that its index
+page is not left with nothing to list. A group in two mesos variables of
+one column, such as programmes by institution and by subject area, is
+left out of both.
 
 ## See also
 

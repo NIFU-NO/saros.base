@@ -86,7 +86,9 @@ why, in a message for each mesos variable and in the tables <code>left_out</code
 <span>  min_n <span class="op">=</span> <span class="fl">1</span>,</span>
 <span>  min_rate <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  population <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  versions <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  versions <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  title_vars <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  parent_vars <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -102,16 +104,20 @@ why, in a message for each mesos variable and in the tables <code>left_out</code
 <dd><p>Character vector. The columns of <code>data</code> that are mesos
 variables. Each is a character or factor column, and its variable label,
 if any, is kept for <code><a href="setup_mesos.html">setup_mesos()</a></code>, which shows it as the name of the
-mesos variable.</p></dd>
+mesos variable. A name, such as <code>c(programme = "programme_code")</code>, names
+the element of <code>mesos_df</code> and the folder of the mesos variable, so a
+column can be in it more than once, under names of its own (see the
+section Parents). Without a name, both are the column.</p></dd>
 
 
 <dt id="arg-abbreviation-vars">abbreviation_vars<a class="anchor" aria-label="anchor" href="#arg-abbreviation-vars"></a></dt>
 <dd><p>Named character vector, or <code>NULL</code> (default). For a
 mesos variable whose groups have an abbreviation in <code>data</code>, which names
-the folder of the group, the name is the mesos variable and the value the
-column of the abbreviation, such as <code>c(school = "school_abbr")</code>. Each
-group must have one abbreviation. Mesos variables that are not named here
-get abbreviations made from the group names by <code><a href="setup_mesos.html">setup_mesos()</a></code>.</p></dd>
+the folder of the group, the name is the mesos variable, as named in
+<code>mesos_vars</code>, and the value the column of the abbreviation, such as
+<code>c(school = "school_abbr")</code>. Each group must have one abbreviation. Mesos
+variables that are not named here get abbreviations made from the group
+names, or their titles, by <code><a href="setup_mesos.html">setup_mesos()</a></code>.</p></dd>
 
 
 <dt id="arg-min-n">min_n<a class="anchor" aria-label="anchor" href="#arg-min-n"></a></dt>
@@ -133,7 +139,8 @@ that every group with enough respondents has a rate to meet. Needs
 
 <dt id="arg-population">population<a class="anchor" aria-label="anchor" href="#arg-population"></a></dt>
 <dd><p>The size of each group, for the response rate, or <code>NULL</code>
-(default). A list named by mesos variable of data frames, each with a
+(default). A list named by the column of the mesos variable, whatever its
+name in <code>mesos_vars</code>, of data frames, each with a
 column named like the mesos variable for the groups and a numeric column
 <code>size</code>, such as
 <code>list(school = data.frame(school = c("Ashby", "Brook"), size = c(40, 12)))</code>.
@@ -152,13 +159,32 @@ The names are the versions of <code><a href="render_versions.html">render_versio
 <code>min_n</code> takes 1, and one without <code>min_rate</code> has no rule by response rate.
 With <code>versions</code>, give <code>min_n</code> and <code>min_rate</code> in it, not as arguments.</p></dd>
 
+
+<dt id="arg-title-vars">title_vars<a class="anchor" aria-label="anchor" href="#arg-title-vars"></a></dt>
+<dd><p>Named character vector, or <code>NULL</code> (default). For a mesos
+variable whose groups have a title in another column of <code>data</code>, such as
+codes with a name each, the name is the mesos variable, as named in
+<code>mesos_vars</code>, and the value the column of the title, such as
+<code>c(programme = "programme_name")</code>. Each group must have one title.</p></dd>
+
+
+<dt id="arg-parent-vars">parent_vars<a class="anchor" aria-label="anchor" href="#arg-parent-vars"></a></dt>
+<dd><p>Named list, or <code>NULL</code> (default). For a mesos variable
+whose groups belong to other units, the name is the mesos variable, as
+named in <code>mesos_vars</code>, and the value the columns of <code>data</code> with the
+parents of each group, the top level first, such as
+<code>list(programme = c("institution", "campus"))</code>. Each group must have one
+value in each of these columns.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>A list with</p><dl><dt><code>mesos_df</code></dt>
 <dd><p>The list of data frames to pass to <code><a href="setup_mesos.html">setup_mesos()</a></code> as
-<code>mesos_df</code>, named by mesos variable. With <code>versions</code>, it has the groups
-that get at least one version.</p></dd>
+<code>mesos_df</code>, named as in <code>mesos_vars</code>. With <code>versions</code>, it has the
+groups that get at least one version. A mesos variable with a title,
+parents or a name of its own has the columns <code>.title</code> and <code>.level_1</code>,
+<code>.level_2</code> and so on.</p></dd>
 
 <dt><code>left_out</code></dt>
 <dd><p>A data frame of the groups that get no report, with
@@ -199,6 +225,32 @@ to 49 respondents at least 50%, and a group of 50 or more at least 30%. A
 group is judged by its own numbers alone, so what happens to one group, of
 the same mesos variable or of another, does not change what happens to
 the others.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="parents">Parents<a class="anchor" aria-label="anchor" href="#parents"></a></h2>
+
+
+<p>The groups of a mesos variable can belong to other units, such as
+programmes to an institution and a campus. With <code>parent_vars</code>, the element
+of <code>mesos_df</code> has a column for the parent at each level, and
+<code><a href="setup_mesos.html">setup_mesos()</a></code> puts the folder of each group in the folders of its
+parents. A group is still one value of its column, by which its pages are
+filtered, so it must have one parent at each level. Where two institutions
+have a programme of the same name, the column needs a value that tells them
+apart, such as a code, and <code>title_vars</code> the name to show:</p>
+<p></p><div class="sourceCode r"><pre><code><span><span class="fu"><a href="../reference/mesos_df_from_data.html">mesos_df_from_data</a></span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  mesos_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    <span class="st">"institution"</span>,</span>
+<span>    programme <span class="op">=</span> <span class="st">"programme_code"</span>,</span>
+<span>    programme_by_subject <span class="op">=</span> <span class="st">"programme_code"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  title_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>programme <span class="op">=</span> <span class="st">"programme_name"</span>, programme_by_subject <span class="op">=</span> <span class="st">"programme_name"</span><span class="op">)</span>,</span>
+<span>  parent_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>programme <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"institution"</span>, <span class="st">"campus"</span><span class="op">)</span>, programme_by_subject <span class="op">=</span> <span class="st">"subject"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre><p></p></div>
+<p>gives the same programmes under their institution and campus, and under
+their subject area. A column is judged once, whatever the number of its
+names, so <code>groups</code> and <code>left_out</code> have its groups once.</p>
     </div>
     <div class="section level2">
     <h2 id="versions">Versions<a class="anchor" aria-label="anchor" href="#versions"></a></h2>
@@ -269,6 +321,24 @@ version.</p>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6    region North internal 2    2 1.00   TRUE                     &lt;NA&gt;</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 7    region South   public 3   10 0.30  FALSE  response rate below 50%</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 8    region South internal 3   10 0.30   TRUE                     &lt;NA&gt;</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Classes under their school: the code tells them apart, the name is the</span></span></span>
+<span class="r-in"><span><span class="co"># title, and each school gets a folder with its classes in it</span></span></span>
+<span class="r-in"><span><span class="va">classes</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  class <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"A-1"</span>, <span class="st">"A-1"</span>, <span class="st">"B-1"</span>, <span class="st">"B-1"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  name <span class="op">=</span> <span class="st">"Class 1"</span>,</span></span>
+<span class="r-in"><span>  school <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"Ashby"</span>, <span class="st">"Ashby"</span>, <span class="st">"Brook"</span>, <span class="st">"Brook"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu">mesos_df_from_data</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">classes</span>, mesos_vars <span class="op">=</span> <span class="st">"class"</span>, min_n <span class="op">=</span> <span class="fl">2</span>,</span></span>
+<span class="r-in"><span>  title_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>class <span class="op">=</span> <span class="st">"name"</span><span class="op">)</span>, parent_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>class <span class="op">=</span> <span class="st">"school"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">groups</span><span class="op">$</span><span class="va">mesos_df</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $class</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   class  .title .level_1</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   A-1 Class 1    Ashby</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   B-1 Class 1    Brook</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

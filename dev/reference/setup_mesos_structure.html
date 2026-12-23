@@ -109,7 +109,9 @@ file needs a name of its own.</p></dd>
 <dd><p>A named list or data frame specifying the grouping structure.</p><ul><li><p>If a <strong>named list</strong>: names are mesos variable names, values are character
 vectors of group names. Example: <code>list(region = c("North", "South", "East"))</code></p></li>
 <li><p>If a <strong>data frame</strong>: Use the same format as <code><a href="setup_mesos.html">setup_mesos()</a></code> - a list of
-single-column data frames with optional variable labels.</p></li>
+single-column data frames with optional variable labels. The columns
+of the titles and parents of the groups, and the names of the list,
+work as in <code><a href="setup_mesos.html">setup_mesos()</a></code> (see its section Parents).</p></li>
 </ul></dd>
 
 
@@ -146,10 +148,15 @@ path that is right from its own folder, but the pages are rendered from the
 folders of the groups. The default makes such a path lead from the pages to
 the folder of the source file. When that is <code>main_directory</code>, it puts
 <code>../../</code> in front of it, and one more <code>../</code> for each folder in
-<code>mesos_var_subfolder</code>. It leaves absolute paths alone, as well as paths
+<code>mesos_var_subfolder</code> and for each level of parents. Where the pages of
+the mesos variables lie at different depths, it takes the path from the
+folder of the Quarto project, as <code><a href="setup_mesos.html">setup_mesos()</a></code> does (see its section
+Pages at different depths). It leaves absolute paths alone, as well as paths
 that start with <code>../</code> or <code>./</code>, so the function can be run again on the same
-files. It also leaves all paths alone in a project with
-<code>execute-dir: project</code>, where they are right as they are. Set
+files. Where the pages lie at different depths, a path that starts with
+<code>../</code> stops the function instead, as it is right for one depth only. It
+also leaves all paths alone in a project with <code>execute-dir: project</code>,
+where they are right as they are. Set
 <code>read_syntax_pattern = NULL</code> to leave the source files unchanged. A
 replacement of your own is one string, or one for each of
 <code>files_to_process</code>.</p></dd>
@@ -173,8 +180,8 @@ and the function says how many it left out of each mesos variable.
 <code>left_out</code> is a data frame of them, with the columns <code>mesos_var</code>,
 <code>group</code> (<code>NA</code>), <code>n</code> and <code>reason</code>, and no rows when nothing was left out.
 It also has <code>folders</code>, a data frame of the folder of each group, with
-the columns <code>mesos_var</code>, <code>group</code> and <code>folder</code>, as <code><a href="mesos_leave_out.html">mesos_leave_out()</a></code>
-takes it.</p>
+the columns <code>mesos_var</code>, <code>group</code>, <code>folder</code> and <code>parent_levels</code>, as
+<code><a href="mesos_leave_out.html">mesos_leave_out()</a></code> takes it.</p>
     </div>
 
     <div class="section level2">

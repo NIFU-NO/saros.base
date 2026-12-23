@@ -58,6 +58,10 @@ setup_mesos_structure(
   - If a **data frame**: Use the same format as
     [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md) -
     a list of single-column data frames with optional variable labels.
+    The columns of the titles and parents of the groups, and the names
+    of the list, work as in
+    [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+    (see its section Parents).
 
 - mesos_var_subfolder:
 
@@ -93,13 +97,19 @@ setup_mesos_structure(
   pages are rendered from the folders of the groups. The default makes
   such a path lead from the pages to the folder of the source file. When
   that is `main_directory`, it puts `../../` in front of it, and one
-  more `../` for each folder in `mesos_var_subfolder`. It leaves
-  absolute paths alone, as well as paths that start with `../` or `./`,
-  so the function can be run again on the same files. It also leaves all
-  paths alone in a project with `execute-dir: project`, where they are
-  right as they are. Set `read_syntax_pattern = NULL` to leave the
-  source files unchanged. A replacement of your own is one string, or
-  one for each of `files_to_process`.
+  more `../` for each folder in `mesos_var_subfolder` and for each level
+  of parents. Where the pages of the mesos variables lie at different
+  depths, it takes the path from the folder of the Quarto project, as
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  does (see its section Pages at different depths). It leaves absolute
+  paths alone, as well as paths that start with `../` or `./`, so the
+  function can be run again on the same files. Where the pages lie at
+  different depths, a path that starts with `../` stops the function
+  instead, as it is right for one depth only. It also leaves all paths
+  alone in a project with `execute-dir: project`, where they are right
+  as they are. Set `read_syntax_pattern = NULL` to leave the source
+  files unchanged. A replacement of your own is one string, or one for
+  each of `files_to_process`.
 
 - search:
 
@@ -120,7 +130,8 @@ left out, and the function says how many it left out of each mesos
 variable. `left_out` is a data frame of them, with the columns
 `mesos_var`, `group` (`NA`), `n` and `reason`, and no rows when nothing
 was left out. It also has `folders`, a data frame of the folder of each
-group, with the columns `mesos_var`, `group` and `folder`, as
+group, with the columns `mesos_var`, `group`, `folder` and
+`parent_levels`, as
 [`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
 takes it.
 
