@@ -159,7 +159,46 @@ create_directory_structure <- function(
   folder_structure <- yaml::read_yaml(structure_path)
   if (length(folder_structure) == 0) cli::cli_abort("{.arg structure_path} has a zero-length list structure: {.file {structure_path}}.")
 
+  folders <- directory_structure_folders(
+    folder_structure = folder_structure,
+    path = path,
+    numbering_prefix = numbering_prefix,
+    numbering_inheritance = numbering_inheritance,
+    word_separator = word_separator,
+    numbering_parent_child_separator = numbering_parent_child_separator,
+    numbering_name_separator = numbering_name_separator,
+    case = case,
+    replacement_list = replacement_list
+  )
+  # Print or create each folder
+  for (full_path in folders$path) {
+    if (create) {
+      if (!dir.exists(full_path)) {
+        dir.create(full_path, recursive = TRUE, showWarnings = FALSE)
+      }
+    } else {
+      cli::cli_inform(full_path)
+    }
+  }
+  invisible(folder_structure)
+}
 
+#' The folders of a folder structure
+#'
+#' @inheritParams create_directory_structure
+#' @param folder_structure List. The structure, as read from its YAML file.
+#' @return Data frame with a row for each folder, a folder before those in it:
+#'   `name`, as written in the structure, and `path`.
+#' @keywords internal
+directory_structure_folders <- function(folder_structure,
+                                        path,
+                                        numbering_prefix,
+                                        numbering_inheritance,
+                                        word_separator,
+                                        numbering_parent_child_separator,
+                                        numbering_name_separator,
+                                        case,
+                                        replacement_list) {
   if (numbering_prefix == "max_global") {
     max_folder_count_digits <- find_longest_list_length(folder_structure)
     max_folder_count_digits <- floor(log10(max_folder_count_digits)) + 1
@@ -171,8 +210,9 @@ create_directory_structure <- function(
   }
 
   counter <- 1
-  # Recursive function to traverse and create folders
-  create_folders_recursive <- function(folder_list, parent_path, parent_numbering = "") {
+  # Recursive function to traverse the folders
+  list_folders_recursive <- function(folder_list, parent_path, parent_numbering = "") {
+    out <- list()
     for (name in names(folder_list)) {
       # Apply naming conventions
       modified_name <- handle_naming_conventions(
@@ -202,28 +242,20 @@ create_directory_structure <- function(
       # Full path
       full_path <- file.path(parent_path, full_name)
 
-      # Print or create folder
-      if (create) {
-        if (!dir.exists(full_path)) {
-          dir.create(full_path, recursive = TRUE, showWarnings = FALSE)
-        }
-      } else {
-        cli::cli_inform(full_path)
-      }
+      out <- c(out, list(data.frame(name = name, path = full_path)))
 
       counter <- counter + 1
       # Recursive call for sub-folders
       if (is.list(folder_list[[name]])) {
-        create_folders_recursive(
+        out <- c(out, list_folders_recursive(
           folder_list = folder_list[[name]],
           parent_path = full_path,
           parent_numbering = numbering
-        )
+        ))
       }
     }
+    out
   }
 
-  # Start the folder creation process
-  create_folders_recursive(folder_list = folder_structure, parent_path = path)
-  invisible(folder_structure)
+  do.call(rbind, list_folders_recursive(folder_list = folder_structure, parent_path = path))
 }
