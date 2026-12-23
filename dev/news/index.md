@@ -408,6 +408,27 @@ behave differently is listed here as it lands.
   which then has to be run again.
   [`vignette("vig_31_render")`](https://nifu-no.github.io/saros.base/dev/articles/vig_31_render.md)
   describes it.
+- [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+  can also leave out a group by its response rate, and give each version
+  of a report rules of its own
+  ([\#337](https://github.com/NIFU-NO/saros.base/issues/337)).
+  `min_rate` gives the lowest response rate by the number of
+  respondents, such as 80% for a group of fewer than 20 and 50% for a
+  larger one, and `population` the size of each group, as the table that
+  `saros::makeme(hide_prop_denominator = )` takes. A group with
+  respondents and no size, or with more respondents than its size, stops
+  the call, which names it. `versions` gives each version its own
+  `min_n` and `min_rate`, and `mesos_df` then holds the groups that get
+  at least one version. The new table `groups` has a row for each group
+  and version, with the respondents, the size and the rate, whether the
+  group gets the version, and why not.
+  [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+  and
+  [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
+  return the folder of each group as `folders`, and the new
+  [`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+  turns both into the `leave_out` of
+  [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md).
 
 ### Bug fixes
 

@@ -171,7 +171,10 @@ wrote.</p></dd>
 <code>left_out</code>. A group name that is NA, empty or spaces alone is left out,
 and the function says how many it left out of each mesos variable.
 <code>left_out</code> is a data frame of them, with the columns <code>mesos_var</code>,
-<code>group</code> (<code>NA</code>), <code>n</code> and <code>reason</code>, and no rows when nothing was left out.</p>
+<code>group</code> (<code>NA</code>), <code>n</code> and <code>reason</code>, and no rows when nothing was left out.
+It also has <code>folders</code>, a data frame of the folder of each group, with
+the columns <code>mesos_var</code>, <code>group</code> and <code>folder</code>, as <code><a href="mesos_leave_out.html">mesos_leave_out()</a></code>
+takes it.</p>
     </div>
 
     <div class="section level2">

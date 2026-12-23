@@ -163,10 +163,12 @@ run wrote.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A list with <code>files_renamed</code>, which is <code>files_to_process</code>, and
+    <p>A list with <code>files_renamed</code>, which is <code>files_to_process</code>,
 <code>left_out</code>, a data frame of the rows of <code>mesos_df</code> that were left out,
 with the columns <code>mesos_var</code>, <code>group</code> (<code>NA</code>), <code>n</code> (the number of rows)
-and <code>reason</code>. It has no rows when nothing was left out.</p>
+and <code>reason</code>, and no rows when nothing was left out, and <code>folders</code>, a
+data frame of the folder of each group, with the columns <code>mesos_var</code>,
+<code>group</code> and <code>folder</code>, as <code><a href="mesos_leave_out.html">mesos_leave_out()</a></code> takes it.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

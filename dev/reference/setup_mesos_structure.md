@@ -119,7 +119,10 @@ takes) and `left_out`. A group name that is NA, empty or spaces alone is
 left out, and the function says how many it left out of each mesos
 variable. `left_out` is a data frame of them, with the columns
 `mesos_var`, `group` (`NA`), `n` and `reason`, and no rows when nothing
-was left out.
+was left out. It also has `folders`, a data frame of the folder of each
+group, with the columns `mesos_var`, `group` and `folder`, as
+[`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+takes it.
 
 ## Examples
 

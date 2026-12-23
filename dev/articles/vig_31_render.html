@@ -116,13 +116,47 @@
 </section><section class="level3"><h3 id="a-group-with-an-internal-report-and-no-public-one">A group with an internal report and no public one<a class="anchor" aria-label="anchor" href="#a-group-with-an-internal-report-and-no-public-one"></a>
 </h3>
 <p><code>leave_out</code> names, for each version, the folders of the project to leave out of it, such as the folder that <code><a href="../reference/setup_mesos.html">setup_mesos()</a></code> made for a group. The group then has pages in the internal version and none in the public one. A sidebar that lists the pages by name, rather than with <code>auto</code>, must leave them out too.</p>
+</section><section class="level3"><h3 id="which-groups-get-each-version">Which groups get each version<a class="anchor" aria-label="anchor" href="#which-groups-get-each-version"></a>
+</h3>
+<p><code><a href="../reference/mesos_df_from_data.html">mesos_df_from_data()</a></code> decides which mesos groups get a report, from their number of respondents and, given the size of each group, their response rate. With <code>versions</code>, each version has rules of its own:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/mesos_df_from_data.html">mesos_df_from_data</a></span><span class="op">(</span></span>
+<span>  <span class="va">data</span>,</span>
+<span>  mesos_vars <span class="op">=</span> <span class="st">"f_uni"</span>,</span>
+<span>  population <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>f_uni <span class="op">=</span> <span class="va">sizes</span><span class="op">)</span>,</span>
+<span>  versions <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>    public <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span></span>
+<span>      min_n <span class="op">=</span> <span class="fl">10</span>,</span>
+<span>      min_rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">20</span>, <span class="fl">50</span><span class="op">)</span>, rate <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.8</span>, <span class="fl">0.5</span>, <span class="fl">0.3</span><span class="op">)</span><span class="op">)</span></span>
+<span>    <span class="op">)</span>,</span>
+<span>    internal <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>min_n <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span>
+<span>  <span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">groups</span><span class="op">$</span><span class="va">groups</span></span>
+<span></span>
+<span><span class="va">setup</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/setup_mesos.html">setup_mesos</a></span><span class="op">(</span></span>
+<span>  main_directory <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
+<span>  files_to_process <span class="op">=</span> <span class="va">files</span>,</span>
+<span>  mesos_df <span class="op">=</span> <span class="va">groups</span><span class="op">$</span><span class="va">mesos_df</span></span>
+<span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
+<span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
+<span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>    public <span class="op">=</span> <span class="st">"C:/Users/me/AppData/Local/Saros/2025/public"</span>,</span>
+<span>    internal <span class="op">=</span> <span class="st">"C:/Users/me/AppData/Local/Saros/2025/internal"</span></span>
+<span>  <span class="op">)</span>,</span>
+<span>  leave_out <span class="op">=</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/mesos_leave_out.html">mesos_leave_out</a></span><span class="op">(</span><span class="va">groups</span>, <span class="va">setup</span>, path <span class="op">=</span> <span class="st">"Reports/2025"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><code>sizes</code> is a data frame with the groups in a column <code>f_uni</code> and their sizes in a column <code>size</code>, the table that <code>saros::makeme(hide_prop_denominator = )</code> takes. With these rules a group gets the public version with at least 10 respondents and a response rate of at least 80% when it has fewer than 20 respondents, 50% when it has 20 to 49, and 30% when it has 50 or more. It gets the internal version with at least 3 respondents. A group with respondents and no size, or with more respondents than its size, stops the call, which names it.</p>
+<p><code>groups$groups</code> has a row for each group and version, with the number of respondents, the size and the rate, whether the group gets the version and, if not, why. <code><a href="../reference/setup_mesos.html">setup_mesos()</a></code> makes pages for every group that gets at least one version, and <code><a href="../reference/mesos_leave_out.html">mesos_leave_out()</a></code> gives <code><a href="../reference/render_versions.html">render_versions()</a></code> the folders of the groups to leave out of each.</p>
 </section><section class="level3"><h3 id="showing-the-version">Showing the version<a class="anchor" aria-label="anchor" href="#showing-the-version"></a>
 </h3>
 <p>The chapters can read the version from <code>Sys.getenv("QUARTO_PROFILE")</code>. To show it in the report, so that a file passed on can be recognised, give the version a profile file next to <code>_quarto.yml</code>. With this <code>_quarto-internal.yml</code>, every page of the internal version has a banner:</p>
-<div class="sourceCode" id="cb2"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
+<div class="sourceCode" id="cb3"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
 <p>A version without such a file looks like the others.</p>
 </section><section class="level3"><h3 id="access-restrictions">Access restrictions<a class="anchor" aria-label="anchor" href="#access-restrictions"></a>
 </h3>

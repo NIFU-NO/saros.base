@@ -106,7 +106,11 @@ setup_mesos(
 
 ## Value
 
-A list with `files_renamed`, which is `files_to_process`, and
-`left_out`, a data frame of the rows of `mesos_df` that were left out,
-with the columns `mesos_var`, `group` (`NA`), `n` (the number of rows)
-and `reason`. It has no rows when nothing was left out.
+A list with `files_renamed`, which is `files_to_process`, `left_out`, a
+data frame of the rows of `mesos_df` that were left out, with the
+columns `mesos_var`, `group` (`NA`), `n` (the number of rows) and
+`reason`, and no rows when nothing was left out, and `folders`, a data
+frame of the folder of each group, with the columns `mesos_var`, `group`
+and `folder`, as
+[`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+takes it.

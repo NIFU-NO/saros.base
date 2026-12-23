@@ -49,14 +49,16 @@ The only functions you will probably use, in the order listed
 - [`read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md)
   : Read the Display Rules of a Report
 - [`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
-  : Mesos groups from the data, leaving out groups with too few
-  respondents
+  : Mesos groups from the data, by the number of respondents and the
+  response rate
 - [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
   : Simply create qmd-files and yml-files for mesos reports
 - [`setup_mesos_structure()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.md)
   : Create directory structure for mesos reports (improved version)
 - [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
   : Render the Versions of a Report
+- [`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+  : Folders to leave out of each version of a report
 
 ## Post-processing tools (possibly movin to a Quarto extension at a later stage)
 

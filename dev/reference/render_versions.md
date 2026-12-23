@@ -110,8 +110,11 @@ on the folder again after each render, before it is published.
 `leave_out` removes folders from the copy of a version before it is
 rendered, such as the folder that
 [`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
-made for a mesos group that gets an internal report and no public one. A
-sidebar that lists its pages by name, rather than with `auto`, must
+made for a mesos group that gets an internal report and no public one.
+[`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+gives these folders for the groups of
+[`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md).
+A sidebar that lists its pages by name, rather than with `auto`, must
 leave them out too.
 
 ## Examples

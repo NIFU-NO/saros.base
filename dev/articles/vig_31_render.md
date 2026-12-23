@@ -76,6 +76,65 @@ made for a group. The group then has pages in the internal version and
 none in the public one. A sidebar that lists the pages by name, rather
 than with `auto`, must leave them out too.
 
+### Which groups get each version
+
+[`mesos_df_from_data()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_df_from_data.md)
+decides which mesos groups get a report, from their number of
+respondents and, given the size of each group, their response rate. With
+`versions`, each version has rules of its own:
+
+``` r
+
+groups <- saros.base::mesos_df_from_data(
+  data,
+  mesos_vars = "f_uni",
+  population = list(f_uni = sizes),
+  versions = list(
+    public = list(
+      min_n = 10,
+      min_rate = data.frame(n = c(1, 20, 50), rate = c(0.8, 0.5, 0.3))
+    ),
+    internal = list(min_n = 3)
+  )
+)
+groups$groups
+
+setup <- saros.base::setup_mesos(
+  main_directory = "Reports/2025",
+  files_to_process = files,
+  mesos_df = groups$mesos_df
+)
+
+saros.base::render_versions(
+  path = "Reports/2025",
+  output_dirs = c(
+    public = "C:/Users/me/AppData/Local/Saros/2025/public",
+    internal = "C:/Users/me/AppData/Local/Saros/2025/internal"
+  ),
+  leave_out = saros.base::mesos_leave_out(groups, setup, path = "Reports/2025")
+)
+```
+
+`sizes` is a data frame with the groups in a column `f_uni` and their
+sizes in a column `size`, the table that
+`saros::makeme(hide_prop_denominator = )` takes. With these rules a
+group gets the public version with at least 10 respondents and a
+response rate of at least 80% when it has fewer than 20 respondents, 50%
+when it has 20 to 49, and 30% when it has 50 or more. It gets the
+internal version with at least 3 respondents. A group with respondents
+and no size, or with more respondents than its size, stops the call,
+which names it.
+
+`groups$groups` has a row for each group and version, with the number of
+respondents, the size and the rate, whether the group gets the version
+and, if not, why.
+[`setup_mesos()`](https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.md)
+makes pages for every group that gets at least one version, and
+[`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
+gives
+[`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
+the folders of the groups to leave out of each.
+
 ### Showing the version
 
 The chapters can read the version from `Sys.getenv("QUARTO_PROFILE")`.
