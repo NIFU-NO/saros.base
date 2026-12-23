@@ -58,43 +58,117 @@ search_and_replace_files <- function(
     files
 }
 
+# Helper: The number of levels of parents of an element of `mesos_df` (GH #338)
+#
+# The columns `.level_1`, `.level_2`, ... give the parents of each group. An
+# element that is not a data frame, as `mesos_groups` of
+# setup_mesos_structure() can have, has none.
+mesos_levels <- function(mesos_df_entry) {
+    if (!is.data.frame(mesos_df_entry)) {
+        return(0L)
+    }
+    sum(grepl("^\\.level_[0-9]+$", names(mesos_df_entry)))
+}
+
 # Helper: How far below `main_directory` the pages of each mesos variable are
 #
-# One folder for the variable, one for each folder in `mesos_var_subfolder`, and
-# one for the group. `mesos_df` has one element per mesos variable.
+# One folder for the variable, one for each folder in `mesos_var_subfolder`, one
+# for each level of parents, and one for the group. `mesos_df` has one element
+# per mesos variable.
 mesos_page_depths <- function(mesos_df, mesos_var_subfolder) {
     vapply(
         seq_along(mesos_df),
-        function(j) 2L + length(process_mesos_subfolders(mesos_var_subfolder, j)),
+        function(j) {
+            2L + length(process_mesos_subfolders(mesos_var_subfolder, j)) +
+                mesos_levels(mesos_df[[j]])
+        },
         integer(1)
     )
 }
 
-# Helper: The way from a page up to `main_directory`
+# Helper: Do the pages lie at more than one depth?
 #
-# `mesos_var_subfolder` can differ between the mesos variables, but they share
-# the source files and the stubs in `main_directory`, and each of those holds
-# one path. It is then right for the pages that are the least far down, and
-# warn_mesos_page_depths() names the others (GH #329).
+# The mesos variables share the source files and the stubs in `main_directory`,
+# and each of those holds one path. A path from the pages can then be right for
+# one depth only (GH #329), so the paths are taken from the folder of the Quarto
+# project instead (GH #338).
+mesos_depths_differ <- function(mesos_df, mesos_var_subfolder) {
+    length(unique(mesos_page_depths(mesos_df, mesos_var_subfolder))) > 1L
+}
+
+# Helper: The way from a page up to `main_directory`, where all pages lie at
+# the same depth
 path_up_from_mesos_page <- function(mesos_df, mesos_var_subfolder) {
     depths <- mesos_page_depths(mesos_df, mesos_var_subfolder)
     strrep("../", if (length(depths) > 0) min(depths) else 2L)
 }
 
-# Helper: Warn when one path cannot be right for all pages (GH #329)
+# Helper: How 1.x set up pages at different depths, for the stops that
+# replace it (GH #338)
+mesos_depths_1x_hint <- function() {
+    "saros.base 1.x wrote paths that are right for the pages at one depth only, and warned about the others. To stay on the 1.x line instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+}
+
+# Helper: The folder of the Quarto project that `main_directory` is in
 #
-# `files` are the names of the files that hold such a path.
-warn_mesos_page_depths <- function(files, mesos_df, mesos_var_subfolder) {
-    depths <- mesos_page_depths(mesos_df, mesos_var_subfolder)
-    if (length(files) == 0L || length(unique(depths)) < 2L) {
-        return(invisible())
+# For the paths that pages at different depths share. Quarto renders a page of
+# the project with `QUARTO_PROJECT_DIR` set to this folder, and reads an
+# include that starts with `/` from it.
+mesos_project_root <- function(main_directory, call = rlang::caller_env()) {
+    main <- canonical_path(if (has_main_directory(main_directory)) fs::path_join(main_directory) else ".")
+    root <- find_quarto_project_root(fs::path(main))
+    if (is.null(root)) {
+        cli::cli_abort(c(
+            "The pages of the mesos variables lie at different depths, so the paths they share are taken from the folder of the Quarto project, and {.path {main}} is in none.",
+            "i" = "Set up {.arg main_directory} in the folder of a Quarto project, which has a {.file _quarto.yml}, or put the pages of every mesos variable at the same depth.",
+            "i" = mesos_depths_1x_hint()
+        ), call = call)
     }
-    mesos_vars <- vapply(mesos_df, function(.x) names(.x)[1], character(1))
-    cli::cli_warn(c(
-        "The mesos variables have their pages at different depths, but share the source files.",
-        "x" = "The pages of {.val {mesos_vars[depths > min(depths)]}} will not render: the paths in {.file {files}} are right for {.val {mesos_vars[depths == min(depths)]}}.",
-        "i" = "Use as many folders in {.arg mesos_var_subfolder} for every mesos variable."
-    ))
+    canonical_path(root)
+}
+
+# Helper: The way from the folder of the Quarto project to the folder of each
+# source file, "." for the folder itself
+path_from_mesos_project <- function(files_to_process, root) {
+    folders <- vapply(dirname(files_to_process), canonical_path, character(1), USE.NAMES = FALSE)
+    as.character(fs::path_rel(folders, start = root))
+}
+
+# Helper: The data path of each source file, from the folder of the Quarto
+# project, for pages at different depths (GH #338)
+#
+# Only the start of the call is replaced, so the path that follows has to be
+# joined to the folder by an operator: `/` of fs. Outside of Quarto, the path is
+# taken from the working directory.
+project_read_syntax_replacement <- function(files_to_process, main_directory,
+                                            call = rlang::caller_env()) {
+    # Stops for source files on another drive, as from the pages.
+    path_to_mesos_sources(files_to_process, main_directory)
+    way <- path_from_mesos_project(files_to_process, mesos_project_root(main_directory, call))
+    way <- gsub("\\", "\\\\", way, fixed = TRUE)
+    way <- gsub("\"", "\\\"", way, fixed = TRUE)
+    folder <- ifelse(way == ".", "", paste0(", \"", way, "\""))
+    code <- paste0("readRDS(fs::path(Sys.getenv(\"QUARTO_PROJECT_DIR\", \".\")", folder, ") / '")
+    # A backslash or a dollar sign means something in the replacement of a regex.
+    gsub("([\\\\$])", "\\\\\\1", code)
+}
+
+# Helper: Refuse a data path from the folder of the pages, where the pages lie
+# at different depths
+#
+# An earlier run, for pages at one depth, writes `../` in front of the data
+# paths. Such a path is right for one depth only, and the path from the folder
+# of the project would be put in front of it.
+check_paths_from_pages <- function(files_to_process, call = rlang::caller_env()) {
+    has_path <- files_with_match(files_to_process, "readRDS\\('\\.\\./")
+    if (length(has_path) > 0) {
+        cli::cli_abort(c(
+            "The pages of the mesos variables lie at different depths, so a data path from the folder of the pages cannot be right for all of them.",
+            "x" = "{.file {has_path}} {?has a data path/have data paths} that start{?s/} with {.code ../}, as an earlier run writes for pages at one depth.",
+            "i" = "Draft the chapters again, or write the data paths from the folder of the source files. They are then taken from the folder of the Quarto project.",
+            "i" = mesos_depths_1x_hint()
+        ), call = call)
+    }
 }
 
 # Helper: The names of the files with a text that `pattern` matches
@@ -163,8 +237,15 @@ path_to_mesos_sources <- function(files_to_process, main_directory) {
 # `main_directory` and from there to the folder of the source file. A folder
 # name can hold characters that mean something in the R string (a quote) or in
 # the replacement of a regex (a dollar sign, a backslash).
+#
+# Where the pages lie at different depths, the path is taken from the folder of
+# the Quarto project instead.
 default_read_syntax_replacement <- function(files_to_process, main_directory,
-                                            mesos_df, mesos_var_subfolder) {
+                                            mesos_df, mesos_var_subfolder,
+                                            call = rlang::caller_env()) {
+    if (mesos_depths_differ(mesos_df, mesos_var_subfolder)) {
+        return(project_read_syntax_replacement(files_to_process, main_directory, call = call))
+    }
     way <- path_to_mesos_sources(files_to_process, main_directory)
     way <- gsub("'", "\\'", way, fixed = TRUE)
     way <- gsub("([\\\\$])", "\\\\\\1", way)
@@ -211,18 +292,32 @@ main_directory_stubs <- function(files_to_process, main_directory, mesos_df,
                                  mesos_var_subfolder, prefix, suffix) {
     way <- path_to_mesos_sources(files_to_process, main_directory)
     names <- mesos_names_in_main(files_to_process, main_directory)
-    up <- path_up_from_mesos_page(mesos_df, mesos_var_subfolder)
+    needs_stub <- !(way == "" & names == basename(files_to_process))
+    target <- paste0(path_up_from_mesos_page(mesos_df, mesos_var_subfolder), way, basename(files_to_process))
+    # Pages at different depths share these stubs, so the include is read from
+    # the folder of the Quarto project, as one that starts with `/` is (GH #338).
+    if (any(needs_stub) && mesos_depths_differ(mesos_df, mesos_var_subfolder)) {
+        from_root <- path_from_mesos_project(files_to_process, mesos_project_root(main_directory))
+        outside <- needs_stub & (from_root == ".." | startsWith(from_root, "../"))
+        if (any(outside)) {
+            cli::cli_abort(c(
+                "The pages of the mesos variables lie at different depths, so they include {.arg files_to_process} from the folder of the Quarto project, and these files are not in it: {.file {files_to_process[outside]}}.",
+                "i" = "Keep the files in the folder of the project.",
+                "i" = mesos_depths_1x_hint()
+            ))
+        }
+        target <- paste0("/", ifelse(from_root == ".", "", paste0(from_root, "/")), basename(files_to_process))
+    }
     stubs <- data.frame(
         path = if (has_main_directory(main_directory)) {
             as.character(fs::path(fs::path_join(main_directory), names))
         } else {
             names
         },
-        content = paste0(prefix, up, way, basename(files_to_process), suffix),
+        content = paste0(prefix, target, suffix),
         source = files_to_process,
         stringsAsFactors = FALSE
     )
-    needs_stub <- !(way == "" & names == basename(files_to_process))
 
     # A double quote would end the path in the include. A backslash, which can
     # be part of a name on Linux and macOS, is read as a separator by fs, so it
@@ -529,20 +624,47 @@ create_includes_content_path_df <-
     }
 
 
+# `mesos_var` is the folder of each page. With `listing`, a glob from that
+# folder, the page lists the pages that the glob finds as Quarto renders the
+# project, so that a page that a version leaves out is not listed (GH #338).
+# Quarto's `*` also finds the pages further down, which are left out.
 create_index_qmd <- function(
   main_directory = character(),
   mesos_var = character(),
-  mesos_var_pretty = character()
+  mesos_var_pretty = character(),
+  listing = NULL
 ) {
     if (length(mesos_var) != length(mesos_var_pretty)) cli::cli_abort("mesos_var and mesos_var_pretty must be of same length.")
     for (i in seq_along(mesos_var)) {
-        contents <- add_yaml_fences(yaml::as.yaml(list(title = mesos_var_pretty[i])))
+        front <- list(title = mesos_var_pretty[i])
+        if (!is.null(listing)) {
+            front$listing <- list(
+                contents = list(listing[i], paste0("!", sub("/[^/]*$", "/*/**", listing[i]))),
+                type = "table", fields = list("title"),
+                sort = "title", `sort-ui` = FALSE, `filter-ui` = FALSE
+            )
+        }
+        contents <- add_yaml_fences(as_yaml_text(front))
         # Trailing newline: without it readLines() and other text tools warn
         # about an "incomplete final line".
         cat(contents, "\n", sep = "", file = fs::path_join(c(main_directory, mesos_var[i], "index.qmd")))
     }
 }
 
+# Helper: YAML with `true` and `false`, as write_metadata_file() writes it
+as_yaml_text <- function(x) {
+    yaml::as.yaml(x, handlers = list(logical = function(x) {
+        out <- ifelse(x, "true", "false")
+        class(out) <- "verbatim"
+        out
+    }))
+}
+
+# `mesos_var` is the folder of the mesos variable. `mesos_groups` are the
+# values of `params$mesos_group`, and `group_folders` the folders of the groups
+# from the folder of the mesos variable and its subfolders, which hold the
+# folders of their parents (GH #338). `parent_titles` has the titles of the
+# parents of each group, for the subtitle.
 create_metadata_yml <- function(main_directory = character(),
                                 mesos_var = character(),
                                 mesos_var_pretty = character(),
@@ -550,7 +672,10 @@ create_metadata_yml <- function(main_directory = character(),
                                 mesos_groups_pretty,
                                 mesos_groups_abbr,
                                 subtitle_separator = " - ",
-                                search = TRUE) {
+                                search = TRUE,
+                                mesos_groups = mesos_groups_pretty,
+                                group_folders = mesos_groups_abbr,
+                                parent_titles = NULL) {
     if (length(mesos_groups_pretty) != length(mesos_groups_abbr)) cli::cli_abort("{.arg mesos_groups_pretty} must be of same length as {.arg mesos_groups_abbr}")
     ###
     main_dir <- if (is.null(main_directory)) character() else main_directory
@@ -558,18 +683,21 @@ create_metadata_yml <- function(main_directory = character(),
     base_path <- fs::path_join(stringi::stri_remove_empty_na(c(main_dir, mesos_var, mesos_var_subfolder)))
 
 
-    lapply(mesos_groups_pretty, function(mesos_group_pretty) {
-        out <- list(params = list(mesos_group = mesos_group_pretty))
+    lapply(seq_along(mesos_groups_pretty), function(i) {
+        out <- list(params = list(mesos_group = mesos_groups[i]))
         if (rlang::is_string(subtitle_separator)) {
-            out$title <- mesos_group_pretty
-            out$subtitle <- paste(c(basename(main_dir), mesos_var_pretty, mesos_group_pretty), collapse = subtitle_separator)
+            out$title <- mesos_groups_pretty[i]
+            out$subtitle <- paste(
+                c(basename(main_dir), mesos_var_pretty, parent_titles[[i]], mesos_groups_pretty[i]),
+                collapse = subtitle_separator
+            )
         }
         if (!search) {
             out$search <- FALSE
         }
         out
     }) |>
-        stats::setNames(nm = fs::path(base_path, mesos_groups_abbr, "_metadata.yml"))
+        stats::setNames(nm = fs::path(base_path, group_folders, "_metadata.yml"))
 }
 
 
@@ -624,15 +752,74 @@ validate_mesos_groups_abbr <- function(mesos_var,
     invisible(mesos_groups_abbr)
 }
 
-# Helper: Extract mesos variable metadata from data frame
-extract_mesos_metadata <- function(mesos_df_entry) {
+# Helper: The columns of an element of `mesos_df` (GH #338)
+#
+# The first column holds the groups. A column whose name starts with a dot is
+# `.title`, the title of each group, or one of `.level_1`, `.level_2`, ..., its
+# parents, the top level first. The second column gives the abbreviations,
+# unless its name starts with a dot.
+mesos_entry_columns <- function(mesos_df_entry) {
     mesos_var <- names(mesos_df_entry)[1]
+    others <- names(mesos_df_entry)[-1]
+    dotted <- others[startsWith(others, ".")]
+    level_cols <- dotted[grepl("^\\.level_[0-9]+$", dotted)]
+    # paste0() would give ".level_" for no levels.
+    levels <- sprintf(".level_%d", seq_along(level_cols))
+    unknown <- setdiff(dotted, c(".title", level_cols))
+    if (length(unknown) > 0) {
+        cli::cli_abort(c(
+            "The groups of {.var {mesos_var}} have {cli::qty(length(unknown))}{?a column/columns} {.val {unknown}}, which setup_mesos() does not know.",
+            "i" = "A column whose name starts with a dot is {.code .title}, or {.code .level_1}, {.code .level_2} and so on for the parents.",
+            "i" = "saros.base 1.x took the second column as the abbreviations of the groups, whatever its name. To stay on the 1.x line instead, install it with {.code pak::pak(\"NIFU-NO/saros.base@v1\")}."
+        ))
+    }
+    if (anyDuplicated(dotted) || !setequal(level_cols, levels)) {
+        cli::cli_abort(c(
+            "The parents of the groups of {.var {mesos_var}} must be in {.code .level_1}, {.code .level_2} and so on, each once and with no number left out.",
+            "x" = "It has {.val {dotted}}."
+        ))
+    }
+    list(
+        has_abbr = length(others) > 0 && !startsWith(others[1], "."),
+        has_title = ".title" %in% dotted,
+        levels = levels,
+        is_tree = length(dotted) > 0
+    )
+}
+
+# Helper: Names that are unique as folders, where Windows and macOS see `A`
+# and `a` as one
+unique_folder_names <- function(x, sep = "_") {
+    out <- x
+    for (i in seq_along(out)) {
+        k <- 0L
+        while (same_file_key(out[i]) %in% same_file_key(out[seq_len(i - 1L)])) {
+            k <- k + 1L
+            out[i] <- paste0(x[i], sep, k)
+        }
+    }
+    out
+}
+
+# Helper: Extract mesos variable metadata from data frame
+#
+# `folder` is the name of the element in `mesos_df`. It names the folder of an
+# element that has `.title` or parents (GH #338), so that two such elements can
+# have the groups of one column. Any other element is in the folder of its
+# column, as before.
+extract_mesos_metadata <- function(mesos_df_entry, folder = NULL) {
+    mesos_var <- names(mesos_df_entry)[1]
+    columns <- mesos_entry_columns(mesos_df_entry)
     # get_raw_labels() returns NA_character_ for an unlabelled column, never
     # NULL, so an is.null() guard here never fired: the display name stayed NA
     # and yaml::as.yaml() wrote it out as `.na.character` -- visible as the
     # title of <mesos_var>/index.qmd. Fall back to the column name instead.
+    #
+    # An element with a title or parents falls back to its folder, which tells
+    # two such elements of one column apart (GH #338).
     mesos_var_pretty <- unname(get_raw_labels(mesos_df_entry, col_pos = 1))
-    if (length(mesos_var_pretty) != 1 || is.na(mesos_var_pretty) || !nzchar(mesos_var_pretty)) {
+    no_label <- length(mesos_var_pretty) != 1 || is.na(mesos_var_pretty) || !nzchar(mesos_var_pretty)
+    if (no_label) {
         mesos_var_pretty <- mesos_var
     }
 
@@ -652,11 +839,37 @@ extract_mesos_metadata <- function(mesos_df_entry) {
     # setup_mesos() reports those rows, counting them with the same test (GH
     # #211). The abbreviation column is indexed by that same mask rather than
     # filtered on its own, so the row's abbreviation goes with the row.
-    mesos_groups_pretty <- as.character(mesos_df_entry[[1]])
-    keep <- !is_no_group_name(mesos_groups_pretty)
-    mesos_groups_pretty <- mesos_groups_pretty[keep]
+    #
+    # The group is the value in the data, `params$mesos_group`. Its title is
+    # the same value, unless the element has `.title`.
+    mesos_groups <- as.character(mesos_df_entry[[1]])
+    keep <- !is_no_group_name(mesos_groups)
+    mesos_groups <- mesos_groups[keep]
+    mesos_groups_pretty <- if (columns$has_title) {
+        as.character(mesos_df_entry[[".title"]])[keep]
+    } else {
+        mesos_groups
+    }
+    parents <- do.call(cbind, c(
+        list(matrix(character(), nrow = length(mesos_groups), ncol = 0L)),
+        lapply(columns$levels, function(.x) as.character(mesos_df_entry[[.x]])[keep])
+    ))
+    if (columns$is_tree) {
+        validate_mesos_tree(mesos_var, mesos_groups, mesos_groups_pretty, parents)
+        folder <- mesos_tree_folder(folder, mesos_var)
+        if (no_label) mesos_var_pretty <- folder
+    } else {
+        folder <- mesos_var
+    }
+    parent_folders <- mesos_parent_folders(parents)
+    # The parents of each group, as one string, to tell them apart.
+    parent_key <- if (ncol(parents) == 0L) {
+        rep("", length(mesos_groups))
+    } else {
+        apply(parents, 1, paste, collapse = "\r")
+    }
 
-    if (ncol(mesos_df_entry) >= 2 && !is.null(mesos_df_entry[[2]])) {
+    if (columns$has_abbr) {
         # A missing abbreviation is a fault to be reported, not a row to drop --
         # dropping it is what shortened the column in the first place. Both
         # spellings of "absent" become "" so that validate_mesos_groups_abbr()
@@ -672,22 +885,122 @@ extract_mesos_metadata <- function(mesos_df_entry) {
         # absent column means "generate them".
         mesos_groups_abbr <- as.character(mesos_df_entry[[2]])[keep]
         mesos_groups_abbr[is.na(mesos_groups_abbr)] <- ""
-    } else {
+    } else if (!columns$is_tree) {
         mesos_groups_abbr <- filename_sanitizer(mesos_groups_pretty, max_chars = 12, accept_hyphen = TRUE, make_unique = TRUE)
+    } else {
+        # A folder needs a name of its own among the groups of the same parent
+        # only.
+        mesos_groups_abbr <- filename_sanitizer(mesos_groups_pretty, max_chars = 12, accept_hyphen = TRUE, make_unique = FALSE)
+        for (key in unique(parent_key)) {
+            these <- parent_key == key
+            mesos_groups_abbr[these] <- unique_folder_names(mesos_groups_abbr[these])
+        }
     }
 
-    validate_mesos_groups_abbr(
-        mesos_var = mesos_var,
-        mesos_groups_pretty = mesos_groups_pretty,
-        mesos_groups_abbr = mesos_groups_abbr
-    )
+    for (key in unique(parent_key)) {
+        these <- parent_key == key
+        validate_mesos_groups_abbr(
+            mesos_var = if (nzchar(key)) {
+                paste0(mesos_var, ", under ", paste(parents[which(these)[1], ], collapse = " / "))
+            } else {
+                mesos_var
+            },
+            mesos_groups_pretty = mesos_groups_pretty[these],
+            mesos_groups_abbr = mesos_groups_abbr[these]
+        )
+    }
+    # Every group of an element without parents in one call, as before.
+    if (length(parent_key) == 0L) {
+        validate_mesos_groups_abbr(mesos_var, mesos_groups_pretty, mesos_groups_abbr)
+    }
 
     list(
         mesos_var = mesos_var,
         mesos_var_pretty = mesos_var_pretty,
         mesos_groups_pretty = mesos_groups_pretty,
-        mesos_groups_abbr = mesos_groups_abbr
+        mesos_groups_abbr = mesos_groups_abbr,
+        folder = folder,
+        mesos_groups = mesos_groups,
+        parents = parents,
+        parent_folders = parent_folders,
+        # The folder of each group, from the folder of the mesos variable and
+        # its subfolders.
+        group_folders = as.character(fs::path_join(lapply(seq_along(mesos_groups), function(i) {
+            c(parent_folders[i, ], mesos_groups_abbr[i])
+        }))),
+        is_tree = columns$is_tree
     )
+}
+
+# Helper: Check the groups of an element of `mesos_df` with `.title` or
+# parents (GH #338)
+#
+# A group is one value in the data, so it has one row, one title and one
+# parent at each level.
+validate_mesos_tree <- function(mesos_var, mesos_groups, mesos_groups_pretty, parents) {
+    twice <- unique(mesos_groups[duplicated(mesos_groups)])
+    if (length(twice) > 0) {
+        cli::cli_abort(c(
+            "Each group of {.var {mesos_var}} must have one row, as it has a title or parents of its own.",
+            "x" = "{.val {twice}} {?has/have} more than one."
+        ))
+    }
+    no_title <- is_no_group_name(mesos_groups_pretty)
+    if (any(no_title)) {
+        cli::cli_abort(c(
+            "Every group of {.var {mesos_var}} needs a title in {.code .title}.",
+            "x" = "{.val {mesos_groups[no_title]}} {?has/have} none."
+        ))
+    }
+    no_parent <- matrix(is_no_group_name(parents), nrow = nrow(parents))
+    no_parent <- rowSums(no_parent) > 0
+    if (any(no_parent)) {
+        cli::cli_abort(c(
+            "Every group of {.var {mesos_var}} needs a parent at each level.",
+            "x" = "{.val {mesos_groups[no_parent]}} {?has/have} a parent that is missing, empty or spaces alone."
+        ))
+    }
+}
+
+# Helper: The folder of an element of `mesos_df` with `.title` or parents: its
+# name, or the name of its column
+mesos_tree_folder <- function(folder, mesos_var) {
+    if (!rlang::is_string(folder) || is.na(folder) || !nzchar(folder)) {
+        return(mesos_var)
+    }
+    if (grepl("[/\\\\]", folder) || folder %in% c(".", "..")) {
+        cli::cli_abort(c(
+            "The names of {.arg mesos_df} name the folders of the mesos variables, so a name cannot be a path.",
+            "x" = "{.val {folder}} is one."
+        ))
+    }
+    folder
+}
+
+# Helper: The folders of the parents of each group (GH #338)
+#
+# `parents` has a row for each group and a column for each level, the top level
+# first. A parent is named by its value, and has a folder of its own among
+# those of the same parent above it. Groups with the same parents have the same
+# folders.
+mesos_parent_folders <- function(parents) {
+    folders <- parents
+    for (level in seq_len(ncol(parents))) {
+        above <- if (level == 1L) {
+            rep("", nrow(parents))
+        } else {
+            apply(parents[, seq_len(level - 1L), drop = FALSE], 1, paste, collapse = "\r")
+        }
+        for (key in unique(above)) {
+            these <- above == key
+            values <- unique(parents[these, level])
+            names <- unique_folder_names(filename_sanitizer(
+                values, max_chars = 12, accept_hyphen = TRUE, make_unique = FALSE
+            ))
+            folders[these, level] <- names[match(parents[these, level], values)]
+        }
+    }
+    folders
 }
 
 # Helper: Process mesos variable subfolders
@@ -726,7 +1039,12 @@ write_metadata_file <- function(x, file) {
 #
 # With `search = FALSE` the pages below the folder are left out of the search of
 # a Quarto website. The group folders get the same setting.
-write_mesos_var_metadata <- function(main_directory, mesos_var, mesos_var_pretty, search = TRUE) {
+#
+# `folder` is the folder of the mesos variable, which is the variable itself
+# unless the element of `mesos_df` names another (GH #338). With `listing`, the
+# index page lists the parents of the top level.
+write_mesos_var_metadata <- function(main_directory, mesos_var, mesos_var_pretty, search = TRUE,
+                                     folder = mesos_var, listing = NULL) {
     contents <- list(params = list(
         mesos_var = mesos_var,
         mesos_var_pretty = mesos_var_pretty
@@ -736,13 +1054,80 @@ write_mesos_var_metadata <- function(main_directory, mesos_var, mesos_var_pretty
     }
     write_metadata_file(
         x = contents,
-        file = fs::path(if (length(main_directory)) main_directory else ".", mesos_var, "_metadata.yml")
+        file = fs::path(if (length(main_directory)) main_directory else ".", folder, "_metadata.yml")
     )
 
     create_index_qmd(
         main_directory = main_directory,
-        mesos_var = mesos_var,
-        mesos_var_pretty = mesos_var_pretty
+        mesos_var = folder,
+        mesos_var_pretty = mesos_var_pretty,
+        listing = listing
+    )
+}
+
+# Helper: The folder of each parent, from `main_directory`, with its title and
+# what its index page lists (GH #338)
+#
+# `landing` is the page of a group that the index pages of the parents of the
+# lowest level link to. The parents of the other levels link to the index pages
+# of the parents below them.
+mesos_parent_pages <- function(main_directory, metadata, mesos_var_subfolders, landing) {
+    parents <- metadata$parents
+    out <- data.frame(folder = character(), title = character(), listing = character(), stringsAsFactors = FALSE)
+    for (level in seq_len(ncol(parents))) {
+        folders <- apply(metadata$parent_folders[, seq_len(level), drop = FALSE], 1, paste, collapse = "/")
+        first <- !duplicated(folders)
+        out <- rbind(out, data.frame(
+            folder = as.character(fs::path_join(lapply(folders[first], function(.x) {
+                c(main_directory, metadata$folder, mesos_var_subfolders, .x)
+            }))),
+            title = parents[first, level],
+            listing = if (level < ncol(parents)) "*/index.qmd" else paste0("*/", landing),
+            stringsAsFactors = FALSE
+        ))
+    }
+    out
+}
+
+# Helper: Write the _metadata.yml and index.qmd of each parent (GH #338)
+#
+# With `search = FALSE` the _metadata.yml says so, as that of the folder of the
+# mesos variable and of each group does. Otherwise it is a placeholder, as
+# Quarto rejects an empty file (see write_subfolder_metadata()), and a run with
+# `search = TRUE` takes out what an earlier run wrote.
+write_parent_pages <- function(pages, search = TRUE) {
+    for (i in seq_len(nrow(pages))) {
+        fs::dir_create(pages$folder[i])
+        file <- fs::path(pages$folder[i], "_metadata.yml")
+        if (search) {
+            writeLines(metadata_placeholder(kept = FALSE), con = file)
+        } else {
+            write_metadata_file(x = list(search = FALSE), file = file)
+        }
+    }
+    create_index_qmd(
+        main_directory = character(),
+        mesos_var = pages$folder,
+        mesos_var_pretty = pages$title,
+        listing = pages$listing
+    )
+}
+
+# Helper: An empty mapping that Quarto takes as a _metadata.yml
+#
+# `kept`: whether a later run leaves the file alone once keys are added to it.
+metadata_placeholder <- function(kept = TRUE) {
+    if (!kept) {
+        return(c(
+            "# Written by saros.base, again on every run. Quarto rejects an empty",
+            "# _metadata.yml, so this is an empty mapping rather than an empty file.",
+            "{}"
+        ))
+    }
+    c(
+        "# Placeholder written by saros.base. Quarto rejects an empty _metadata.yml,",
+        "# so this is an empty mapping rather than an empty file. Add keys freely.",
+        "{}"
     )
 }
 
@@ -767,11 +1152,7 @@ write_mesos_var_metadata <- function(main_directory, mesos_var, mesos_var_pretty
 # Hence a literal `{}`, written by hand rather than serialised.
 write_subfolder_metadata <- function(main_directory, mesos_var, mesos_var_subfolders) {
     base <- if (length(main_directory)) main_directory else "."
-    placeholder <- c(
-        "# Placeholder written by saros.base. Quarto rejects an empty _metadata.yml,",
-        "# so this is an empty mapping rather than an empty file. Add keys freely.",
-        "{}"
-    )
+    placeholder <- metadata_placeholder()
     for (depth in seq_along(mesos_var_subfolders)) {
         f <- fs::path_join(c(
             base, mesos_var, mesos_var_subfolders[seq_len(depth)], "_metadata.yml"
@@ -793,6 +1174,27 @@ write_group_metadata <- function(yml_contents) {
     }
 }
 
+# Helper: Refuse two mesos variables in one folder, where one of them has a
+# title or parents (GH #338)
+#
+# Their folder is the name of the element of `mesos_df`, and it has to tell
+# them apart. Two elements without either, in the folder of their column, are
+# written one after the other, as before.
+validate_mesos_var_folders <- function(metadata_per_var) {
+    folders <- vapply(metadata_per_var, function(.x) .x$folder, character(1))
+    is_tree <- vapply(metadata_per_var, function(.x) .x$is_tree, logical(1))
+    key <- same_file_key(folders)
+    shared <- key %in% key[duplicated(key)]
+    clash <- unique(folders[shared & key %in% key[is_tree]])
+    if (length(clash) > 0) {
+        cli::cli_abort(c(
+            "Each mesos variable with a title or parents needs a folder of its own, which the name of its element in {.arg mesos_df} gives.",
+            "x" = "{.val {clash}} would be the folder of more than one.",
+            "i" = "Name the elements of {.arg mesos_df}, such as {.code list(programme = <groups>, programme_by_subject = <groups>)}."
+        ))
+    }
+}
+
 # Returns `is_used`, for each of `files_to_process` whether the pages include
 # it, and `folders`, the folder of each group.
 create_mesos_stubs_from_main_files <- function(mesos_df,
@@ -808,7 +1210,10 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
     # validate_mesos_groups_abbr() -- before the writing loop starts, so a bad
     # abbreviation in the second mesos variable does not leave the first one
     # half-written (GH #244).
-    metadata_per_var <- lapply(mesos_df, extract_mesos_metadata)
+    metadata_per_var <- lapply(seq_along(mesos_df), function(j) {
+        extract_mesos_metadata(mesos_df[[j]], folder = names(mesos_df)[j])
+    })
+    validate_mesos_var_folders(metadata_per_var)
 
     # All the brief qmd stubs, for each mesos_var. They are made before any is
     # written, so that a source file in the way stops the function in time.
@@ -816,22 +1221,66 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
     names_in_main <- mesos_names_in_main(files_to_process, main_directory)
     includes_per_var <- lapply(seq_along(mesos_df), function(j) {
         metadata <- metadata_per_var[[j]]
-        create_includes_content_path_df(
-            files_to_process = names_in_main,
-            main_directory = main_directory,
-            mesos_var = metadata$mesos_var,
-            mesos_var_subfolders = process_mesos_subfolders(mesos_var_subfolder, j),
-            mesos_groups_abbr = metadata$mesos_groups_abbr,
-            mesos_groups_pretty = metadata$mesos_groups_pretty,
-            files_taking_title = files_taking_title,
-            prefix = prefix,
-            suffix = suffix
+        mesos_var_subfolders <- process_mesos_subfolders(mesos_var_subfolder, j)
+        # The groups of each parent have the folders of their parents between
+        # the folder of the mesos variable and their own (GH #338). The stubs in
+        # the folders of the parents above are the same for each, and are
+        # written once.
+        parent_dirs <- vapply(seq_along(metadata$mesos_groups), FUN.VALUE = character(1), FUN = function(i) {
+            paste(metadata$parent_folders[i, ], collapse = "/")
+        })
+        includes <- lapply(unique(parent_dirs), function(parent_dir) {
+            these <- parent_dirs == parent_dir
+            create_includes_content_path_df(
+                files_to_process = names_in_main,
+                main_directory = main_directory,
+                mesos_var = metadata$folder,
+                mesos_var_subfolders = c(
+                    mesos_var_subfolders,
+                    metadata$parent_folders[which(these)[1], ]
+                ),
+                mesos_groups_abbr = metadata$mesos_groups_abbr[these],
+                mesos_groups_pretty = metadata$mesos_groups_pretty[these],
+                files_taking_title = files_taking_title,
+                prefix = prefix,
+                suffix = suffix
+            )
+        })
+        # A mesos variable without groups has stubs all the same, as before.
+        if (length(includes) == 0L) {
+            includes <- list(create_includes_content_path_df(
+                files_to_process = names_in_main,
+                main_directory = main_directory,
+                mesos_var = metadata$folder,
+                mesos_var_subfolders = mesos_var_subfolders,
+                mesos_groups_abbr = metadata$mesos_groups_abbr,
+                mesos_groups_pretty = metadata$mesos_groups_pretty,
+                files_taking_title = files_taking_title,
+                prefix = prefix,
+                suffix = suffix
+            ))
+        }
+        includes <- dplyr::bind_rows(includes)
+        includes[!duplicated(as.character(includes$path)), , drop = FALSE]
+    })
+    # The pages that the index pages of the parents link to: the first of the
+    # pages that take a title, or else the first page.
+    pages <- sub("^_", "", names_in_main)
+    landing <- c(pages[pages %in% files_taking_title], pages)[1]
+    parent_pages <- lapply(seq_along(mesos_df), function(j) {
+        mesos_parent_pages(
+            main_directory, metadata_per_var[[j]],
+            process_mesos_subfolders(mesos_var_subfolder, j), landing
         )
     })
-    # The index page of each mesos variable is written as well.
+    # The index page of each mesos variable and of each parent is written as
+    # well.
     index_pages <- vapply(metadata_per_var, FUN.VALUE = character(1), FUN = function(.x) {
-        as.character(fs::path_join(c(main_directory, .x$mesos_var, "index.qmd")))
+        as.character(fs::path_join(c(main_directory, .x$folder, "index.qmd")))
     })
+    index_pages <- c(index_pages, unlist(lapply(parent_pages, function(.x) {
+        as.character(fs::path(.x$folder, "index.qmd"))
+    })))
     validate_stubs_spare_sources(
         c(unlist(lapply(includes_per_var, function(.x) as.character(.x$path))), index_pages),
         files_to_process
@@ -847,7 +1296,6 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         suffix = suffix
     )
     validate_one_source_per_page(files_to_process, names_in_main, in_main$stubs)
-    warn_mesos_page_depths(in_main$stubs$path, mesos_df, mesos_var_subfolder)
     write_stub_files(in_main$stubs)
 
     # For each mesos_var, and the folder of each group, for mesos_leave_out()
@@ -860,34 +1308,50 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
         # Write stub files
         write_stub_files(includes_per_var[[j]])
 
-        # Write _metadata.yml and index.qmd in each mesos_var folder
-        write_mesos_var_metadata(main_directory, metadata$mesos_var, metadata$mesos_var_pretty, search = search)
+        # Write _metadata.yml and index.qmd in each mesos_var folder. With
+        # parents, the index page lists those of the top level.
+        n_levels <- ncol(metadata$parents)
+        write_mesos_var_metadata(
+            main_directory, metadata$mesos_var, metadata$mesos_var_pretty,
+            search = search, folder = metadata$folder,
+            listing = if (n_levels > 0) paste(c(mesos_var_subfolders, "*", "index.qmd"), collapse = "/")
+        )
 
         # Write empty metadata.yml files in subfolders that are not mesos_group folders
-        write_subfolder_metadata(main_directory, metadata$mesos_var, mesos_var_subfolders)
+        write_subfolder_metadata(main_directory, metadata$folder, mesos_var_subfolders)
+
+        # The folder of each parent, with its _metadata.yml and index.qmd
+        write_parent_pages(parent_pages[[j]], search = search)
 
         # Write group-level metadata
         yml_contents <- create_metadata_yml(
             main_directory = main_directory,
-            mesos_var = metadata$mesos_var,
+            mesos_var = metadata$folder,
             mesos_var_pretty = metadata$mesos_var_pretty,
             mesos_var_subfolder = mesos_var_subfolders,
             mesos_groups_pretty = metadata$mesos_groups_pretty,
             mesos_groups_abbr = metadata$mesos_groups_abbr,
             subtitle_separator = subtitle_separator,
-            search = search
+            search = search,
+            mesos_groups = metadata$mesos_groups,
+            group_folders = metadata$group_folders,
+            parent_titles = lapply(seq_along(metadata$mesos_groups), function(i) metadata$parents[i, ])
         )
         write_group_metadata(yml_contents)
         # The folder of each group is the one its _metadata.yml went to.
         folders[[j]] <- data.frame(
-            mesos_var = rep(metadata$mesos_var, length(metadata$mesos_groups_pretty)),
-            group = metadata$mesos_groups_pretty,
+            mesos_var = rep(metadata$mesos_var, length(metadata$mesos_groups)),
+            group = metadata$mesos_groups,
             folder = as.character(fs::path_dir(as.character(names(yml_contents)))),
+            parent_levels = rep(n_levels, length(metadata$mesos_groups)),
             stringsAsFactors = FALSE
         )
     }
     folders <- do.call(rbind, c(
-        list(data.frame(mesos_var = character(), group = character(), folder = character(), stringsAsFactors = FALSE)),
+        list(data.frame(
+            mesos_var = character(), group = character(), folder = character(),
+            parent_levels = integer(), stringsAsFactors = FALSE
+        )),
         folders
     ))
     rownames(folders) <- NULL
@@ -920,7 +1384,10 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'      abbreviation, which names its folder; supply one for every group, as an
 #'      abbreviation that is NA or empty is an error naming the group it belongs
 #'      to. Omit the column entirely to have abbreviations generated from the
-#'      group names.
+#'      group names. The columns `.title` and `.level_1`, `.level_2` and so on
+#'      give each group a title and the units it belongs to (see the section
+#'      Parents). A second column whose name starts with a dot is one of those,
+#'      and no abbreviation.
 #' @param files_taking_title Character vector of files for which titles should
 #'      be set. Optional but recommended.
 #' @param read_syntax_pattern,read_syntax_replacement Optional strings, any
@@ -931,7 +1398,10 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'
 #'      The default makes the data paths lead from the pages to the folder of the
 #'      source file. When that is `main_directory`, it puts `../../` in front of
-#'      them, and one more `../` for each folder in `mesos_var_subfolder`. Set
+#'      them, and one more `../` for each folder in `mesos_var_subfolder` and
+#'      for each level of parents. Where the pages of the mesos variables lie
+#'      at different depths, it takes the paths from the folder of the Quarto
+#'      project instead (see the section Pages at different depths). Set
 #'      `read_syntax_pattern = NULL` in a project with `execute-dir: project`,
 #'      where the paths are right as they are. A replacement of your own is one
 #'      string, or one for each of `files_to_process`.
@@ -952,7 +1422,64 @@ create_mesos_stubs_from_main_files <- function(mesos_df,
 #'     with the columns `mesos_var`, `group` (`NA`), `n` (the number of rows)
 #'     and `reason`, and no rows when nothing was left out, and `folders`, a
 #'     data frame of the folder of each group, with the columns `mesos_var`,
-#'     `group` and `folder`, as [mesos_leave_out()] takes it.
+#'     `group`, `folder` and `parent_levels` (the levels of parents above it,
+#'     0 without parents), as [mesos_leave_out()] takes it.
+#'
+#' @section Parents:
+#' An element of `mesos_df` can put its groups under the units they belong
+#' to, such as programmes under their institution and campus. Its columns
+#' `.level_1`, `.level_2` and so on give the parent of each group at each
+#' level, the top level first, and `.title` the title of each group. The first
+#' column is then the value of the group in the data, by which its pages are
+#' filtered: a group has one row, one title, and one parent at each level.
+#' [mesos_df_from_data()] makes such elements with `title_vars` and
+#' `parent_vars`.
+#'
+#' The pages of a group are then in `<name>/<parent>/.../<group>/`, below
+#' the folders of `mesos_var_subfolder` if any, where `<name>` is the name of
+#' the element in `mesos_df`, or its column where it has none. So two
+#' elements can have the groups of one column, each with parents of its own,
+#' such as programmes by institution and by subject area. Their pages are
+#' made, and rendered, for each. Without a variable label, the title of the
+#' mesos variable is `<name>`. An element without these columns is in the
+#' folder of its column, whatever its name.
+#'
+#' A parent is named by its value, and its folder by the value cut to 12
+#' characters. A folder of a parent or a group needs a name of its own among
+#' those of the same parent only, and a number is added where two would have
+#' the same. A generated abbreviation of a group is made from its title.
+#'
+#' Each parent gets an index page with its value as the title. It lists the
+#' parents below it, or its groups, as Quarto renders the project, so a group
+#' that a version of [render_versions()] leaves out is not listed. The index
+#' page of the mesos variable lists the parents of the top level. A group is
+#' listed by its first page in `files_taking_title`, or else by its first
+#' page. Quarto warns about a listed page that has no YAML header of its own,
+#' which a page in `files_taking_title` has.
+#'
+#' With [setup_access_restrictions()], the parents of the top level can be the
+#' restricted folders: with `rel_path_base_to_parent_of_user_restricted_folder`
+#' set to the folder of the mesos variable, such as `"mesos/programme"`, a
+#' row with `folder = "HVL"` in `username_folder_matching_df` gives a user
+#' every group of that parent. A user for one group alone is then not
+#' possible.
+#'
+#' @section Pages at different depths:
+#' With parents, or with a `mesos_var_subfolder` that differs between the
+#' mesos variables, their pages can lie at different depths. They share
+#' the source files, which hold one data path, so the default of
+#' `read_syntax_replacement` then takes the path from the folder of the Quarto
+#' project, which Quarto gives as `QUARTO_PROJECT_DIR`, such as
+#' `readRDS(fs::path(Sys.getenv("QUARTO_PROJECT_DIR", "."), "mesos") / 'data.rds')`.
+#' Outside of Quarto, the path is taken from the working directory. The stubs
+#' in `main_directory` that lead on to source files kept elsewhere include
+#' them from the folder of the project, by a path that starts with `/`.
+#'
+#' `main_directory` must then be in the folder of a Quarto project, with its
+#' `_quarto.yml`, and so must source files kept elsewhere. A data path that starts with
+#' `../`, as a run for pages at one depth writes, stops the function: draft
+#' the chapters again. A run for pages at one depth leaves a path from the
+#' folder of the project as it is, which is right for the pages at any depth.
 #' @export
 setup_mesos <- function(
   main_directory = character(),
@@ -991,6 +1518,21 @@ setup_mesos <- function(
     if (!inherits(files_taking_title, "character")) {
         cli::cli_abort("{.arg files_taking_title} must be a character vector, not a {.obj_type_friendly {files_taking_title}}")
     }
+    # A data path from the pages, as a run for pages at one depth writes, is
+    # right for one depth only (GH #338). The default pattern passes over it,
+    # so it is looked for before `read_syntax_replacement` can be set below.
+    default_replacement <- missing(read_syntax_replacement)
+    if (default_replacement && rlang::is_string(read_syntax_pattern) && nzchar(read_syntax_pattern) &&
+        mesos_depths_differ(mesos_df, mesos_var_subfolder)) {
+        check_paths_from_pages(files_to_process)
+    }
+    # Without a path to replace, the default replacement, which needs a
+    # Quarto project where the pages lie at different depths, is not made.
+    if (default_replacement && (!isTRUE(nzchar(read_syntax_pattern)) || (
+        rlang::is_string(read_syntax_pattern) &&
+            length(files_with_match(files_to_process, read_syntax_pattern)) == 0))) {
+        read_syntax_replacement <- NULL
+    }
     validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
     if (!inherits(qmd_regex, "character") || length(qmd_regex) != 1) {
         cli::cli_abort("{.arg qmd_regex} must be a string, not a {.obj_type_friendly {qmd_regex}}")
@@ -1003,12 +1545,6 @@ setup_mesos <- function(
     }
     if (!rlang::is_bool(search)) {
         cli::cli_abort("{.arg search} must be TRUE or FALSE, not {.obj_type_friendly {search}}.")
-    }
-    if (missing(read_syntax_replacement) && rlang::is_string(read_syntax_pattern) &&
-        nzchar(read_syntax_pattern)) {
-        warn_mesos_page_depths(
-            files_with_match(files_to_process, read_syntax_pattern), mesos_df, mesos_var_subfolder
-        )
     }
 
     stubs <- create_mesos_stubs_from_main_files(

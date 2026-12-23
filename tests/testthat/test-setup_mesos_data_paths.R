@@ -95,17 +95,29 @@ testthat::test_that("the replacement that the user gives is used as it is (#329,
   }
 })
 
-testthat::test_that("pages at different depths are reported, as one source file holds one path (#329)", {
+testthat::test_that("pages at different depths read their data from the folder of the project, as one source file holds one path (#329, #338)", {
   two_vars <- list(data.frame(f_uni = c("A", "B")), data.frame(region = c("North", "South")))
+  project <- c("project:", "  type: website")
   for (fn in c("setup_mesos", "setup_mesos_structure")) {
-    # `region` is one folder deeper. The path stays right for `f_uni`.
-    testthat::expect_warning(
-      out <- setup_with_data(fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars),
-      "\"region\" will not render",
-      info = fn
+    # `region` is one folder deeper, so no path from the pages is right for
+    # both. The project is `main_directory` here.
+    out <- setup_with_data(
+      fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars, quarto_yml = project
     )
     testthat::expect_identical(
-      out$pages[out$found], c("f_uni/A/1_Ch1.qmd", "f_uni/B/1_Ch1.qmd"), info = fn
+      out$lines,
+      "data_1_Ch1 <- readRDS(fs::path(Sys.getenv(\"QUARTO_PROJECT_DIR\", \".\")) / '1_Ch1/data_1_Ch1.rds')",
+      info = fn
+    )
+    testthat::expect_setequal(
+      out$pages, c("f_uni/A/1_Ch1.qmd", "f_uni/B/1_Ch1.qmd", "region/Rapport/North/1_Ch1.qmd", "region/Rapport/South/1_Ch1.qmd")
+    )
+
+    # Without a project there is no such folder.
+    testthat::expect_error(
+      setup_with_data(fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars),
+      "lie at different depths",
+      info = fn
     )
 
     # One value serves both variables, so the depth is the same.
@@ -114,15 +126,19 @@ testthat::test_that("pages at different depths are reported, as one source file 
     )
     testthat::expect_identical(out$found, rep(TRUE, 4), info = fn)
 
-    # Nothing to warn about where no path is changed, or the user decides.
-    testthat::expect_no_warning(setup_with_data(
+    # Nothing is needed where no path is changed, or the user decides.
+    testthat::expect_no_error(setup_with_data(
       fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars,
       read_syntax_pattern = NULL
     ))
-    testthat::expect_no_warning(setup_with_data(
-      fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars,
-      read_syntax_replacement = "readRDS('C:/project/"
-    ))
+    testthat::expect_identical(
+      setup_with_data(
+        fn, mesos_var_subfolder = c("", "Rapport"), mesos_df = two_vars,
+        read_syntax_replacement = "readRDS('C:/project/"
+      )$lines,
+      "data_1_Ch1 <- readRDS('C:/project/1_Ch1/data_1_Ch1.rds')",
+      info = fn
+    )
   }
 })
 

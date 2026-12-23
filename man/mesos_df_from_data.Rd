@@ -11,7 +11,9 @@ mesos_df_from_data(
   min_n = 1,
   min_rate = NULL,
   population = NULL,
-  versions = NULL
+  versions = NULL,
+  title_vars = NULL,
+  parent_vars = NULL
 )
 }
 \arguments{
@@ -20,14 +22,18 @@ mesos_df_from_data(
 \item{mesos_vars}{Character vector. The columns of \code{data} that are mesos
 variables. Each is a character or factor column, and its variable label,
 if any, is kept for \code{\link[=setup_mesos]{setup_mesos()}}, which shows it as the name of the
-mesos variable.}
+mesos variable. A name, such as \code{c(programme = "programme_code")}, names
+the element of \code{mesos_df} and the folder of the mesos variable, so a
+column can be in it more than once, under names of its own (see the
+section Parents). Without a name, both are the column.}
 
 \item{abbreviation_vars}{Named character vector, or \code{NULL} (default). For a
 mesos variable whose groups have an abbreviation in \code{data}, which names
-the folder of the group, the name is the mesos variable and the value the
-column of the abbreviation, such as \code{c(school = "school_abbr")}. Each
-group must have one abbreviation. Mesos variables that are not named here
-get abbreviations made from the group names by \code{\link[=setup_mesos]{setup_mesos()}}.}
+the folder of the group, the name is the mesos variable, as named in
+\code{mesos_vars}, and the value the column of the abbreviation, such as
+\code{c(school = "school_abbr")}. Each group must have one abbreviation. Mesos
+variables that are not named here get abbreviations made from the group
+names, or their titles, by \code{\link[=setup_mesos]{setup_mesos()}}.}
 
 \item{min_n}{Whole number, at least 1. The fewest respondents a group can
 have and still get its pages. Defaults to 1, which leaves out only groups
@@ -43,7 +49,8 @@ that every group with enough respondents has a rate to meet. Needs
 \code{population}.}
 
 \item{population}{The size of each group, for the response rate, or \code{NULL}
-(default). A list named by mesos variable of data frames, each with a
+(default). A list named by the column of the mesos variable, whatever its
+name in \code{mesos_vars}, of data frames, each with a
 column named like the mesos variable for the groups and a numeric column
 \code{size}, such as
 \code{list(school = data.frame(school = c("Ashby", "Brook"), size = c(40, 12)))}.
@@ -59,13 +66,28 @@ for one set of rules. A list named by version, each element a list with
 The names are the versions of \code{\link[=render_versions]{render_versions()}}. A version without
 \code{min_n} takes 1, and one without \code{min_rate} has no rule by response rate.
 With \code{versions}, give \code{min_n} and \code{min_rate} in it, not as arguments.}
+
+\item{title_vars}{Named character vector, or \code{NULL} (default). For a mesos
+variable whose groups have a title in another column of \code{data}, such as
+codes with a name each, the name is the mesos variable, as named in
+\code{mesos_vars}, and the value the column of the title, such as
+\code{c(programme = "programme_name")}. Each group must have one title.}
+
+\item{parent_vars}{Named list, or \code{NULL} (default). For a mesos variable
+whose groups belong to other units, the name is the mesos variable, as
+named in \code{mesos_vars}, and the value the columns of \code{data} with the
+parents of each group, the top level first, such as
+\code{list(programme = c("institution", "campus"))}. Each group must have one
+value in each of these columns.}
 }
 \value{
 A list with
 \describe{
 \item{\code{mesos_df}}{The list of data frames to pass to \code{\link[=setup_mesos]{setup_mesos()}} as
-\code{mesos_df}, named by mesos variable. With \code{versions}, it has the groups
-that get at least one version.}
+\code{mesos_df}, named as in \code{mesos_vars}. With \code{versions}, it has the
+groups that get at least one version. A mesos variable with a title,
+parents or a name of its own has the columns \code{.title} and \code{.level_1},
+\code{.level_2} and so on.}
 \item{\code{left_out}}{A data frame of the groups that get no report, with
 the columns \code{mesos_var}, \code{group}, \code{n} (its respondents) and \code{reason}.
 With \code{versions}, the groups that get none of them, with the reason of
@@ -112,6 +134,34 @@ the same mesos variable or of another, does not change what happens to
 the others.
 }
 
+\section{Parents}{
+
+The groups of a mesos variable can belong to other units, such as
+programmes to an institution and a campus. With \code{parent_vars}, the element
+of \code{mesos_df} has a column for the parent at each level, and
+\code{\link[=setup_mesos]{setup_mesos()}} puts the folder of each group in the folders of its
+parents. A group is still one value of its column, by which its pages are
+filtered, so it must have one parent at each level. Where two institutions
+have a programme of the same name, the column needs a value that tells them
+apart, such as a code, and \code{title_vars} the name to show:
+
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{mesos_df_from_data(
+  data,
+  mesos_vars = c(
+    "institution",
+    programme = "programme_code",
+    programme_by_subject = "programme_code"
+  ),
+  title_vars = c(programme = "programme_name", programme_by_subject = "programme_name"),
+  parent_vars = list(programme = c("institution", "campus"), programme_by_subject = "subject")
+)
+}\if{html}{\out{</div>}}
+
+gives the same programmes under their institution and campus, and under
+their subject area. A column is judged once, whatever the number of its
+names, so \code{groups} and \code{left_out} have its groups once.
+}
+
 \section{Versions}{
 
 \code{versions} gives each version of the report rules of its own, such as a
@@ -145,6 +195,19 @@ groups <- mesos_df_from_data(
   )
 )
 groups$groups
+
+# Classes under their school: the code tells them apart, the name is the
+# title, and each school gets a folder with its classes in it
+classes <- data.frame(
+  class = c("A-1", "A-1", "B-1", "B-1"),
+  name = "Class 1",
+  school = c("Ashby", "Ashby", "Brook", "Brook")
+)
+groups <- mesos_df_from_data(
+  classes, mesos_vars = "class", min_n = 2,
+  title_vars = c(class = "name"), parent_vars = list(class = "school")
+)
+groups$mesos_df
 }
 \seealso{
 \code{\link[=setup_mesos]{setup_mesos()}}, which also returns \code{left_out}, for the rows of

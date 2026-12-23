@@ -31,6 +31,33 @@
 #' the same mesos variable or of another, does not change what happens to
 #' the others.
 #'
+#' @section Parents:
+#' The groups of a mesos variable can belong to other units, such as
+#' programmes to an institution and a campus. With `parent_vars`, the element
+#' of `mesos_df` has a column for the parent at each level, and
+#' [setup_mesos()] puts the folder of each group in the folders of its
+#' parents. A group is still one value of its column, by which its pages are
+#' filtered, so it must have one parent at each level. Where two institutions
+#' have a programme of the same name, the column needs a value that tells them
+#' apart, such as a code, and `title_vars` the name to show:
+#'
+#' ```r
+#' mesos_df_from_data(
+#'   data,
+#'   mesos_vars = c(
+#'     "institution",
+#'     programme = "programme_code",
+#'     programme_by_subject = "programme_code"
+#'   ),
+#'   title_vars = c(programme = "programme_name", programme_by_subject = "programme_name"),
+#'   parent_vars = list(programme = c("institution", "campus"), programme_by_subject = "subject")
+#' )
+#' ```
+#'
+#' gives the same programmes under their institution and campus, and under
+#' their subject area. A column is judged once, whatever the number of its
+#' names, so `groups` and `left_out` have its groups once.
+#'
 #' @section Versions:
 #' `versions` gives each version of the report rules of its own, such as a
 #' public version that leaves out more groups than an internal one. `mesos_df`
@@ -44,13 +71,17 @@
 #' @param mesos_vars Character vector. The columns of `data` that are mesos
 #'   variables. Each is a character or factor column, and its variable label,
 #'   if any, is kept for [setup_mesos()], which shows it as the name of the
-#'   mesos variable.
+#'   mesos variable. A name, such as `c(programme = "programme_code")`, names
+#'   the element of `mesos_df` and the folder of the mesos variable, so a
+#'   column can be in it more than once, under names of its own (see the
+#'   section Parents). Without a name, both are the column.
 #' @param abbreviation_vars Named character vector, or `NULL` (default). For a
 #'   mesos variable whose groups have an abbreviation in `data`, which names
-#'   the folder of the group, the name is the mesos variable and the value the
-#'   column of the abbreviation, such as `c(school = "school_abbr")`. Each
-#'   group must have one abbreviation. Mesos variables that are not named here
-#'   get abbreviations made from the group names by [setup_mesos()].
+#'   the folder of the group, the name is the mesos variable, as named in
+#'   `mesos_vars`, and the value the column of the abbreviation, such as
+#'   `c(school = "school_abbr")`. Each group must have one abbreviation. Mesos
+#'   variables that are not named here get abbreviations made from the group
+#'   names, or their titles, by [setup_mesos()].
 #' @param min_n Whole number, at least 1. The fewest respondents a group can
 #'   have and still get its pages. Defaults to 1, which leaves out only groups
 #'   that no one has, and rows that have no group.
@@ -63,7 +94,8 @@
 #'   that every group with enough respondents has a rate to meet. Needs
 #'   `population`.
 #' @param population The size of each group, for the response rate, or `NULL`
-#'   (default). A list named by mesos variable of data frames, each with a
+#'   (default). A list named by the column of the mesos variable, whatever its
+#'   name in `mesos_vars`, of data frames, each with a
 #'   column named like the mesos variable for the groups and a numeric column
 #'   `size`, such as
 #'   `list(school = data.frame(school = c("Ashby", "Brook"), size = c(40, 12)))`.
@@ -78,12 +110,25 @@
 #'   The names are the versions of [render_versions()]. A version without
 #'   `min_n` takes 1, and one without `min_rate` has no rule by response rate.
 #'   With `versions`, give `min_n` and `min_rate` in it, not as arguments.
+#' @param title_vars Named character vector, or `NULL` (default). For a mesos
+#'   variable whose groups have a title in another column of `data`, such as
+#'   codes with a name each, the name is the mesos variable, as named in
+#'   `mesos_vars`, and the value the column of the title, such as
+#'   `c(programme = "programme_name")`. Each group must have one title.
+#' @param parent_vars Named list, or `NULL` (default). For a mesos variable
+#'   whose groups belong to other units, the name is the mesos variable, as
+#'   named in `mesos_vars`, and the value the columns of `data` with the
+#'   parents of each group, the top level first, such as
+#'   `list(programme = c("institution", "campus"))`. Each group must have one
+#'   value in each of these columns.
 #'
 #' @return A list with
 #'   \describe{
 #'     \item{`mesos_df`}{The list of data frames to pass to [setup_mesos()] as
-#'       `mesos_df`, named by mesos variable. With `versions`, it has the groups
-#'       that get at least one version.}
+#'       `mesos_df`, named as in `mesos_vars`. With `versions`, it has the
+#'       groups that get at least one version. A mesos variable with a title,
+#'       parents or a name of its own has the columns `.title` and `.level_1`,
+#'       `.level_2` and so on.}
 #'     \item{`left_out`}{A data frame of the groups that get no report, with
 #'       the columns `mesos_var`, `group`, `n` (its respondents) and `reason`.
 #'       With `versions`, the groups that get none of them, with the reason of
@@ -119,6 +164,19 @@
 #'   )
 #' )
 #' groups$groups
+#'
+#' # Classes under their school: the code tells them apart, the name is the
+#' # title, and each school gets a folder with its classes in it
+#' classes <- data.frame(
+#'   class = c("A-1", "A-1", "B-1", "B-1"),
+#'   name = "Class 1",
+#'   school = c("Ashby", "Ashby", "Brook", "Brook")
+#' )
+#' groups <- mesos_df_from_data(
+#'   classes, mesos_vars = "class", min_n = 2,
+#'   title_vars = c(class = "name"), parent_vars = list(class = "school")
+#' )
+#' groups$mesos_df
 #' @export
 mesos_df_from_data <- function(data,
                                mesos_vars,
@@ -126,41 +184,31 @@ mesos_df_from_data <- function(data,
                                min_n = 1,
                                min_rate = NULL,
                                population = NULL,
-                               versions = NULL) {
+                               versions = NULL,
+                               title_vars = NULL,
+                               parent_vars = NULL) {
   if (!is.data.frame(data)) {
     cli::cli_abort("{.arg data} must be a data frame, not {.obj_type_friendly {data}}.")
   }
-  if (!is.character(mesos_vars) || length(mesos_vars) == 0 || anyNA(mesos_vars) ||
-    !all(nzchar(mesos_vars)) || anyDuplicated(mesos_vars)) {
-    cli::cli_abort("{.arg mesos_vars} must name one or more columns of {.arg data}, each once.")
-  }
-  absent <- setdiff(mesos_vars, names(data))
+  trees <- mesos_var_names(mesos_vars)
+  # Each column once, for the decisions and the messages, which are the same
+  # for every element that has its groups.
+  columns <- unique(unname(mesos_vars))
+  absent <- setdiff(columns, names(data))
   if (length(absent) > 0) {
     cli::cli_abort("{.arg data} has no column {.val {absent}}, named in {.arg mesos_vars}.")
   }
-  if (!is.null(abbreviation_vars)) {
-    if (!is.character(abbreviation_vars) || is.null(names(abbreviation_vars)) ||
-      anyNA(abbreviation_vars) || !all(nzchar(names(abbreviation_vars))) ||
-      anyDuplicated(names(abbreviation_vars))) {
-      cli::cli_abort("{.arg abbreviation_vars} must be a named character vector, such as {.code c(school = \"school_abbr\")}.")
-    }
-    not_mesos <- setdiff(names(abbreviation_vars), mesos_vars)
-    if (length(not_mesos) > 0) {
-      cli::cli_abort("{.arg abbreviation_vars} names {.val {not_mesos}}, which {?is/are} not in {.arg mesos_vars}.")
-    }
-    absent <- setdiff(abbreviation_vars, names(data))
-    if (length(absent) > 0) {
-      cli::cli_abort("{.arg data} has no column {.val {absent}}, named in {.arg abbreviation_vars}.")
-    }
-  }
+  abbreviation_vars <- check_mesos_columns_arg(abbreviation_vars, "abbreviation_vars", trees, data, "c(school = \"school_abbr\")")
+  title_vars <- check_mesos_columns_arg(title_vars, "title_vars", trees, data, "c(programme = \"programme_name\")")
+  parent_vars <- check_mesos_columns_arg(parent_vars, "parent_vars", trees, data, "list(programme = c(\"institution\", \"campus\"))", several = TRUE)
   rules <- group_rules(
     min_n = min_n, min_rate = min_rate, versions = versions,
     rule_args_given = c(min_n = !missing(min_n), min_rate = !missing(min_rate))
   )
-  population <- check_population(population, mesos_vars)
+  population <- check_population(population, columns)
   uses_rate <- any(vapply(rules, function(rule) !is.null(rule$min_rate), logical(1)))
   if (uses_rate) {
-    no_sizes <- setdiff(mesos_vars, names(population))
+    no_sizes <- setdiff(columns, names(population))
     if (length(no_sizes) > 0) {
       cli::cli_abort(c(
         "{.arg min_rate} needs the size of every group, and {.arg population} has none for {.var {no_sizes}}.",
@@ -169,14 +217,29 @@ mesos_df_from_data <- function(data,
     }
   }
 
-  parts <- lapply(mesos_vars, function(mesos_var) {
+  parts <- lapply(columns, function(mesos_var) {
     mesos_groups_of_var(
       data = data,
       mesos_var = mesos_var,
-      abbreviation_var = if (mesos_var %in% names(abbreviation_vars)) abbreviation_vars[[mesos_var]],
       rules = rules,
       sizes = population[[mesos_var]],
       versioned = !is.null(versions)
+    )
+  })
+  names(parts) <- columns
+  # An element for each name of `mesos_vars`, with the groups of its column.
+  mesos_df <- lapply(seq_along(trees), function(i) {
+    tree <- trees[[i]]
+    column <- unname(mesos_vars[[i]])
+    mesos_df_of_tree(
+      data = data,
+      mesos_var = column,
+      groups = parts[[column]]$kept,
+      label = parts[[column]]$label,
+      abbreviation_var = abbreviation_vars[[tree]],
+      title_var = title_vars[[tree]],
+      parent_vars = parent_vars[[tree]],
+      named = tree != column
     )
   })
   groups <- do.call(rbind, c(list(groups_table()), lapply(parts, `[[`, "groups")))
@@ -198,10 +261,119 @@ mesos_df_from_data <- function(data,
   }
 
   list(
-    mesos_df = stats::setNames(lapply(parts, `[[`, "df"), mesos_vars),
+    mesos_df = stats::setNames(mesos_df, trees),
     left_out = left_out,
     groups = groups
   )
+}
+
+# The name of each element of `mesos_df`: the name in `mesos_vars`, or the
+# column where it has none. A column can be in `mesos_vars` more than once,
+# under names of its own (GH #338).
+mesos_var_names <- function(mesos_vars, call = rlang::caller_env()) {
+  if (!is.character(mesos_vars) || length(mesos_vars) == 0 || anyNA(mesos_vars) ||
+    !all(nzchar(mesos_vars))) {
+    cli::cli_abort("{.arg mesos_vars} must name one or more columns of {.arg data}, each once.", call = call)
+  }
+  trees <- names(mesos_vars)
+  if (is.null(trees)) trees <- rep("", length(mesos_vars))
+  trees[is.na(trees) | !nzchar(trees)] <- mesos_vars[is.na(trees) | !nzchar(trees)]
+  if (anyDuplicated(trees)) {
+    cli::cli_abort(c(
+      "{.arg mesos_vars} must name one or more columns of {.arg data}, each once.",
+      "i" = "A column can be in it more than once under names of its own, which name the folders, such as {.code c(programme = \"programme_code\", programme_by_subject = \"programme_code\")}."
+    ), call = call)
+  }
+  is_path <- grepl("[/\\\\]", trees) | trees %in% c(".", "..")
+  if (any(is_path)) {
+    cli::cli_abort("The names of {.arg mesos_vars} name the folders of the mesos variables, so a name cannot be a path: {.val {trees[is_path]}}.", call = call)
+  }
+  trees
+}
+
+# `abbreviation_vars`, `title_vars` and `parent_vars`, checked: a list named by
+# the names of `mesos_vars`, each element the columns of `data` it gives. With
+# `several`, an element can give more than one column, the top level first.
+check_mesos_columns_arg <- function(x, arg, trees, data, example, several = FALSE,
+                                    call = rlang::caller_env()) {
+  if (is.null(x)) {
+    return(list())
+  }
+  ok_type <- if (several) is.list(x) && !is.data.frame(x) || is.character(x) else is.character(x)
+  if (!ok_type || length(x) == 0 || is.null(names(x)) || anyNA(names(x)) ||
+    !all(nzchar(names(x))) || anyDuplicated(names(x))) {
+    cli::cli_abort("{.arg {arg}} must be a named {if (several) 'list' else 'character vector'}, such as {.code {example}}.", call = call)
+  }
+  x <- as.list(x)
+  bad <- !vapply(x, function(.x) {
+    is.character(.x) && length(.x) > 0 && (several || length(.x) == 1) && !anyNA(.x) && all(nzchar(.x))
+  }, logical(1))
+  if (any(bad)) {
+    cli::cli_abort("{.arg {arg}} must give {if (several) 'one or more columns' else 'one column'} for each name, such as {.code {example}}.", call = call)
+  }
+  not_mesos <- setdiff(names(x), trees)
+  if (length(not_mesos) > 0) {
+    cli::cli_abort("{.arg {arg}} names {.val {not_mesos}}, which {?is/are} not in {.arg mesos_vars}.", call = call)
+  }
+  absent <- setdiff(unlist(x), names(data))
+  if (length(absent) > 0) {
+    cli::cli_abort("{.arg data} has no column {.val {absent}}, named in {.arg {arg}}.", call = call)
+  }
+  x
+}
+
+# The element of `mesos_df` for one name of `mesos_vars`: the groups that get a
+# report, with their abbreviation, and with their title and parents (GH #338).
+# An element named otherwise than its column gets `.title`, so that
+# setup_mesos() names its folder by the name.
+mesos_df_of_tree <- function(data, mesos_var, groups, label, abbreviation_var = NULL,
+                             title_var = NULL, parent_vars = NULL, named = FALSE) {
+  df <- data.frame(groups, stringsAsFactors = FALSE)
+  names(df) <- mesos_var
+  if (!is.null(label)) attr(df[[1]], "label") <- label
+  if (!is.null(abbreviation_var)) {
+    df[[abbreviation_var]] <- one_value_per_group(data, mesos_var, abbreviation_var, groups, "abbreviation")
+  }
+  if (!is.null(title_var) || length(parent_vars) > 0 || named) {
+    df$.title <- if (is.null(title_var)) {
+      groups
+    } else {
+      one_value_per_group(data, mesos_var, title_var, groups, "title", required = TRUE)
+    }
+  }
+  for (i in seq_along(parent_vars)) {
+    df[[paste0(".level_", i)]] <- one_value_per_group(data, mesos_var, parent_vars[[i]], groups, "parent", required = TRUE)
+  }
+  df
+}
+
+# The one value that each of `groups` has in `column`, from the rows of `data`
+# where `mesos_var` is that group. A missing value counts as a value, so a group
+# with a value in some rows and none in others has two. With `required`, a
+# group whose value is missing stops the function.
+one_value_per_group <- function(data, mesos_var, column, groups, what, required = FALSE) {
+  values <- as.character(data[[mesos_var]])
+  unnamed <- is_no_group_name(values)
+  pairs <- unique(data.frame(
+    group = values, value = as.character(data[[column]]), stringsAsFactors = FALSE
+  )[!unnamed, , drop = FALSE])
+  several <- unique(pairs$group[duplicated(pairs$group)])
+  several <- several[several %in% groups]
+  if (length(several) > 0) {
+    cli::cli_abort(c(
+      "Each group of {.var {mesos_var}} must have one {what} in {.var {column}}.",
+      "x" = "{.val {several}} {?has/have} more than one{if (required) ', where a missing value counts as one' else ''}."
+    ))
+  }
+  out <- pairs$value[match(groups, pairs$group)]
+  none <- groups[is_no_group_name(out)]
+  if (required && length(none) > 0) {
+    cli::cli_abort(c(
+      "Each group of {.var {mesos_var}} must have one {what} in {.var {column}}.",
+      "x" = "{.val {none}} {?has/have} none."
+    ))
+  }
+  out
 }
 
 # The rules of each version, as a list named by version, each with `min_n` and
@@ -334,7 +506,7 @@ check_population <- function(population, mesos_vars) {
   })
 }
 
-mesos_groups_of_var <- function(data, mesos_var, abbreviation_var, rules,
+mesos_groups_of_var <- function(data, mesos_var, rules,
                                 sizes = NULL, versioned = FALSE) {
   x <- data[[mesos_var]]
   if (inherits(x, "haven_labelled")) {
@@ -410,24 +582,6 @@ mesos_groups_of_var <- function(data, mesos_var, abbreviation_var, rules,
     ))
   }
 
-  df <- data.frame(groups[kept], stringsAsFactors = FALSE)
-  names(df) <- mesos_var
-  if (!is.null(label)) attr(df[[1]], "label") <- label
-
-  if (!is.null(abbreviation_var)) {
-    abbr <- as.character(data[[abbreviation_var]])
-    pairs <- unique(data.frame(group = values, abbr = abbr, stringsAsFactors = FALSE)[!unnamed, , drop = FALSE])
-    several <- unique(pairs$group[duplicated(pairs$group)])
-    several <- several[several %in% groups[kept]]
-    if (length(several) > 0) {
-      cli::cli_abort(c(
-        "Each group of {.var {mesos_var}} must have one abbreviation in {.var {abbreviation_var}}.",
-        "x" = "{.val {several}} {?has/have} more than one."
-      ))
-    }
-    df[[abbreviation_var]] <- pairs$abbr[match(groups[kept], pairs$group)]
-  }
-
   # The groups that get no report, with the reason of each version.
   out <- decided[!decided$group %in% groups[kept], , drop = FALSE]
   reasons <- if (versioned && nrow(out) > 0) {
@@ -446,7 +600,7 @@ mesos_groups_of_var <- function(data, mesos_var, abbreviation_var, rules,
     ),
     unnamed_left_out(mesos_var, sum(unnamed), reason = "no group name (NA or empty)")
   )
-  list(df = df, left_out = left_out, groups = decided)
+  list(kept = groups[kept], label = label, left_out = left_out, groups = decided)
 }
 
 # Why each group gets no report under `rule`, or NA where it gets one. The
@@ -494,10 +648,17 @@ groups_table <- function() {
 #' a folder is of a group that `groups` does not have, or a group that gets a
 #' version has no folder.
 #'
+#' Where none of the groups of a parent gets a version (see the section
+#' Parents of [setup_mesos()]), the folder of the parent is left out in their
+#' place, so that its index page is not left with nothing to list. A group in
+#' two mesos variables of one column, such as programmes by institution and by
+#' subject area, is left out of both.
+#'
 #' @param groups The list that [mesos_df_from_data()] returns when it is given
 #'   `versions`, or its table `groups`.
 #' @param setup The list that [setup_mesos()] or [setup_mesos_structure()]
-#'   returns, or its table `folders`.
+#'   returns, or its table `folders`. A table without the column
+#'   `parent_levels` has no parents.
 #' @param path String. The folder of the Quarto project, as given to
 #'   [render_versions()]. The folders are given from it. Defaults to the
 #'   working directory, which is also where the folders of `setup` are read
@@ -580,11 +741,56 @@ mesos_leave_out <- function(groups, setup, path = ".") {
     ))
   }
   folders <- as.character(fs::path_rel(folders, project))
+  parents_of <- mesos_parents_of_folders(folders, setup$parent_levels)
 
   versions <- unique(groups$version)
   lapply(stats::setNames(nm = versions), function(version) {
     gets <- key(groups[groups$version == version & groups$report, , drop = FALSE])
-    unique(folders[!key(setup) %in% gets])
+    left <- !key(setup) %in% gets
+    # A parent whose groups all go is left out with them, so that its page does
+    # not stay with nothing to list (GH #338). It is given in place of them, as
+    # render_versions() deletes the folders one by one.
+    gone <- unique(unlist(parents_of))
+    gone <- gone[vapply(gone, function(parent) {
+      all(left[vapply(parents_of, function(.x) parent %in% .x, logical(1))])
+    }, logical(1))]
+    out <- vapply(seq_along(folders), FUN.VALUE = character(1), FUN = function(i) {
+      outermost <- rev(parents_of[[i]])
+      outermost <- outermost[outermost %in% gone]
+      if (!left[i]) NA_character_ else if (length(outermost) > 0) outermost[1] else folders[i]
+    })
+    unique(out[!is.na(out)])
+  })
+}
+
+# The folders of the parents of each group, from the folder of the group up
+# (GH #338). `parent_levels` is NULL for a table without the column, in which
+# no group has parents.
+mesos_parents_of_folders <- function(folders, parent_levels, call = rlang::caller_env()) {
+  if (is.null(parent_levels)) {
+    parent_levels <- rep(0L, length(folders))
+  }
+  depth <- lengths(fs::path_split(folders))
+  if (!is.numeric(parent_levels) || anyNA(parent_levels) || any(parent_levels < 0) ||
+    any(parent_levels != round(parent_levels))) {
+    cli::cli_abort("{.code parent_levels} of {.arg setup} must hold whole numbers of at least 0.", call = call)
+  }
+  # The folder of the mesos variable is no parent, and stays.
+  too_many <- parent_levels > depth - 2
+  if (any(too_many)) {
+    cli::cli_abort(c(
+      "{.arg setup} gives a group more levels of parents than its folder has below the folder of its mesos variable:",
+      stats::setNames(folders[too_many], rep("x", sum(too_many)))
+    ), call = call)
+  }
+  lapply(seq_along(folders), function(i) {
+    out <- character()
+    folder <- folders[i]
+    for (level in seq_len(parent_levels[i])) {
+      folder <- dirname(folder)
+      out <- c(out, folder)
+    }
+    out
   })
 }
 

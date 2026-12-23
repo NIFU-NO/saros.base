@@ -410,22 +410,39 @@ testthat::test_that("names that differ in case only count as one (#331)", {
   }
 })
 
-testthat::test_that("pages at different depths are reported for the stub in main_directory too (#331)", {
+testthat::test_that("pages at different depths include a source file kept elsewhere from the folder of the project (#331, #338)", {
+  # One path from the pages cannot be right for both depths, so the stub in
+  # main_directory takes it from the folder of the Quarto project.
   two_vars <- list(data.frame(f_uni = c("A", "B")), data.frame(region = c("North", "South")))
-  root <- local_layout(".", "out")
-  # Without a data path, so that the stub is what the warning is about.
-  writeLines("SOURCE TEXT", fs::path(root, "_1_Ch1.qmd"))
-  testthat::expect_warning(
+  for (fn in c("setup_mesos", "setup_mesos_structure")) {
+    root <- local_layout(".", "out")
+    # Without a data path, so that the stub is what needs the project.
+    writeLines("SOURCE TEXT", fs::path(root, "_1_Ch1.qmd"))
+    testthat::expect_error(
+      suppressMessages(run_mesos(
+        fn, root, ".", "out",
+        mesos_df = two_vars, mesos_var_subfolder = c("", "Rapport")
+      )),
+      "lie at different depths",
+      info = fn
+    )
+    testthat::expect_false(fs::dir_exists(fs::path(root, "out", "f_uni")), info = fn)
+
+    writeLines(c("project:", "  type: website"), fs::path(root, "_quarto.yml"))
     suppressMessages(run_mesos(
-      "setup_mesos_structure", root, ".", "out",
+      fn, root, ".", "out",
       mesos_df = two_vars, mesos_var_subfolder = c("", "Rapport")
-    )),
-    "\"region\" will not render"
-  )
-  # In `main_directory` the include paths fit every depth.
+    ))
+    testthat::expect_identical(
+      readLines(fs::path(root, "out", "_1_Ch1.qmd")), "{{< include \"/_1_Ch1.qmd\" >}}",
+      info = fn
+    )
+  }
+  # In `main_directory` the include paths fit every depth, and no project is
+  # needed.
   root <- local_layout("out", "out")
   writeLines("SOURCE TEXT", fs::path(root, "out", "_1_Ch1.qmd"))
-  testthat::expect_no_warning(suppressMessages(run_mesos(
+  testthat::expect_no_error(suppressMessages(run_mesos(
     "setup_mesos_structure", root, "out", "out",
     mesos_df = two_vars, mesos_var_subfolder = c("", "Rapport")
   )))
