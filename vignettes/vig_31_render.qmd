@@ -184,3 +184,33 @@ A version without such a file looks like the others.
 ### Access restrictions
 
 `setup_access_restrictions()` writes its files into the folder of a version, which `render_versions()` replaces. Run `setup_access_restrictions()` on the folder again after each render, before it is published. `render_versions()` warns when the folder it replaced held such files.
+
+## Zip files of the reports
+
+A project with hundreds of reports is easier to hand over in one file. `zip_reports()` makes zip files of the finished reports. Run it on the folders of the versions, which `render_versions()` returns, or on the output folder of `quarto render`:
+
+```r
+sites <- saros.base::render_versions(
+  path = "Reports/2025",
+  output_dirs = c(public = "C:/sites/2025/public", internal = "C:/sites/2025/internal")
+)
+saros.base::zip_reports(sites, output_dir = "C:/zip/2025", path = "Reports/2025")
+```
+
+Each version gets one zip file with all reports, and one for each level, in each format that the site has. The levels are the folders that `setup_mesos()` made for the mesos variables. For a project with institutions and programmes, `C:/zip/2025/public` then holds
+
+| File | Contents |
+|:-----|:---------|
+| `public_all_html.zip` | The whole site |
+| `public_institution_html.zip` | The pages of all institutions, with the figures, styles and data files they use |
+| `public_institution_pdf.zip` | The PDF files of all institutions, such as `institution_HVL_1_Results.pdf` |
+| `public_programme_html.zip` | The pages of all programmes |
+| ... | |
+
+Use `levels`, `all_reports` and `formats` to make some of them only. A level can also be a folder further down, such as `levels = "mesos/programme/HVL"` for the programmes of one institution.
+
+Those who receive a zip file with HTML pages must unpack all of it before they open a page. The pages then work as on the website, except for the search, which needs a web server.
+
+A zip file has no access restrictions of its own, so give it only to those who have access to all the reports in it. `zip_reports()` stops when `output_dir` lies in a site. Keep it out of other folders that are published, too.
+
+When the reports are rendered again, run `zip_reports()` again. The zip files of the earlier call are replaced, and those of a level that a version no longer has are deleted.

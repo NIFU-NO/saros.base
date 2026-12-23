@@ -25,6 +25,7 @@ reference:
   - setup_mesos_structure
   - render_versions
   - mesos_leave_out
+  - zip_reports
 - title: Post-processing tools (possibly movin to a Quarto extension at a later stage)
   contents:
   - remove_entry_from_sidebar
