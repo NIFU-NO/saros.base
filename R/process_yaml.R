@@ -8,9 +8,12 @@ process_yaml <- function(yaml_file = NULL,
     yaml_section <-
       list(
         title = title,
-        format = format,
+        format = yaml_format_field(format),
         echo = FALSE,
-        `fig-dpi` = 800,
+        # For the formats where figures are printed on the image device, such
+        # as Word and PDF. HTML has a value of its own, see
+        # `yaml_format_field()`.
+        `fig-dpi` = 800L,
         authors = authors
       )
     # `list()` retains NULL entries, which yaml::as.yaml() would render as
@@ -50,6 +53,21 @@ process_yaml <- function(yaml_file = NULL,
     yaml_section <- add_yaml_fences(yaml_section)
   }
   yaml_section
+}
+
+# The `format:` field, with the default resolution of Quarto for HTML.
+#
+# knitr opens an image device for every chunk, at the resolution of `fig-dpi`,
+# also when the chunk prints an interactive figure, which does not use it. At
+# 800 dpi that took most of the time of an HTML page (#408). A value under the
+# format goes before the one of the page, so a page that is rendered with
+# `--to docx` still gets the high resolution. Extension formats that build on
+# HTML are named `<extension>-html`.
+yaml_format_field <- function(format) {
+  if (!is_string(format) || !grepl("^(.+-)?html$", format)) {
+    return(format)
+  }
+  stats::setNames(list(list(`fig-dpi` = 96L)), format)
 }
 
 add_yaml_fences <- function(x) {

@@ -34,10 +34,11 @@ generates a sanitized version of the title. If both filename and title are NULL,
 
 \verb{scalar<character>} // \emph{default:} \code{"html"} (\code{optional})
 
-Written as the \verb{format:} field of this file's YAML front matter, and
-passed through verbatim, so any value Quarto accepts works. Documented
-here rather than inherited from \code{\link[=draft_report]{draft_report()}}, whose description covers
-chapters, \code{index.qmd} and the combined report and names three separate
+Written as the \verb{format:} field of this file's YAML front matter, with a
+resolution for static figures of 96 for HTML and 800 for other formats.
+The name of any format Quarto knows works. Documented here rather than
+inherited from \code{\link[=draft_report]{draft_report()}}, whose description covers chapters,
+\code{index.qmd} and the combined report and names three separate
 \verb{*_yaml_file} arguments — this function writes one file and takes one
 \code{yaml_file}.
 

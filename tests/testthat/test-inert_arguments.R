@@ -369,10 +369,16 @@ drafted <- function(path, ...) {
   )))
 }
 
-# The `format:` line of a generated file's YAML front matter.
-yaml_format <- function(path, file) {
+# The front matter of a generated file, and the name of its format: a string, or
+# the name of the one entry when the format has options, as "html" has.
+yaml_front_matter <- function(path, file) {
   lines <- readLines(fs::path(path, file), warn = FALSE)
-  trimws(sub("^format:\\s*", "", grep("^format:", lines, value = TRUE)))
+  fences <- which(lines == "---")
+  yaml::yaml.load(lines[seq(fences[1] + 1, fences[2] - 1)])
+}
+yaml_format <- function(path, file) {
+  format <- yaml_front_matter(path, file)$format
+  if (is.list(format)) names(format) else format
 }
 
 ################################################################################
@@ -396,6 +402,23 @@ testthat::test_that("the format default is unchanged", {
 
   testthat::expect_identical(yaml_format(path, "1_Ch1.qmd"), "html")
   testthat::expect_identical(yaml_format(path, "index.qmd"), "html")
+})
+
+testthat::test_that("every generated file has 96 dpi for HTML and 800 for other formats (#408)", {
+  html <- withr::local_tempdir()
+  drafted(html, title = "My Report")
+  pdf <- withr::local_tempdir()
+  drafted(pdf, title = "My Report", format = "pdf")
+
+  for (file in c("1_Ch1.qmd", "index.qmd", "report.qmd")) {
+    front <- yaml_front_matter(html, file)
+    testthat::expect_equal(front$format, list(html = list(`fig-dpi` = 96)), info = file)
+    testthat::expect_equal(front$`fig-dpi`, 800, info = file)
+
+    front <- yaml_front_matter(pdf, file)
+    testthat::expect_identical(front$format, "pdf", info = file)
+    testthat::expect_equal(front$`fig-dpi`, 800, info = file)
+  }
 })
 
 testthat::test_that("a supplied yaml_file still wins over format", {

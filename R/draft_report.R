@@ -173,9 +173,15 @@
 #'   `scalar<character>` // *default:* `"html"` (`optional`)
 #'
 #'   Written as the `format:` field of the YAML front matter of every generated
-#'   chapter, plus `index.qmd` and the combined report. Passed through verbatim,
-#'   so any value Quarto accepts works — `"html"`, `"pdf"`, `"docx"`, or a
-#'   format with options such as `"html: default"`.
+#'   chapter, plus `index.qmd` and the combined report. The name of any format
+#'   Quarto knows works, such as `"html"`, `"pdf"`, `"docx"`, or that of an
+#'   extension, such as `"myextension-html"`. Options of the format cannot be
+#'   given here.
+#'
+#'   Each file also sets the resolution of static figures, `fig-dpi`: 800, and
+#'   96 for HTML, where the figures of the default chunk templates are
+#'   interactive and a high resolution only makes the rendering slow. For
+#'   sharper static figures in HTML, change the 96 in the file.
 #'
 #'   Ignored for any file whose YAML comes from a file instead: when
 #'   `chapter_yaml_file`, `index_yaml_file` or `report_yaml_file` is supplied,

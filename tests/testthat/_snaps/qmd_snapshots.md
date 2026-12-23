@@ -17,9 +17,11 @@
       == index.qmd ==
       ---
       title: Eksempelrapport
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       
       ---
       
@@ -30,9 +32,11 @@
       == report.qmd ==
       ---
       title: Eksempelrapport
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       
       ---
       
@@ -46,9 +50,11 @@
       == 1_Bakgrunn.qmd ==
       ---
       title: Bakgrunn
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 0.0
       
       ---
@@ -125,9 +131,11 @@
       == 1_Trivsel.qmd ==
       ---
       title: Trivsel
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 0.0
       
       ---
@@ -151,9 +159,11 @@
       == 2_Bakgrunn.qmd ==
       ---
       title: Bakgrunn
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 1.0
       
       ---
@@ -171,9 +181,11 @@
       == 1_Bakgrunn.qmd ==
       ---
       title: Bakgrunn
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 0.0
       
       ---
@@ -336,9 +348,11 @@
       == 1_Trivsel.qmd ==
       ---
       title: Trivsel
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 0.0
       
       ---
@@ -362,9 +376,11 @@
       == 2_Bakgrunn.qmd ==
       ---
       title: Bakgrunn
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 1.0
       
       ---
@@ -404,9 +420,11 @@
       == 1_Num.qmd ==
       ---
       title: Num
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 0.0
       
       ---
@@ -461,9 +479,11 @@
       == 1_Num.qmd ==
       ---
       title: Num
-      format: html
+      format:
+        html:
+          fig-dpi: 96
       echo: false
-      fig-dpi: 800.0
+      fig-dpi: 800
       number-offset: 0.0
       
       ---

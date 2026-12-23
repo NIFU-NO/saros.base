@@ -11,10 +11,11 @@
 #'
 #'   `scalar<character>` // *default:* `"html"` (`optional`)
 #'
-#'   Written as the `format:` field of this file's YAML front matter, and
-#'   passed through verbatim, so any value Quarto accepts works. Documented
-#'   here rather than inherited from [draft_report()], whose description covers
-#'   chapters, `index.qmd` and the combined report and names three separate
+#'   Written as the `format:` field of this file's YAML front matter, with a
+#'   resolution for static figures of 96 for HTML and 800 for other formats.
+#'   The name of any format Quarto knows works. Documented here rather than
+#'   inherited from [draft_report()], whose description covers chapters,
+#'   `index.qmd` and the combined report and names three separate
 #'   `*_yaml_file` arguments — this function writes one file and takes one
 #'   `yaml_file`.
 #'

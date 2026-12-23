@@ -186,11 +186,12 @@ does not suppress this chunk. Set to \code{FALSE} if your project supplies
 \verb{scalar<character>} // \emph{default:} \code{"html"} (\code{optional})
 
 Written as the \verb{format:} field of the YAML front matter of every chapter
-this function writes, and passed through verbatim. Documented here rather
-than inherited from \code{\link[=draft_report]{draft_report()}}, whose description also covers
-\code{index.qmd} and the combined report and names \code{index_yaml_file} and
-\code{report_yaml_file} — this function writes chapters only, and its sole
-YAML argument is \code{chapter_yaml_file}.
+this function writes, with a resolution for static figures of 96 for HTML
+and 800 for other formats. Documented here rather than inherited from
+\code{\link[=draft_report]{draft_report()}}, whose description also covers \code{index.qmd} and the
+combined report and names \code{index_yaml_file} and \code{report_yaml_file} — this
+function writes chapters only, and its sole YAML argument is
+\code{chapter_yaml_file}.
 
 Ignored when \code{chapter_yaml_file} is supplied, since that file then
 provides the whole front matter, \verb{format:} included.}
