@@ -20,7 +20,9 @@
 #'   - If a **named list**: names are mesos variable names, values are character
 #'     vectors of group names. Example: `list(region = c("North", "South", "East"))`
 #'   - If a **data frame**: Use the same format as [setup_mesos()] - a list of
-#'     single-column data frames with optional variable labels.
+#'     single-column data frames with optional variable labels. The columns
+#'     of the titles and parents of the groups, and the names of the list,
+#'     work as in [setup_mesos()] (see its section Parents).
 #' @param mesos_var_subfolder Optional character vector. Subfolder path(s) within
 #'   each mesos variable folder where group folders should be placed. Default is
 #'   no subfolder (empty character vector). A value containing `/` or `\` creates
@@ -41,10 +43,15 @@
 #'   folders of the groups. The default makes such a path lead from the pages to
 #'   the folder of the source file. When that is `main_directory`, it puts
 #'   `../../` in front of it, and one more `../` for each folder in
-#'   `mesos_var_subfolder`. It leaves absolute paths alone, as well as paths
+#'   `mesos_var_subfolder` and for each level of parents. Where the pages of
+#'   the mesos variables lie at different depths, it takes the path from the
+#'   folder of the Quarto project, as [setup_mesos()] does (see its section
+#'   Pages at different depths). It leaves absolute paths alone, as well as paths
 #'   that start with `../` or `./`, so the function can be run again on the same
-#'   files. It also leaves all paths alone in a project with
-#'   `execute-dir: project`, where they are right as they are. Set
+#'   files. Where the pages lie at different depths, a path that starts with
+#'   `../` stops the function instead, as it is right for one depth only. It
+#'   also leaves all paths alone in a project with `execute-dir: project`,
+#'   where they are right as they are. Set
 #'   `read_syntax_pattern = NULL` to leave the source files unchanged. A
 #'   replacement of your own is one string, or one for each of
 #'   `files_to_process`.
@@ -62,8 +69,8 @@
 #'   `left_out` is a data frame of them, with the columns `mesos_var`,
 #'   `group` (`NA`), `n` and `reason`, and no rows when nothing was left out.
 #'   It also has `folders`, a data frame of the folder of each group, with
-#'   the columns `mesos_var`, `group` and `folder`, as [mesos_leave_out()]
-#'   takes it.
+#'   the columns `mesos_var`, `group`, `folder` and `parent_levels`, as
+#'   [mesos_leave_out()] takes it.
 #'
 #' @export
 #'
@@ -157,24 +164,36 @@ setup_mesos_structure <- function(
   if (!rlang::is_string(include_suffix)) {
     cli::cli_abort("{.arg include_suffix} must be a string, not {.obj_type_friendly {include_suffix}}")
   }
+  # The source files were not touched before GH #330, so a project that renders
+  # has paths that are right already: corrected by hand, absolute, or run from
+  # the project folder. The default pattern passes over the first two, and the
+  # last one is settled here. Settled before `read_syntax_replacement` can be
+  # set below.
+  default_replacement <- missing(read_syntax_replacement)
+  is_default <- missing(read_syntax_pattern) && default_replacement
+  runs_from_project <- is_default && runs_in_project_folder(main_directory)
+  # A data path from the pages, as a run for pages at one depth writes, is
+  # right for one depth only (GH #338). The default pattern passes over it, so
+  # it is looked for here.
+  if (default_replacement && rlang::is_string(read_syntax_pattern) && nzchar(read_syntax_pattern) &&
+    !runs_from_project && mesos_depths_differ(mesos_df, mesos_var_subfolder)) {
+    check_paths_from_pages(files_to_process)
+  }
+  # Without a path to replace, the default replacement, which needs a Quarto
+  # project where the pages lie at different depths, is not made.
+  if (default_replacement && (!isTRUE(nzchar(read_syntax_pattern)) || (
+    rlang::is_string(read_syntax_pattern) &&
+      length(files_with_match(files_to_process, read_syntax_pattern)) == 0))) {
+    read_syntax_replacement <- NULL
+  }
   validate_read_syntax(read_syntax_pattern, read_syntax_replacement, files_to_process)
   if (!rlang::is_bool(search)) {
     cli::cli_abort("{.arg search} must be TRUE or FALSE, not {.obj_type_friendly {search}}.")
   }
 
-  # The source files were not touched before GH #330, so a project that renders
-  # has paths that are right already: corrected by hand, absolute, or run from
-  # the project folder. The default pattern passes over the first two, and the
-  # last one is settled here.
-  is_default <- missing(read_syntax_pattern) && missing(read_syntax_replacement)
   adjust_paths <- isTRUE(nzchar(read_syntax_pattern)) &&
     !is.null(read_syntax_replacement) && all(nzchar(read_syntax_replacement)) &&
-    !(is_default && runs_in_project_folder(main_directory))
-  if (adjust_paths && missing(read_syntax_replacement)) {
-    warn_mesos_page_depths(
-      files_with_match(files_to_process, read_syntax_pattern), mesos_df, mesos_var_subfolder
-    )
-  }
+    !runs_from_project
 
   ## Create the structure
 
@@ -292,7 +311,9 @@ is_legacy_format <- function(mesos_groups) {
 }
 
 handle_legacy_format <- function(mesos_groups) {
-  lapply(seq_along(mesos_groups), function(i) {
+  # The names are kept: they name the folders of the elements with a title or
+  # parents (GH #338).
+  out <- lapply(seq_along(mesos_groups), function(i) {
     df <- mesos_groups[[i]]
 
     if (ncol(df) == 0) {
@@ -352,7 +373,7 @@ handle_legacy_format <- function(mesos_groups) {
     # normalised to "" so that validate_mesos_groups_abbr() (GH #244) rejects
     # it as an empty abbreviation, naming the group it belongs to, instead of
     # the fault reaching the user as a fabricated duplicate.
-    if (ncol(df) >= 2) {
+    if (ncol(df) >= 2 && !startsWith(names(df)[2], ".")) {
       abbr <- as.character(df[[2]])
       abbr[is.na(abbr)] <- ""
       df[[2]] <- abbr
@@ -366,6 +387,8 @@ handle_legacy_format <- function(mesos_groups) {
 
     df
   })
+  names(out) <- names(mesos_groups)
+  out
 }
 
 is_named_list <- function(mesos_groups) {

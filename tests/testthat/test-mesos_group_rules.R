@@ -353,6 +353,7 @@ testthat::test_that("setup_mesos() and setup_mesos_structure() return the folder
     mesos_var = c("school", "school", "region", "region"),
     group = c("Ashby", "Brook", "North", "South"),
     folder = as.character(fs::path(project, c("school", "school", "region", "region"), "Rapport/Del1", c("ASH", "BRK", "North", "South"))),
+    parent_levels = rep(0L, 4),
     stringsAsFactors = FALSE
   ))
   # Each folder is where the pages of its group went.

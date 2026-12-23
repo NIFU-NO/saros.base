@@ -39,7 +39,9 @@ file needs a name of its own.}
 \item If a \strong{named list}: names are mesos variable names, values are character
 vectors of group names. Example: \code{list(region = c("North", "South", "East"))}
 \item If a \strong{data frame}: Use the same format as \code{\link[=setup_mesos]{setup_mesos()}} - a list of
-single-column data frames with optional variable labels.
+single-column data frames with optional variable labels. The columns
+of the titles and parents of the groups, and the names of the list,
+work as in \code{\link[=setup_mesos]{setup_mesos()}} (see its section Parents).
 }}
 
 \item{mesos_var_subfolder}{Optional character vector. Subfolder path(s) within
@@ -66,10 +68,15 @@ path that is right from its own folder, but the pages are rendered from the
 folders of the groups. The default makes such a path lead from the pages to
 the folder of the source file. When that is \code{main_directory}, it puts
 \verb{../../} in front of it, and one more \verb{../} for each folder in
-\code{mesos_var_subfolder}. It leaves absolute paths alone, as well as paths
+\code{mesos_var_subfolder} and for each level of parents. Where the pages of
+the mesos variables lie at different depths, it takes the path from the
+folder of the Quarto project, as \code{\link[=setup_mesos]{setup_mesos()}} does (see its section
+Pages at different depths). It leaves absolute paths alone, as well as paths
 that start with \verb{../} or \verb{./}, so the function can be run again on the same
-files. It also leaves all paths alone in a project with
-\code{execute-dir: project}, where they are right as they are. Set
+files. Where the pages lie at different depths, a path that starts with
+\verb{../} stops the function instead, as it is right for one depth only. It
+also leaves all paths alone in a project with \code{execute-dir: project},
+where they are right as they are. Set
 \code{read_syntax_pattern = NULL} to leave the source files unchanged. A
 replacement of your own is one string, or one for each of
 \code{files_to_process}.}
@@ -89,8 +96,8 @@ and the function says how many it left out of each mesos variable.
 \code{left_out} is a data frame of them, with the columns \code{mesos_var},
 \code{group} (\code{NA}), \code{n} and \code{reason}, and no rows when nothing was left out.
 It also has \code{folders}, a data frame of the folder of each group, with
-the columns \code{mesos_var}, \code{group} and \code{folder}, as \code{\link[=mesos_leave_out]{mesos_leave_out()}}
-takes it.
+the columns \code{mesos_var}, \code{group}, \code{folder} and \code{parent_levels}, as
+\code{\link[=mesos_leave_out]{mesos_leave_out()}} takes it.
 }
 \description{
 This is an improved, easier-to-use version of \code{\link[=setup_mesos]{setup_mesos()}}. It creates the

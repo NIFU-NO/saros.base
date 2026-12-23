@@ -11,7 +11,8 @@ mesos_leave_out(groups, setup, path = ".")
 \code{versions}, or its table \code{groups}.}
 
 \item{setup}{The list that \code{\link[=setup_mesos]{setup_mesos()}} or \code{\link[=setup_mesos_structure]{setup_mesos_structure()}}
-returns, or its table \code{folders}.}
+returns, or its table \code{folders}. A table without the column
+\code{parent_levels} has no parents.}
 
 \item{path}{String. The folder of the Quarto project, as given to
 \code{\link[=render_versions]{render_versions()}}. The folders are given from it. Defaults to the
@@ -35,6 +36,12 @@ it is given more groups than \code{mesos_df_from_data()} kept, is left out of
 every version. The function stops when the two do not belong together: when
 a folder is of a group that \code{groups} does not have, or a group that gets a
 version has no folder.
+
+Where none of the groups of a parent gets a version (see the section
+Parents of \code{\link[=setup_mesos]{setup_mesos()}}), the folder of the parent is left out in their
+place, so that its index page is not left with nothing to list. A group in
+two mesos variables of one column, such as programmes by institution and by
+subject area, is left out of both.
 }
 \examples{
 data <- data.frame(school = rep(c("Ashby", "Brook", "Cole"), c(12, 4, 2)))
