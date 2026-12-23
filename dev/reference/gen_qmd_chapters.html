@@ -233,11 +233,12 @@ does not suppress this chunk. Set to <code>FALSE</code> if your project supplies
 <dd><p><em>Quarto output format written into each chapter's YAML</em></p>
 <p><code>scalar&lt;character&gt;</code> // <em>default:</em> <code>"html"</code> (<code>optional</code>)</p>
 <p>Written as the <code>format:</code> field of the YAML front matter of every chapter
-this function writes, and passed through verbatim. Documented here rather
-than inherited from <code><a href="draft_report.html">draft_report()</a></code>, whose description also covers
-<code>index.qmd</code> and the combined report and names <code>index_yaml_file</code> and
-<code>report_yaml_file</code> — this function writes chapters only, and its sole
-YAML argument is <code>chapter_yaml_file</code>.</p>
+this function writes, with a resolution for static figures of 96 for HTML
+and 800 for other formats. Documented here rather than inherited from
+<code><a href="draft_report.html">draft_report()</a></code>, whose description also covers <code>index.qmd</code> and the
+combined report and names <code>index_yaml_file</code> and <code>report_yaml_file</code> — this
+function writes chapters only, and its sole YAML argument is
+<code>chapter_yaml_file</code>.</p>
 <p>Ignored when <code>chapter_yaml_file</code> is supplied, since that file then
 provides the whole front matter, <code>format:</code> included.</p></dd>
 

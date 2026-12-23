@@ -230,8 +230,9 @@ gen_qmd_chapters(
   `scalar<character>` // *default:* `"html"` (`optional`)
 
   Written as the `format:` field of the YAML front matter of every
-  chapter this function writes, and passed through verbatim. Documented
-  here rather than inherited from
+  chapter this function writes, with a resolution for static figures of
+  96 for HTML and 800 for other formats. Documented here rather than
+  inherited from
   [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md),
   whose description also covers `index.qmd` and the combined report and
   names `index_yaml_file` and `report_yaml_file` — this function writes

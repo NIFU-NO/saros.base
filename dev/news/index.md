@@ -272,6 +272,23 @@ behave differently is listed here as it lands.
   names give the title and the parents of the groups. 1.x took the
   second column as the abbreviations of the groups, whatever its name,
   and left out the columns after it. Rename such a column.
+- The files
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  writes have a resolution of 96 dpi for HTML, and 800 for the other
+  formats as before
+  ([\#408](https://github.com/NIFU-NO/saros.base/issues/408)). They had
+  800 for HTML too, and rendering an HTML page spent most of its time on
+  it: a page of a mesos report that took 74 seconds now takes 29. The
+  figures of the default chunk templates are interactive in HTML and
+  look the same, and the PNG files for download keep the resolution of
+  `saros::ggsaver()`. A static figure that you have added to an HTML
+  chapter yourself gets fewer pixels. For a sharper one, set `fig-dpi`
+  in its chunk, or change the 96 at the top of the file. The front
+  matter now reads `format:` with `html:` and `fig-dpi: 96` under it,
+  where it read `format: html`, so a script that searches for that line
+  has to be changed. Chapters that are already drafted keep their 800,
+  and so do those with a YAML file of their own that sets it. To render
+  them faster, add the same lines to them.
 
 ### New features
 

@@ -143,5 +143,5 @@ are named as written in `r_files_source_path` (see
 
 ``` r
 initialize_saros_project(path = tempdir())
-#> Rtmp3GVzUU
+#> Rtmp71yCgr
 ```

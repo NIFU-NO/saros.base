@@ -100,10 +100,11 @@ generates a sanitized version of the title. If both filename and title are NULL,
 <dt id="arg-format">format<a class="anchor" aria-label="anchor" href="#arg-format"></a></dt>
 <dd><p><em>Quarto output format written into the YAML</em></p>
 <p><code>scalar&lt;character&gt;</code> // <em>default:</em> <code>"html"</code> (<code>optional</code>)</p>
-<p>Written as the <code>format:</code> field of this file's YAML front matter, and
-passed through verbatim, so any value Quarto accepts works. Documented
-here rather than inherited from <code><a href="draft_report.html">draft_report()</a></code>, whose description covers
-chapters, <code>index.qmd</code> and the combined report and names three separate
+<p>Written as the <code>format:</code> field of this file's YAML front matter, with a
+resolution for static figures of 96 for HTML and 800 for other formats.
+The name of any format Quarto knows works. Documented here rather than
+inherited from <code><a href="draft_report.html">draft_report()</a></code>, whose description covers chapters,
+<code>index.qmd</code> and the combined report and names three separate
 <code>*_yaml_file</code> arguments — this function writes one file and takes one
 <code>yaml_file</code>.</p>
 <p>Ignored when <code>yaml_file</code> is supplied, since that file then provides the

@@ -336,9 +336,14 @@ does not suppress this chunk. Set to <code>FALSE</code> if your project supplies
 <dd><p><em>Quarto output format written into each file's YAML</em></p>
 <p><code>scalar&lt;character&gt;</code> // <em>default:</em> <code>"html"</code> (<code>optional</code>)</p>
 <p>Written as the <code>format:</code> field of the YAML front matter of every generated
-chapter, plus <code>index.qmd</code> and the combined report. Passed through verbatim,
-so any value Quarto accepts works — <code>"html"</code>, <code>"pdf"</code>, <code>"docx"</code>, or a
-format with options such as <code>"html: default"</code>.</p>
+chapter, plus <code>index.qmd</code> and the combined report. The name of any format
+Quarto knows works, such as <code>"html"</code>, <code>"pdf"</code>, <code>"docx"</code>, or that of an
+extension, such as <code>"myextension-html"</code>. Options of the format cannot be
+given here.</p>
+<p>Each file also sets the resolution of static figures, <code>fig-dpi</code>: 800, and
+96 for HTML, where the figures of the default chunk templates are
+interactive and a high resolution only makes the rendering slow. For
+sharper static figures in HTML, change the 96 in the file.</p>
 <p>Ignored for any file whose YAML comes from a file instead: when
 <code>chapter_yaml_file</code>, <code>index_yaml_file</code> or <code>report_yaml_file</code> is supplied,
 that file provides the whole front matter, <code>format:</code> included. Supplying a
