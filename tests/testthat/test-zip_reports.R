@@ -274,7 +274,8 @@ testthat::test_that("the pages of a site that Quarto renders work after unpackin
   html <- read_html(fs::path(folder, page))
   testthat::expect_no_match(gsub("<link[^>]*>", "", html), "programme", fixed = TRUE)
   testthat::expect_no_match(html, ">Home<", fixed = TRUE)
-  testthat::expect_match(html, "<span class=\"menu-text\">Level institution</span>", fixed = TRUE)
+  # Quarto 1.11 gives the name of a section an `id`.
+  testthat::expect_match(html, "<span class=\"menu-text\"[^>]*>Level institution</span>")
   testthat::expect_true(all(c("bootstrap", "quarto-html", "quarto-nav") %in% list.files(fs::path(folder, "site_libs"))))
 })
 
