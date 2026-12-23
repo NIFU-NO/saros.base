@@ -131,7 +131,10 @@ quarto_pages <- function(copy, version, work) {
     ))
   }
   pages <- readLines(list_file, encoding = "UTF-8", warn = FALSE)
-  unique(gsub("\\", "/", pages[nzchar(pages)], fixed = TRUE))
+  pages <- unique(gsub("\\", "/", pages[nzchar(pages)], fixed = TRUE))
+  # Quarto lists them in the order of the file system, which is any order on
+  # Linux and macOS.
+  sort(pages, method = "radix")
 }
 
 # What one call to Quarto renders. A folder of pages with no pages further down
@@ -351,7 +354,7 @@ worker_copy <- function(plan, for_groups, folder) {
 start_unit <- function(row, job, copy, plan, log) {
   log <- as.character(log)
   if (job$is_group) {
-    pages <- job$files[[1]]
+    pages <- setdiff(job$files[[1]], plan$included)
     fs::file_copy(fs::path(plan$copy, pages), fs::path(copy$folder, pages), overwrite = TRUE)
   }
   list(

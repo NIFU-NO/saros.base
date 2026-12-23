@@ -21,6 +21,25 @@ testthat::test_that("a folder of pages with none further down is a group, and ot
   testthat::expect_identical(units$files[[4]], c("rep/f/A/1.qmd", "rep/f/A/2.qmd"))
 })
 
+testthat::test_that("the pages are in the same order whatever order Quarto lists them in (#342)", {
+  project <- withr::local_tempdir()
+  writeLines(c("project:", "  type: website"), fs::path(project, "_quarto.yml"))
+  listed <- function(...) {
+    testthat::local_mocked_bindings(
+      quarto_process = function(args, folder, log, env) {
+        writeLines(c(...), env[["QUARTO_USE_FILE_FOR_PROJECT_INPUT_FILES"]])
+        fs::file_create(fs::path(folder, "_saros_reached"))
+        list(wait = function() NULL)
+      },
+      .package = "saros.base"
+    )
+    saros.base:::quarto_pages(project, "public", withr::local_tempdir())
+  }
+  pages <- c("g/A/1.qmd", "g/A/2.qmd", "g/B/1.qmd", "index.qmd")
+  testthat::expect_identical(listed("index.qmd", "g/B/1.qmd", "g/A/2.qmd", "g/A/1.qmd"), pages)
+  testthat::expect_identical(listed("g\\A\\1.qmd", "index.qmd", "g\\B\\1.qmd", "g\\A\\2.qmd"), pages)
+})
+
 testthat::test_that("the sample is spread over the groups, with as many of the other pages (#342)", {
   units <- saros.base:::render_units(c("index.qmd", paste0("g/", sprintf("%02d", 1:10), "/a.qmd")))
   sampled <- function(n) saros.base:::sample_units(units, n)$unit
@@ -179,6 +198,9 @@ testthat::test_that("a copy for groups has the pages of one group at a time, and
 
   copy <- saros.base:::worker_copy(plan, TRUE, fs::path(folder, "groups"))
   testthat::expect_identical(files_in(copy$folder), sort(setdiff(files, c("g/A [1]/ch.qmd", "g/B/ch.qmd"))))
+  # The page that others include stays in the copy, and is not written again.
+  writeLines("as it was in the copy", fs::path(copy$folder, "source/s.qmd"))
+  copy$files <- saros.base:::files_state(copy$folder)
   # Quarto is replaced by a process that has ended, and that wrote a file.
   testthat::local_mocked_bindings(
     quarto_process = function(args, folder, log, ...) {
@@ -198,6 +220,7 @@ testthat::test_that("a copy for groups has the pages of one group at a time, and
     job <- plan$units[row, ]
     one <- saros.base:::start_unit(row, job, copy, plan, fs::path(folder, "log"))
     testthat::expect_identical(readLines(one$log), c("render", ".", "--profile", "v"))
+    testthat::expect_identical(readLines(fs::path(copy$folder, "source/s.qmd")), "as it was in the copy")
     testthat::expect_identical(sort(grep("qmd$", files_in(copy$folder), value = TRUE)), sort(unique(c(stay, job$files[[1]]))))
     done <- saros.base:::finish_unit(one, job, copy, plan, workers = 1)
     testthat::expect_identical(done$result$status, "rendered")
