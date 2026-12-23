@@ -48,8 +48,9 @@
 #' @section Groups left out:
 #' `leave_out` removes folders from the copy of a version before it is
 #' rendered, such as the folder that [setup_mesos()] made for a mesos group
-#' that gets an internal report and no public one. A sidebar that lists its
-#' pages by name, rather than with `auto`, must leave them out too.
+#' that gets an internal report and no public one. [mesos_leave_out()] gives
+#' these folders for the groups of [mesos_df_from_data()]. A sidebar that
+#' lists its pages by name, rather than with `auto`, must leave them out too.
 #'
 #' @param path *The Quarto project*
 #'

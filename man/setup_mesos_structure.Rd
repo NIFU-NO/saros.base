@@ -88,6 +88,9 @@ Invisibly returns a list with \code{main_directory}, \code{files_to_process},
 and the function says how many it left out of each mesos variable.
 \code{left_out} is a data frame of them, with the columns \code{mesos_var},
 \code{group} (\code{NA}), \code{n} and \code{reason}, and no rows when nothing was left out.
+It also has \code{folders}, a data frame of the folder of each group, with
+the columns \code{mesos_var}, \code{group} and \code{folder}, as \code{\link[=mesos_leave_out]{mesos_leave_out()}}
+takes it.
 }
 \description{
 This is an improved, easier-to-use version of \code{\link[=setup_mesos]{setup_mesos()}}. It creates the

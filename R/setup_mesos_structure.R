@@ -61,6 +61,9 @@
 #'   and the function says how many it left out of each mesos variable.
 #'   `left_out` is a data frame of them, with the columns `mesos_var`,
 #'   `group` (`NA`), `n` and `reason`, and no rows when nothing was left out.
+#'   It also has `folders`, a data frame of the folder of each group, with
+#'   the columns `mesos_var`, `group` and `folder`, as [mesos_leave_out()]
+#'   takes it.
 #'
 #' @export
 #'
@@ -177,7 +180,7 @@ setup_mesos_structure <- function(
 
   cli::cli_alert_info("Creating mesos structure in {.path {main_directory}}")
 
-  is_used <- create_mesos_stubs_from_main_files(
+  stubs <- create_mesos_stubs_from_main_files(
     mesos_df = mesos_df,
     main_directory = main_directory,
     mesos_var_subfolder = mesos_var_subfolder,
@@ -188,6 +191,7 @@ setup_mesos_structure <- function(
     suffix = include_suffix,
     search = search
   )
+  is_used <- stubs$is_used
 
   if (adjust_paths) {
     before <- lapply(files_to_process, readLines, warn = FALSE)
@@ -216,7 +220,8 @@ setup_mesos_structure <- function(
     main_directory = main_directory,
     files_to_process = files_to_process,
     mesos_df = mesos_df,
-    left_out = left_out
+    left_out = left_out,
+    folders = stubs$folders
   ))
 }
 
