@@ -15,13 +15,57 @@
 #'
 #' @section What is copied:
 #' The whole project, except `.git`, `.Rproj.user`, `.quarto`, `_freeze`, the
-#' output folders that Quarto renders to, and the folders of `output_dirs`
-#' that lie inside the project. A version therefore starts from the source
-#' alone, and computes all of its results.
+#' output folders that Quarto renders to, `_saros_render`, and the folders of
+#' `output_dirs` that lie inside the project. A version therefore starts from
+#' the source alone, and computes all of its results.
 #'
 #' Files outside the project are read where they are. A path in a chapter
 #' that leads out of the project, such as `../data.rds`, leads somewhere else
 #' from the copy. Keep the data and the display rules file inside the project.
+#'
+#' @section Many groups:
+#' Quarto renders one page at a time. A mesos report with hundreds of groups
+#' takes many hours that way. With `workers`, that many groups are rendered at
+#' the same time, each worker in a copy of the project of its own. A group is a
+#' folder of pages with no pages further down, such as the folder that
+#' [setup_mesos()] makes for a mesos group. Other pages, such as an index of the
+#' groups, are rendered one by one along with them. A last call to Quarto then
+#' builds the whole site from the results. It runs no code of the pages, and
+#' gives them their common navigation, links and search.
+#'
+#' While a group is rendered, its copy of the project lacks the pages of the
+#' other groups, as Quarto reads all pages of a project before it renders one.
+#' Their folders and other files are there. Code in a chapter that lists the
+#' pages of all groups therefore finds its own only: have it list the folders,
+#' or put it in a page outside the groups, which is rendered in a full copy.
+#'
+#' A group that fails does not stop the others. When all are done, the call
+#' stops with the errors, and no folder of a version is changed. The results of
+#' the other groups are kept in the folder `_saros_render` of the project, so
+#' that the same call, after the fault is corrected, renders only what is
+#' missing. The same goes for a call that was interrupted. Results are used
+#' again only when nothing they depend on has changed: the version, the files of
+#' the group, the files of the project outside the groups, such as the data and
+#' the source of the chapters, and the versions of saros, saros.base, R and
+#' Quarto. A change in a file outside the project, or in another package, is
+#' not noticed: delete `_saros_render` after such a change. The results are
+#' deleted when the site is complete.
+#'
+#' `_saros_render/render_log.csv` has a row for each group, with its version,
+#' its number of pages, its status, its time in seconds, and for a group that
+#' failed the error and the file with the output of Quarto. The status is
+#' `rendered`, `kept` for results from an earlier call, or `failed`. The table
+#' is updated as the groups finish, and stays in the project. git ignores the
+#' folder.
+#'
+#' Give `sample` first, to see how long the whole will take. Each worker needs
+#' about half a gigabyte of memory. On a laptop with eight cores, eight workers
+#' were hardly faster than four.
+#'
+#' Quarto runs the scripts under `pre-render` and `post-render` in
+#' `_quarto.yml` for every call, and so for every group, and at the end for the
+#' whole site. A script that is meant for the whole site can check that
+#' `Sys.getenv("QUARTO_PROJECT_RENDER_ALL")` is `"1"`.
 #'
 #' @section Showing the version:
 #' The chapters can read the version from `Sys.getenv("QUARTO_PROFILE")`. To
@@ -84,9 +128,32 @@
 #'
 #'   `scalar<logical>` // *default:* `TRUE` (`optional`)
 #'
+#'   With `workers`, this concerns the last call to Quarto. The output for a
+#'   group that fails is saved to a file, which `render_log.csv` names.
+#'
+#' @param workers *How many groups to render at the same time*
+#'
+#'   `scalar<integer>` // *default:* `NULL` (`optional`)
+#'
+#'   With `NULL`, Quarto renders each version in one call, page by page. With a
+#'   number, the groups are rendered one by one or side by side, as described
+#'   in the section "Many groups". Four is a good start.
+#'
+#' @param sample *Render this many groups only, to estimate the time*
+#'
+#'   `scalar<integer>` // *default:* `NULL` (`optional`)
+#'
+#'   With a number, only that many groups of each version are rendered, and as
+#'   many of the pages outside the groups. The call then says how long all of
+#'   them can be expected to take with `workers`, and changes no folder of a
+#'   version. The groups are spread over the whole report. Give at least as many
+#'   as `workers`, since a group takes longer when all workers are busy. Their
+#'   results are kept for the full run.
+#'
 #' @return The folders of the versions, named by version, invisibly. When a
 #'   version cannot be rendered, the call stops, and no folder of a version is
-#'   changed.
+#'   changed. With `sample`, the expected time of a full run, as a
+#'   [difftime][base::difftime], invisibly.
 #' @export
 #'
 #' @examples
@@ -96,13 +163,32 @@
 #'   output_dirs = c(public = "C:/sites/2025/public", internal = "C:/sites/2025/internal"),
 #'   leave_out = list(public = "f_uni/Uni_of_C")
 #' )
+#'
+#' # A report with many groups: first the expected time, then all of it.
+#' render_versions(
+#'   path = "Reports/2025",
+#'   output_dirs = c(public = "C:/sites/2025/public"),
+#'   workers = 4, sample = 4
+#' )
+#' render_versions(
+#'   path = "Reports/2025",
+#'   output_dirs = c(public = "C:/sites/2025/public"),
+#'   workers = 4
+#' )
 #' }
 render_versions <- function(path = ".",
                             output_dirs,
                             leave_out = NULL,
-                            quiet = TRUE) {
+                            quiet = TRUE,
+                            workers = NULL,
+                            sample = NULL) {
   if (!rlang::is_bool(quiet)) {
     cli::cli_abort("{.arg quiet} must be {.code TRUE} or {.code FALSE}.")
+  }
+  check_versions_count(workers, "workers")
+  check_versions_count(sample, "sample")
+  if (!is.null(sample) && is.null(workers)) {
+    cli::cli_abort("{.arg sample} needs {.arg workers}, the number of groups to render at the same time in the full run.")
   }
   project <- check_versions_project(path)
   versions <- check_versions_output_dirs(output_dirs, project)
@@ -128,32 +214,27 @@ render_versions <- function(path = ".",
     versions_site_dir(project, NULL, required = FALSE),
     site_dirs,
     versions[path_is_within(versions, project)],
+    fs::path(project, render_store_folder),
     work
   )
 
-  rendered <- character()
-  for (version in names(versions)) {
-    copy <- fs::path(work, version)
-    copy_project_except(project, copy, excluded)
-    for (folder in leave_out[[version]]) {
-      fs::dir_delete(fs::path(copy, folder))
-    }
-    tryCatch(
-      quarto::quarto_render(input = as.character(copy), profile = version, as_job = FALSE, quiet = quiet),
-      error = function(e) {
-        cli::cli_abort(c(
-          "Version {.val {version}} could not be rendered.",
-          "i" = "No folder of a version was changed.",
-          "i" = if (quiet) "Set {.code quiet = FALSE} to see the output of Quarto."
-        ), parent = e)
+  if (is.null(workers)) {
+    rendered <- character()
+    for (version in names(versions)) {
+      copy <- fs::path(work, version)
+      copy_project_except(project, copy, excluded)
+      for (folder in leave_out[[version]]) {
+        fs::dir_delete(fs::path(copy, folder))
       }
+      rendered[[version]] <- render_version_copy(copy, version, fs::path_rel(site_dirs[[version]], project), quiet)
+    }
+  } else {
+    rendered <- render_versions_by_group(
+      project, versions, leave_out, site_dirs, excluded, work,
+      workers = workers, sample = sample, quiet = quiet
     )
-    rendered[[version]] <- fs::path(copy, fs::path_rel(site_dirs[[version]], project))
-    if (!fs::dir_exists(rendered[[version]])) {
-      cli::cli_abort(c(
-        "Version {.val {version}} was rendered, but its output is not in {.path {rendered[[version]]}}.",
-        "i" = "No folder of a version was changed."
-      ))
+    if (!is.null(sample)) {
+      return(invisible(rendered))
     }
   }
 
@@ -182,6 +263,28 @@ render_versions <- function(path = ".",
   invisible(versions)
 }
 
+# Renders the whole of a copy, and returns the folder of its output.
+render_version_copy <- function(copy, version, site, quiet) {
+  tryCatch(
+    quarto::quarto_render(input = as.character(copy), profile = version, as_job = FALSE, quiet = quiet),
+    error = function(e) {
+      cli::cli_abort(c(
+        "Version {.val {version}} could not be rendered.",
+        "i" = "No folder of a version was changed.",
+        "i" = if (quiet) "Set {.code quiet = FALSE} to see the output of Quarto."
+      ), parent = e)
+    }
+  )
+  rendered <- fs::path(copy, site)
+  if (!fs::dir_exists(rendered)) {
+    cli::cli_abort(c(
+      "Version {.val {version}} was rendered, but its output is not in {.path {rendered}}.",
+      "i" = "No folder of a version was changed."
+    ))
+  }
+  rendered
+}
+
 versions_marker <- ".saros-version"
 
 # The files that setup_access_restrictions() writes into a site, for Apache,
@@ -189,6 +292,12 @@ versions_marker <- ".saros-version"
 versions_access_files <- function(folder) {
   files <- fs::dir_ls(folder, recurse = TRUE, all = TRUE, type = "file")
   as.character(fs::path_rel(files[fs::path_file(files) %in% c(".htaccess", ".htpasswd", "_headers", "web.config")], folder))
+}
+
+check_versions_count <- function(x, arg) {
+  if (!is.null(x) && !(rlang::is_scalar_integerish(x, finite = TRUE) && x >= 1)) {
+    cli::cli_abort("{.arg {arg}} must be a whole number of at least 1, or {.code NULL}.", call = rlang::caller_env())
+  }
 }
 
 check_versions_project <- function(path) {
