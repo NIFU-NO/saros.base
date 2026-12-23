@@ -88,7 +88,14 @@ next to themselves, such as the data files behind the figures.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">render_versions</span><span class="op">(</span>path <span class="op">=</span> <span class="st">"."</span>, <span class="va">output_dirs</span>, leave_out <span class="op">=</span> <span class="cn">NULL</span>, quiet <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">render_versions</span><span class="op">(</span></span>
+<span>  path <span class="op">=</span> <span class="st">"."</span>,</span>
+<span>  <span class="va">output_dirs</span>,</span>
+<span>  leave_out <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  quiet <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  workers <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  sample <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -125,26 +132,90 @@ relative to <code>path</code>, such as <code>list(public = "f_uni/Uni_of_C")</co
 
 <dt id="arg-quiet">quiet<a class="anchor" aria-label="anchor" href="#arg-quiet"></a></dt>
 <dd><p><em>Hide the output of Quarto</em></p>
-<p><code>scalar&lt;logical&gt;</code> // <em>default:</em> <code>TRUE</code> (<code>optional</code>)</p></dd>
+<p><code>scalar&lt;logical&gt;</code> // <em>default:</em> <code>TRUE</code> (<code>optional</code>)</p>
+<p>With <code>workers</code>, this concerns the last call to Quarto. The output for a
+group that fails is saved to a file, which <code>render_log.csv</code> names.</p></dd>
+
+
+<dt id="arg-workers">workers<a class="anchor" aria-label="anchor" href="#arg-workers"></a></dt>
+<dd><p><em>How many groups to render at the same time</em></p>
+<p><code>scalar&lt;integer&gt;</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
+<p>With <code>NULL</code>, Quarto renders each version in one call, page by page. With a
+number, the groups are rendered one by one or side by side, as described
+in the section "Many groups". Four is a good start.</p></dd>
+
+
+<dt id="arg-sample">sample<a class="anchor" aria-label="anchor" href="#arg-sample"></a></dt>
+<dd><p><em>Render this many groups only, to estimate the time</em></p>
+<p><code>scalar&lt;integer&gt;</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
+<p>With a number, only that many groups of each version are rendered, and as
+many of the pages outside the groups. The call then says how long all of
+them can be expected to take with <code>workers</code>, and changes no folder of a
+version. The groups are spread over the whole report. Give at least as many
+as <code>workers</code>, since a group takes longer when all workers are busy. Their
+results are kept for the full run.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>The folders of the versions, named by version, invisibly. When a
 version cannot be rendered, the call stops, and no folder of a version is
-changed.</p>
+changed. With <code>sample</code>, the expected time of a full run, as a
+<a href="https://rdrr.io/r/base/difftime.html" class="external-link">difftime</a>, invisibly.</p>
     </div>
     <div class="section level2">
     <h2 id="what-is-copied">What is copied<a class="anchor" aria-label="anchor" href="#what-is-copied"></a></h2>
 
 
 <p>The whole project, except <code>.git</code>, <code>.Rproj.user</code>, <code>.quarto</code>, <code>_freeze</code>, the
-output folders that Quarto renders to, and the folders of <code>output_dirs</code>
-that lie inside the project. A version therefore starts from the source
-alone, and computes all of its results.</p>
+output folders that Quarto renders to, <code>_saros_render</code>, and the folders of
+<code>output_dirs</code> that lie inside the project. A version therefore starts from
+the source alone, and computes all of its results.</p>
 <p>Files outside the project are read where they are. A path in a chapter
 that leads out of the project, such as <code>../data.rds</code>, leads somewhere else
 from the copy. Keep the data and the display rules file inside the project.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="many-groups">Many groups<a class="anchor" aria-label="anchor" href="#many-groups"></a></h2>
+
+
+<p>Quarto renders one page at a time. A mesos report with hundreds of groups
+takes many hours that way. With <code>workers</code>, that many groups are rendered at
+the same time, each worker in a copy of the project of its own. A group is a
+folder of pages with no pages further down, such as the folder that
+<code><a href="setup_mesos.html">setup_mesos()</a></code> makes for a mesos group. Other pages, such as an index of the
+groups, are rendered one by one along with them. A last call to Quarto then
+builds the whole site from the results. It runs no code of the pages, and
+gives them their common navigation, links and search.</p>
+<p>While a group is rendered, its copy of the project lacks the pages of the
+other groups, as Quarto reads all pages of a project before it renders one.
+Their folders and other files are there. Code in a chapter that lists the
+pages of all groups therefore finds its own only: have it list the folders,
+or put it in a page outside the groups, which is rendered in a full copy.</p>
+<p>A group that fails does not stop the others. When all are done, the call
+stops with the errors, and no folder of a version is changed. The results of
+the other groups are kept in the folder <code>_saros_render</code> of the project, so
+that the same call, after the fault is corrected, renders only what is
+missing. The same goes for a call that was interrupted. Results are used
+again only when nothing they depend on has changed: the version, the files of
+the group, the files of the project outside the groups, such as the data and
+the source of the chapters, and the versions of saros, saros.base, R and
+Quarto. A change in a file outside the project, or in another package, is
+not noticed: delete <code>_saros_render</code> after such a change. The results are
+deleted when the site is complete.</p>
+<p><code>_saros_render/render_log.csv</code> has a row for each group, with its version,
+its number of pages, its status, its time in seconds, and for a group that
+failed the error and the file with the output of Quarto. The status is
+<code>rendered</code>, <code>kept</code> for results from an earlier call, or <code>failed</code>. The table
+is updated as the groups finish, and stays in the project. git ignores the
+folder.</p>
+<p>Give <code>sample</code> first, to see how long the whole will take. Each worker needs
+about half a gigabyte of memory. On a laptop with eight cores, eight workers
+were hardly faster than four.</p>
+<p>Quarto runs the scripts under <code>pre-render</code> and <code>post-render</code> in
+<code>_quarto.yml</code> for every call, and so for every group, and at the end for the
+whole site. A script that is meant for the whole site can check that
+<code>Sys.getenv("QUARTO_PROJECT_RENDER_ALL")</code> is <code>"1"</code>.</p>
     </div>
     <div class="section level2">
     <h2 id="showing-the-version">Showing the version<a class="anchor" aria-label="anchor" href="#showing-the-version"></a></h2>
@@ -188,6 +259,18 @@ lists its pages by name, rather than with <code>auto</code>, must leave them out
 <span class="r-in"><span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span></span>
 <span class="r-in"><span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/sites/2025/public"</span>, internal <span class="op">=</span> <span class="st">"C:/sites/2025/internal"</span><span class="op">)</span>,</span></span>
 <span class="r-in"><span>  leave_out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"f_uni/Uni_of_C"</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># A report with many groups: first the expected time, then all of it.</span></span></span>
+<span class="r-in"><span><span class="fu">render_versions</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span></span>
+<span class="r-in"><span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/sites/2025/public"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  workers <span class="op">=</span> <span class="fl">4</span>, sample <span class="op">=</span> <span class="fl">4</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">render_versions</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span></span>
+<span class="r-in"><span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/sites/2025/public"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  workers <span class="op">=</span> <span class="fl">4</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">}</span> <span class="co"># }</span></span></span>
 </code></pre></div>

@@ -185,13 +185,57 @@
 <p>The pages of a programme are then in <code>programme/&lt;institution&gt;/&lt;campus&gt;/&lt;programme&gt;/</code> and in <code>programme_by_subject/&lt;subject&gt;/&lt;programme&gt;/</code>. The folder of each parent has an index page that lists what is below it, and the <code>auto</code> sidebar of a website shows the tree. A folder name needs to be unique only among those of one parent, so Nursing gets the folder <code>Nursing</code> at each institution. Each group must have one title and one parent at each level, and the call stops on a group with none or more than one, and names it.</p>
 <p>The pages of the institutions, the programmes by subject and the programmes by institution now lie at different depths, and they share the source files of the chapters. <code><a href="../reference/setup_mesos.html">setup_mesos()</a></code> therefore writes the data paths from the folder of the Quarto project, which Quarto gives the pages while it renders, and stops when <code>main_directory</code> is in no Quarto project.</p>
 <p>With <code>versions</code>, <code><a href="../reference/mesos_leave_out.html">mesos_leave_out()</a></code> leaves out the folder of a parent whose groups are all left out, in place of those groups. <code><a href="../reference/setup_access_restrictions.html">setup_access_restrictions()</a></code> takes the folder of a parent as any other folder: with <code>rel_path_base_to_parent_of_user_restricted_folder</code> set to the folder <code>programme</code> of the site and the folder <code>HVL</code> in <code>username_folder_matching_df</code>, the users of <code>HVL</code> get all the programmes of that institution.</p>
+</section><section class="level3"><h3 id="many-groups">Many groups<a class="anchor" aria-label="anchor" href="#many-groups"></a>
+</h3>
+<p>Quarto renders one page at a time. A report with several hundred mesos groups and ten chapters has thousands of pages, and takes many hours that way. <code><a href="../reference/render_versions.html">render_versions()</a></code> can render several groups at the same time, also for a report with one version, which can have any name. This is the setup we recommend:</p>
+<ol type="1">
+<li><p>Draft the chapters with this version of saros.base. The resolution of <code>fig-dpi: 800</code>, which earlier versions wrote for HTML too, made a page take more than twice the time. See the help of <code>format</code> in <code><a href="../reference/draft_report.html">?draft_report</a></code>.</p></li>
+<li><p>Keep the data, the display rules file and all that the chapters read inside the project, and write the site to a folder outside OneDrive.</p></li>
+<li><p>Do not let the sidebar list the pages of all groups, as <code>contents: auto</code> does. Every page then holds the links to every other page, and the last step, which builds the site, takes longer for each page the more pages there are. In a report with 2000 pages it took 5 seconds for each page in place of 1. List the pages that all readers share by name instead.</p></li>
+<li>
+<p>Estimate the time from a few groups. Nothing is written to the folder of the site:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
+<span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
+<span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/Users/me/AppData/Local/Saros/2025/public"</span><span class="op">)</span>,</span>
+<span>  workers <span class="op">=</span> <span class="fl">4</span>,</span>
+<span>  sample <span class="op">=</span> <span class="fl">4</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>This also shows faults that all groups share, before hours are spent on them. Try another number of <code>workers</code>, and compare. Four is a good start. Each worker needs about half a gigabyte of memory, and on a laptop with eight cores, eight workers were hardly faster than four.</p>
+</li>
+<li><p>Render all of them, with the same call without <code>sample</code>. The groups of the sample are not rendered again. Set the computer not to go to sleep.</p></li>
+<li><p>When groups have failed, the call stops at the end and names them. <code>_saros_render/render_log.csv</code> in the project has the time, the status and the error of every group. Correct the fault and repeat the call: it renders the groups that are missing, and then builds the site. A correction in the folder of one group concerns that group alone. A change in the data or in the source of a chapter concerns all, and all are then rendered again.</p></li>
+</ol>
+<p>At the end, Quarto builds the whole site from the results in one call, which gives the pages their common navigation, links and search. This step runs no code of the chapters, and cannot be shared between workers.</p>
+<p>An example of the times, on the same laptop, for a chapter with four figures and two tables, each for the group and for all others:</p>
+<table class="table caption-top">
+<thead><tr class="header">
+<th style="text-align: left;">Step</th>
+<th style="text-align: right;">Time</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">One group with one chapter, on its own</td>
+<td style="text-align: right;">24 s</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Four such groups with four workers</td>
+<td style="text-align: right;">38 s</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Building the site at the end</td>
+<td style="text-align: right;">3 s for each page</td>
+</tr>
+</tbody>
+</table>
+<p><code>_saros_render</code> holds results from the data of the survey until the site is complete, when they are deleted. The folder is ignored by git. Delete it if you give up a run, or after a change that <code><a href="../reference/render_versions.html">render_versions()</a></code> cannot see, such as in a file outside the project or in another R package.</p>
 </section><section class="level3"><h3 id="showing-the-version">Showing the version<a class="anchor" aria-label="anchor" href="#showing-the-version"></a>
 </h3>
 <p>The chapters can read the version from <code>Sys.getenv("QUARTO_PROFILE")</code>. To show it in the report, so that a file passed on can be recognised, give the version a profile file next to <code>_quarto.yml</code>. With this <code>_quarto-internal.yml</code>, every page of the internal version has a banner:</p>
-<div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
 <p>A version without such a file looks like the others.</p>
 </section><section class="level3"><h3 id="access-restrictions">Access restrictions<a class="anchor" aria-label="anchor" href="#access-restrictions"></a>
 </h3>

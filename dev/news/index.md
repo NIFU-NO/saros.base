@@ -531,6 +531,21 @@ behave differently is listed here as it lands.
   shows the lines for `_quarto.yml`, with the step
   `saros::quarto_docx_post_render()` of saros 2.x, which lets the
   columns fit their contents.
+- [`render_versions()`](https://nifu-no.github.io/saros.base/dev/reference/render_versions.md)
+  can render several groups of a mesos report at the same time, and go
+  on where it stopped
+  ([\#342](https://github.com/NIFU-NO/saros.base/issues/342)).
+  `workers = 4` renders four groups at once, each in a copy of the
+  project, and then builds the site from their results. A group that
+  fails does not stop the others. Their results are kept, so the next
+  call renders only the groups that are missing, unless the data or the
+  source of the chapters has changed. A table,
+  `_saros_render/render_log.csv`, has the time, status and error of each
+  group. `sample = 4` renders four groups only and says how long all of
+  them can be expected to take. Without `workers`, the function works as
+  before.
+  [`vignette("vig_31_render")`](https://nifu-no.github.io/saros.base/dev/articles/vig_31_render.md)
+  describes the setup for many groups.
 
 ### Bug fixes
 
