@@ -21,7 +21,8 @@ initialize_saros_project(
   r_add_file_scope = TRUE,
   r_prefix_file_scope = "### ",
   r_add_folder_scope_as_README = FALSE,
-  create = TRUE
+  create = TRUE,
+  word_reference_folder = "Resources"
 )
 }
 \arguments{
@@ -70,6 +71,13 @@ Each file is placed in the folder named in its \code{folder_name} column.}
 \item{create}{Flag. Whether to make the folders, and in \code{initialize_saros_project()}
 the R files of \code{r_files_out_path}. With \code{FALSE} nothing is written, and the
 path of each folder is listed instead.}
+
+\item{word_reference_folder}{String. Name of the folder, as written in
+\code{structure_path}, that gets \code{word_reference.docx}, a reference document for
+reports rendered to Word (see \code{\link[=write_word_reference_doc]{write_word_reference_doc()}}). If several
+folders have the name, the first gets it. A file that exists is left as it
+is. Without the Quarto command-line tool the file is not made, and a message
+says so. If NULL, will not create any.}
 }
 \value{
 Returns invisibly \code{path}
