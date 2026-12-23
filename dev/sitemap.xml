@@ -33,6 +33,7 @@
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/create_r_files.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/delete_freeze.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/detect_malformed_quarto_project.html</loc></url>
+<url><loc>https://nifu-no.github.io/saros.base/dev/reference/directory_structure_folders.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/download_zip_to_folder.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/draft_report.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/ex_survey.html</loc></url>
@@ -63,5 +64,6 @@
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/setup_mesos.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/setup_mesos_structure.html</loc></url>
 <url><loc>https://nifu-no.github.io/saros.base/dev/reference/write_default_draft_report_args.html</loc></url>
+<url><loc>https://nifu-no.github.io/saros.base/dev/reference/write_word_reference_doc.html</loc></url>
 </urlset>
 

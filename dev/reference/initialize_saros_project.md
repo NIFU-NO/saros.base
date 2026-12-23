@@ -23,7 +23,8 @@ initialize_saros_project(
   r_add_file_scope = TRUE,
   r_prefix_file_scope = "### ",
   r_add_folder_scope_as_README = FALSE,
-  create = TRUE
+  create = TRUE,
+  word_reference_folder = "Resources"
 )
 ```
 
@@ -117,6 +118,16 @@ initialize_saros_project(
   the R files of `r_files_out_path`. With `FALSE` nothing is written,
   and the path of each folder is listed instead.
 
+- word_reference_folder:
+
+  String. Name of the folder, as written in `structure_path`, that gets
+  `word_reference.docx`, a reference document for reports rendered to
+  Word (see
+  [`write_word_reference_doc()`](https://nifu-no.github.io/saros.base/dev/reference/write_word_reference_doc.md)).
+  If several folders have the name, the first gets it. A file that
+  exists is left as it is. Without the Quarto command-line tool the file
+  is not made, and a message says so. If NULL, will not create any.
+
 ## Value
 
 Returns invisibly `path`
@@ -132,5 +143,5 @@ are named as written in `r_files_source_path` (see
 
 ``` r
 initialize_saros_project(path = tempdir())
-#> Rtmpf3ahVc
+#> Rtmp3GVzUU
 ```

@@ -95,10 +95,22 @@
 <li>The website files can add up to many MB and it is good not to store this in the common area’s storage space.</li>
 <li>This obviously entails disadvantages, such as navigating to these files and sharing across project members…</li>
 </ul>
-<section class="level2"><h2 id="versions-of-a-report">Versions of a report<a class="anchor" aria-label="anchor" href="#versions-of-a-report"></a>
+<section class="level2"><h2 id="reports-in-word">Reports in Word<a class="anchor" aria-label="anchor" href="#reports-in-word"></a>
+</h2>
+<p>Quarto takes the styles of a Word file from a reference document. <code><a href="../reference/initialize_saros_project.html">initialize_saros_project()</a></code> puts one into the folder <code>Resources</code> of a new project, <code>word_reference.docx</code>, and <code><a href="../reference/write_word_reference_doc.html">write_word_reference_doc()</a></code> writes one for a project that you have. With it, the tables of the default chunk templates are centred and have a bold header row with a line under it and text of 10.5 points. Name it in <code>_quarto.yml</code>, with its path from the folder of that file:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">project</span><span class="kw">:</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">post-render</span><span class="kw">:</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="kw">-</span><span class="at"> Rscript -e "saros::quarto_docx_post_render()"</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">format</span><span class="kw">:</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">docx</span><span class="kw">:</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">reference-doc</span><span class="kw">:</span><span class="at"> ../Resources/word_reference.docx</span></span></code></pre></div>
+<p>The line under <code>post-render</code> lets the columns of the tables fit their contents, and gives them back their alignment. It needs saros 2.x. The quotes around the code must be double quotes: with single quotes it does nothing on Windows. Put the line before a step that makes PDF files of the Word files.</p>
+<p>Open <code>word_reference.docx</code> in Word to change the styles. <code><a href="../reference/write_word_reference_doc.html">?write_word_reference_doc</a></code> says which of them to change for the size of the text.</p>
+<p>If your organization has a Word template of its own, give its style “Table” a bold header row and centred alignment instead, and use that template as <code>reference-doc</code>.</p>
+</section><section class="level2"><h2 id="versions-of-a-report">Versions of a report<a class="anchor" aria-label="anchor" href="#versions-of-a-report"></a>
 </h2>
 <p>A report can have versions, such as a public one with strict thresholds and an internal one for the institution itself, with lower ones. A version is a Quarto profile. <code><a href="../reference/render_versions.html">render_versions()</a></code> renders each version from the same chapter files into a folder of its own:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
 <span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
 <span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -119,7 +131,7 @@
 </section><section class="level3"><h3 id="which-groups-get-each-version">Which groups get each version<a class="anchor" aria-label="anchor" href="#which-groups-get-each-version"></a>
 </h3>
 <p><code><a href="../reference/mesos_df_from_data.html">mesos_df_from_data()</a></code> decides which mesos groups get a report, from their number of respondents and, given the size of each group, their response rate. With <code>versions</code>, each version has rules of its own:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/mesos_df_from_data.html">mesos_df_from_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  mesos_vars <span class="op">=</span> <span class="st">"f_uni"</span>,</span>
@@ -153,7 +165,7 @@
 </section><section class="level3"><h3 id="groups-under-the-units-they-belong-to">Groups under the units they belong to<a class="anchor" aria-label="anchor" href="#groups-under-the-units-they-belong-to"></a>
 </h3>
 <p>A study programme belongs to a campus and an institution, and two institutions can each have a programme called Nursing. <code><a href="../reference/mesos_df_from_data.html">mesos_df_from_data()</a></code> gives each group its parents with <code>parent_vars</code> and its title with <code>title_vars</code>, while the mesos variable holds a value that tells the groups apart, such as a code. The name of a mesos variable in <code>mesos_vars</code> names its folder, so one column can be set up twice, under two names:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/mesos_df_from_data.html">mesos_df_from_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  mesos_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -176,10 +188,10 @@
 </section><section class="level3"><h3 id="showing-the-version">Showing the version<a class="anchor" aria-label="anchor" href="#showing-the-version"></a>
 </h3>
 <p>The chapters can read the version from <code>Sys.getenv("QUARTO_PROFILE")</code>. To show it in the report, so that a file passed on can be recognised, give the version a profile file next to <code>_quarto.yml</code>. With this <code>_quarto-internal.yml</code>, every page of the internal version has a banner:</p>
-<div class="sourceCode" id="cb4"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
 <p>A version without such a file looks like the others.</p>
 </section><section class="level3"><h3 id="access-restrictions">Access restrictions<a class="anchor" aria-label="anchor" href="#access-restrictions"></a>
 </h3>

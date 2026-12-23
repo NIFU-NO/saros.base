@@ -106,6 +106,8 @@ focusing on this)
 
 - [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
   : Initialize Folder Structure
+- [`write_word_reference_doc()`](https://nifu-no.github.io/saros.base/dev/reference/write_word_reference_doc.md)
+  : Write a Word Reference Document for Reports
 - [`download_zip_to_folder()`](https://nifu-no.github.io/saros.base/dev/reference/download_zip_to_folder.md)
   : Wrapper to Download and Unzip a Github Repository to A Folder
 

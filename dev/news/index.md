@@ -495,6 +495,25 @@ behave differently is listed here as it lands.
   before. The pages then lie at different depths, and their data paths
   are taken from the folder of the Quarto project (see Breaking
   changes).
+- [`write_word_reference_doc()`](https://nifu-no.github.io/saros.base/dev/reference/write_word_reference_doc.md)
+  writes a reference document for reports rendered to Word
+  ([\#405](https://github.com/NIFU-NO/saros.base/issues/405)). Given to
+  Quarto as `reference-doc`, it centres the tables of the default chunk
+  templates and gives them a bold header row with a line under it and
+  text of 10.5 points. Captions and callouts keep the size of the body
+  text; callouts are centred as the tables are. The document is made
+  from the default one of the Pandoc in Quarto, so it needs the Quarto
+  command-line tool.
+  [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+  puts one into the folder `Resources` of a new project, as
+  `word_reference.docx`. The new argument `word_reference_folder` names
+  another folder, or none with `NULL`. A file that exists is left as it
+  is, and without Quarto the project is made without the file and a
+  message says so.
+  [`vignette("vig_31_render")`](https://nifu-no.github.io/saros.base/dev/articles/vig_31_render.md)
+  shows the lines for `_quarto.yml`, with the step
+  `saros::quarto_docx_post_render()` of saros 2.x, which lets the
+  columns fit their contents.
 
 ### Bug fixes
 

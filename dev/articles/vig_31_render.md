@@ -20,6 +20,41 @@ start this process, but for now this is what works best:
 - This obviously entails disadvantages, such as navigating to these
   files and sharing across project members…
 
+## Reports in Word
+
+Quarto takes the styles of a Word file from a reference document.
+[`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
+puts one into the folder `Resources` of a new project,
+`word_reference.docx`, and
+[`write_word_reference_doc()`](https://nifu-no.github.io/saros.base/dev/reference/write_word_reference_doc.md)
+writes one for a project that you have. With it, the tables of the
+default chunk templates are centred and have a bold header row with a
+line under it and text of 10.5 points. Name it in `_quarto.yml`, with
+its path from the folder of that file:
+
+``` yaml
+project:
+  post-render:
+    - Rscript -e "saros::quarto_docx_post_render()"
+format:
+  docx:
+    reference-doc: ../Resources/word_reference.docx
+```
+
+The line under `post-render` lets the columns of the tables fit their
+contents, and gives them back their alignment. It needs saros 2.x. The
+quotes around the code must be double quotes: with single quotes it does
+nothing on Windows. Put the line before a step that makes PDF files of
+the Word files.
+
+Open `word_reference.docx` in Word to change the styles.
+[`?write_word_reference_doc`](https://nifu-no.github.io/saros.base/dev/reference/write_word_reference_doc.md)
+says which of them to change for the size of the text.
+
+If your organization has a Word template of its own, give its style
+“Table” a bold header row and centred alignment instead, and use that
+template as `reference-doc`.
+
 ## Versions of a report
 
 A report can have versions, such as a public one with strict thresholds
