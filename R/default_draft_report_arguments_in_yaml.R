@@ -58,6 +58,7 @@ read_default_draft_report_args <-
     x$translations <- unlist(x$translations, recursive = FALSE)
     x$replace_heading_for_group <-
       unlist(x$replace_heading_for_group)
+    x$section_labels <- unlist(x$section_labels)
 
     x
   }

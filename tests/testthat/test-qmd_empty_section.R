@@ -53,7 +53,7 @@ grouped_data_phantom <-
     vars = grouping_vars
   )
 
-gen_structure <- function(engine, grouped_data) {
+gen_structure <- function(engine, grouped_data, section_layout = NULL) {
   engine_fn <- switch(engine,
     recursion = saros.base:::gen_group_structure_recursion,
     loop = saros.base:::gen_group_structure_loop
@@ -66,7 +66,8 @@ gen_structure <- function(engine, grouped_data) {
     replace_heading_for_group = NULL,
     prefix_heading_for_group = NULL,
     suffix_heading_for_group = NULL,
-    glue_heading_for_group = NULL
+    glue_heading_for_group = NULL,
+    section_layout = section_layout
   )
 }
 
@@ -119,6 +120,21 @@ testthat::test_that("the engines agree on a tree containing an empty section", {
     gen_structure("loop", grouped_data_phantom),
     gen_structure("recursion", grouped_data_phantom)
   )
+})
+
+testthat::test_that("an empty section among collapsible ones has no opening or closing line (#72)", {
+  # The empty section comes after one that is closed, whose closing line must
+  # not be used twice
+  layout <- saros.base:::section_layout(collapsible = ".template_name")
+  for (engine in c("recursion", "loop")) {
+    out <- gen_structure(engine, grouped_data_phantom, section_layout = layout)
+    testthat::expect_identical(n_occurrences(out, "<details"), 2L, info = engine)
+    testthat::expect_identical(n_occurrences(out, "</details>"), 2L, info = engine)
+    testthat::expect_identical(
+      out, gen_structure(engine, grouped_data_real, section_layout = layout),
+      info = engine
+    )
+  }
 })
 
 ################################################################################

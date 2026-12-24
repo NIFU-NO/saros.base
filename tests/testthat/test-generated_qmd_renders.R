@@ -184,7 +184,8 @@ draft_mesos <- function(path, variant,
                         group = mesos_group,
                         setup = character(),
                         dep = "b_1, c_1, open_comments",
-                        chunk_templates = saros.base::get_chunk_template_defaults(variant)) {
+                        chunk_templates = saros.base::get_chunk_template_defaults(variant),
+                        ...) {
   chapter_structure <- suppressMessages(suppressWarnings(
     saros.base::refine_chapter_overview(
       chapter_overview = data.frame(
@@ -200,7 +201,8 @@ draft_mesos <- function(path, variant,
     data = data,
     chapter_structure = chapter_structure,
     path = path,
-    auxiliary_variables = mesos_var
+    auxiliary_variables = mesos_var,
+    ...
   )))
   chapter <- fs::path(path, "1_Ch1.qmd")
   qmd <- readLines(chapter, warn = FALSE)
@@ -1237,6 +1239,122 @@ testthat::test_that("a page gets 96 dpi in HTML and 800 in Word from the same fr
 })
 
 ################################################################################
+
+################################################################################
+# Sections as tabs, and collapsible sections (#50, #72)
+
+# What each section, tab and collapsible section of a page is in: a table with
+# `what` and `within`.
+page_nesting <- function(html) {
+  html <- gsub("(?s)<(script|style)\\b.*?</\\1>", "", html, perl = TRUE)
+  tags <- regmatches(html, gregexpr("</?(section|div|details|main)\\b[^>]*>", html, perl = TRUE))[[1]]
+  kinds <- "\\b(level[0-9]|tab-pane|panel-tabset|saros-collapsible(?!-))\\b"
+  open <- character()
+  what <- within <- character()
+  for (tag in tags) {
+    if (startsWith(tag, "</")) {
+      open <- utils::head(open, -1)
+      next
+    }
+    kind <- if (startsWith(tag, "<main")) "main" else regmatches(tag, regexpr(kinds, tag, perl = TRUE))
+    if (length(kind) > 0) {
+      what <- c(what, kind)
+      within <- c(within, utils::tail(c("", open[nzchar(open)]), 1))
+    }
+    open <- c(open, if (length(kind) > 0) kind else "")
+  }
+  data.frame(what = what, within = within)
+}
+tab_texts <- function(html) {
+  tabs <- regmatches(html, gregexpr("(?s)<a [^>]*role=\"tab\"[^>]*>.*?</a>", html, perl = TRUE))[[1]]
+  trimws(gsub("<[^>]+>", "", tabs))
+}
+
+testthat::test_that("tabs and collapsible sections hold all figures and tables of a chapter (#50, #72)", {
+  skip_unless_renderable()
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(
+    path, 1,
+    dep = "b_1, open_comments",
+    tabset_heading_for_group = ".variable_label_prefix_dep",
+    collapsible_heading_for_group = ".variable_name_indep"
+  )
+  floats <- float_ids(chapter)
+  testthat::expect_length(floats, 5L)
+  testthat::expect_identical(render_chapter(path), "rendered")
+  html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+
+  for (id in floats) testthat::expect_false(is.na(float_html(html, id)), info = id)
+  testthat::expect_identical(
+    tab_texts(html), c("How much do you like living in", "Do you have any comments to the survey?")
+  )
+  # Results without an independent variable have no heading, so their
+  # collapsible section is in the tab itself
+  nesting <- page_nesting(html)
+  testthat::expect_identical(nesting$within[nesting$what == "tab-pane"], rep("panel-tabset", 2))
+  testthat::expect_setequal(nesting$within[nesting$what == "saros-collapsible"], c("tab-pane", "level3"))
+  testthat::expect_identical(sum(nesting$what == "saros-collapsible"), 3L)
+})
+
+testthat::test_that("a chapter stays in one piece when its collapsible sections have sub-headings (#72)", {
+  skip_unless_renderable()
+  path <- withr::local_tempdir()
+  draft_mesos(
+    path, 1,
+    dep = "b_1, c_1, open_comments",
+    collapsible_heading_for_group = ".variable_label_prefix_dep"
+  )
+  testthat::expect_identical(render_chapter(path), "rendered")
+  html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE), collapse = "\n")
+  # Without a div of its own for the content, `</details>` ended the element of
+  # the chapter too, and the second and third question stood outside it
+  nesting <- page_nesting(html)
+  testthat::expect_identical(nesting$within[nesting$what == "level2"], rep("level1", 3))
+  testthat::expect_identical(nesting$within[nesting$what == "level3"], rep("saros-collapsible", 2))
+})
+
+testthat::test_that("the tabs of a mesos chapter can be in tabs (#50)", {
+  skip_unless_renderable()
+  skip_unless_saros_fits_mesos_templates()
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(
+    path, 2,
+    dep = "b_1, open_comments",
+    tabset_heading_for_group = ".variable_name_indep"
+  )
+  testthat::expect_identical(render_chapter(path), "rendered")
+  html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE), collapse = "\n")
+  for (id in float_ids(chapter)) testthat::expect_false(is.na(float_html(html, id)), info = id)
+  tabs <- tab_texts(html)
+  testthat::expect_identical(sum(tabs %in% c("All", "Gender")), 2L)
+  # A figure and a table in each of the two tabs, for two crowds each
+  testthat::expect_identical(c(sum(tabs == "Target"), sum(tabs == "Others")), c(4L, 4L))
+  nesting <- page_nesting(html)
+  testthat::expect_identical(sum(nesting$what == "panel-tabset" & nesting$within == "tab-pane"), 4L)
+})
+
+testthat::test_that("a Word chapter shows the content of tabs and collapsible sections, and no more (#50, #72)", {
+  skip_unless_renderable()
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(
+    path, 1,
+    dep = "b_1, open_comments",
+    tabset_heading_for_group = ".variable_name_indep",
+    collapsible_heading_for_group = c(".variable_label_prefix_dep", ".template_name")
+  )
+  floats <- float_ids(chapter)
+  testthat::expect_identical(render_chapter(path, "docx"), "rendered")
+  dir <- withr::local_tempdir()
+  zip::unzip(fs::path(path, "1_Ch1.docx"), exdir = dir)
+  xml <- paste(readLines(file.path(dir, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+  testthat::expect_identical(count_fixed("<pic:pic", xml), sum(startsWith(floats, "fig-")))
+  text <- gsub("<[^>]+>", "|", xml)
+  testthat::expect_match(text, "|All|", fixed = TRUE)
+  testthat::expect_match(text, "|Gender|", fixed = TRUE)
+  # The lines to click on
+  testthat::expect_no_match(text, "Show or hide", fixed = TRUE)
+  testthat::expect_no_match(text, "|Answers|", fixed = TRUE)
+})
 
 # NIFU-NO/saros.base#206. Quarto leaves out every figure with a label that is
 # not a single image, and so all figures of this chapter, without an error.

@@ -14,6 +14,7 @@ gen_qmd_chapters(
   prefix_heading_for_group = NULL,
   suffix_heading_for_group = NULL,
   glue_heading_for_group = NULL,
+  section_layout = NULL,
   chapter_setup_packages = c("saros", "gt"),
   chapter_setup_parameters = TRUE,
   format = "html",
@@ -138,6 +139,13 @@ The \verb{\{#sec-\}} anchor is derived from the group's value rather than from t
 heading text, so changing a template moves no cross-reference and
 invalidates no Quarto \code{freeze} cache. A group listed in
 \code{ignore_heading_for_group} emits no heading and so is unaffected.}
+
+\item{section_layout}{\emph{Sections as tabs, and collapsible sections}
+
+\code{list} // \emph{default:} \code{NULL} (\code{optional})
+
+Made by \code{\link[=draft_report]{draft_report()}} from \code{tabset_heading_for_group},
+\code{collapsible_heading_for_group}, \code{all_collapsed} and \code{section_labels}.}
 
 \item{chapter_setup_packages}{\emph{Packages attached at the top of each chapter}
 

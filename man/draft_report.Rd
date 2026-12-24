@@ -31,6 +31,12 @@ draft_report(
   prefix_heading_for_group = NULL,
   suffix_heading_for_group = NULL,
   glue_heading_for_group = NULL,
+  tabset_heading_for_group = NULL,
+  collapsible_heading_for_group = NULL,
+  all_collapsed = TRUE,
+  section_labels = c(cat_plot_html = "Figure", int_plot_html = "Figure", index_plot_html
+    = "Index", cat_table_html = "Table", int_table_html = "Table", chr_table = "Answers",
+    .no_indep = "All", .collapsible = "Show or hide"),
   chapter_setup_packages = c("saros", "gt"),
   chapter_setup_parameters = TRUE,
   format = "html",
@@ -229,6 +235,62 @@ The \verb{\{#sec-\}} anchor is derived from the group's value rather than from t
 heading text, so changing a template moves no cross-reference and
 invalidates no Quarto \code{freeze} cache. A group listed in
 \code{ignore_heading_for_group} emits no heading and so is unaffected.}
+
+\item{tabset_heading_for_group}{\emph{Sections as tabs}
+
+\verb{vector<character>} // \emph{default:} \code{NULL} (\code{optional})
+
+Grouping columns whose sections are shown as tabs next to each other, and
+not one below the other. \code{".variable_name_indep"} gives each question a tab
+for each independent variable, and \code{".template_name"} a tab for the figure
+and one for the table. The names are those of the \code{organize_by}-argument of
+\code{\link[=refine_chapter_overview]{refine_chapter_overview()}}, except its first, which makes the chapters. Any
+other name stops the function.
+
+The heading of a section is the text on its tab. A group in
+\code{ignore_heading_for_group} has no headings, so its tabs get their texts from
+\code{section_labels}. A section with no other beside it is not made a tab.
+
+Tabs are for HTML. In other formats, such as Word and PDF, the sections
+stand one below the other, with their headings. Quarto leaves headings in
+tabs out of the table of contents of a page.}
+
+\item{collapsible_heading_for_group}{\emph{Sections that can be collapsed}
+
+\verb{vector<character>} // \emph{default:} \code{NULL} (\code{optional})
+
+Grouping columns whose sections the reader can open and close, named as in
+\code{tabset_heading_for_group}. A column cannot be in both.
+
+Below the heading of the section there is a line to click on, and the
+content of the section follows it. The heading stays visible, and in the
+table of contents, but headings in the content are left out of that table. A
+group in \code{ignore_heading_for_group} has no headings, so there the line has
+the text from \code{section_labels}, such as \code{Table}.
+
+This too is for HTML. In other formats the whole content is shown, without
+the line. In HTML, each such section is a \verb{<details>} element with the class
+\code{saros-collapsible}, for use in the CSS of a project.}
+
+\item{all_collapsed}{\emph{Whether the sections are closed at first}
+
+\verb{scalar<logical>} // \emph{default:} \code{TRUE} (\code{optional})
+
+Whether the sections of \code{collapsible_heading_for_group} are closed when the
+page is opened.}
+
+\item{section_labels}{\emph{Texts on tabs and collapsible sections}
+
+\verb{vector<named character>} // \emph{default:} see Usage (\code{optional})
+
+The texts for sections without a heading of their own. A name is a value of
+the grouping column, such as the name of a chunk template, and it is used
+instead of a heading too. Two names are special: \code{.no_indep} is for the
+results without an independent variable, next to those with one, and
+\code{.collapsible} is the line to click on below a heading.
+
+The texts you give replace those with the same name, and the others stay as
+they are: \code{c(cat_plot_html = "Figur", cat_table_html = "Tabell")}.}
 
 \item{chapter_setup_packages}{\emph{Packages attached at the top of each chapter}
 
