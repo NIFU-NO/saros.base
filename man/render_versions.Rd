@@ -90,9 +90,10 @@ next to themselves, such as the data files behind the figures.
 \section{What is copied}{
 
 The whole project, except \code{.git}, \code{.Rproj.user}, \code{.quarto}, \verb{_freeze}, the
-output folders that Quarto renders to, \verb{_saros_render}, and the folders of
-\code{output_dirs} that lie inside the project. A version therefore starts from
-the source alone, and computes all of its results.
+output folders that Quarto renders to, \verb{_saros_render}, the folders of
+\code{output_dirs} that lie inside the project, and the zip files of
+\code{\link[=zip_reports]{zip_reports()}}. A version therefore starts from the source alone, and
+computes all of its results.
 
 Files outside the project are read where they are. A path in a chapter
 that leads out of the project, such as \code{../data.rds}, leads somewhere else

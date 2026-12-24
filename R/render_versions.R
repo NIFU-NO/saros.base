@@ -15,9 +15,10 @@
 #'
 #' @section What is copied:
 #' The whole project, except `.git`, `.Rproj.user`, `.quarto`, `_freeze`, the
-#' output folders that Quarto renders to, `_saros_render`, and the folders of
-#' `output_dirs` that lie inside the project. A version therefore starts from
-#' the source alone, and computes all of its results.
+#' output folders that Quarto renders to, `_saros_render`, the folders of
+#' `output_dirs` that lie inside the project, and the zip files of
+#' [zip_reports()]. A version therefore starts from the source alone, and
+#' computes all of its results.
 #'
 #' Files outside the project are read where they are. A path in a chapter
 #' that leads out of the project, such as `../data.rds`, leads somewhere else
@@ -289,9 +290,11 @@ versions_marker <- ".saros-version"
 
 # The files that setup_access_restrictions() writes into a site, for Apache,
 # Netlify and IIS. For nginx it writes outside the site.
+versions_access_names <- c(".htaccess", ".htpasswd", "_headers", "web.config")
+
 versions_access_files <- function(folder) {
   files <- fs::dir_ls(folder, recurse = TRUE, all = TRUE, type = "file")
-  as.character(fs::path_rel(files[fs::path_file(files) %in% c(".htaccess", ".htpasswd", "_headers", "web.config")], folder))
+  as.character(fs::path_rel(files[fs::path_file(files) %in% versions_access_names], folder))
 }
 
 check_versions_count <- function(x, arg) {
@@ -479,13 +482,15 @@ versions_project_options <- function(project, version) {
   if (is.list(options)) options else list()
 }
 
-# Copies `from` to `to`, leaving out the folders and files of `excluded`. The
+# Copies `from` to `to`, leaving out the folders and files of `excluded`, and
+# the zip files of zip_reports(), which can be larger than all the rest. The
 # excluded folders are not entered, so a large `.git` costs nothing.
 copy_project_except <- function(from, to, excluded) {
   excluded <- path_key(path_clean(excluded))
   walk <- function(dir) {
     entries <- as.character(fs::dir_ls(dir, all = TRUE))
     entries <- entries[!path_key(path_clean(entries)) %in% excluded]
+    entries <- entries[!fs::path_file(entries) %in% listed_zips(dir)]
     is_folder <- fs::is_dir(entries)
     below <- lapply(entries[is_folder], walk)
     list(
