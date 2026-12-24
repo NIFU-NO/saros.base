@@ -234,7 +234,46 @@
 <span>  new <span class="op">=</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/read_display_rules.html">read_display_rules</a></span><span class="op">(</span><span class="st">"Settings/2025/display_rules.yaml"</span>, data <span class="op">=</span> <span class="va">data</span><span class="op">)</span>,</span>
 <span>  fn_name <span class="op">=</span> <span class="st">"makeme"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
-</section></section><script id="quarto-html-after-body" type="application/javascript">
+</section></section><section class="level2"><h2 id="tabs-and-sections-to-open-and-close">Tabs, and sections to open and close<a class="anchor" aria-label="anchor" href="#tabs-and-sections-to-open-and-close"></a>
+</h2>
+<p>A chapter has a section for each question, and in it one for each independent variable, with a figure and a table. Shown one below the other, these make a long page. <code><a href="../reference/draft_report.html">draft_report()</a></code> can show them as tabs, or let the reader open and close them:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/draft_report.html">draft_report</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>  chapter_structure <span class="op">=</span> <span class="va">chapter_structure</span>,</span>
+<span>  path <span class="op">=</span> <span class="st">"Reports/2025/drafts"</span>,</span>
+<span>  tabset_heading_for_group <span class="op">=</span> <span class="st">".variable_name_indep"</span>,</span>
+<span>  collapsible_heading_for_group <span class="op">=</span> <span class="st">".template_name"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Each question now has a tab for the results of everyone and one for each independent variable. In each tab, the figure and the table are closed until the reader clicks on <code>Figure</code> or <code>Table</code>.</p>
+<p>The names are the grouping columns of the chapters, set with <code>organize_by</code> in <code><a href="../reference/refine_chapter_overview.html">refine_chapter_overview()</a></code>. By default, these can be used:</p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead><tr class="header">
+<th>Column</th>
+<th>The sections</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>.variable_label_prefix_dep</code></td>
+<td>One for each question</td>
+</tr>
+<tr class="even">
+<td><code>.variable_name_indep</code></td>
+<td>One for each independent variable, and one for the results without any</td>
+</tr>
+<tr class="odd">
+<td><code>.template_name</code></td>
+<td>One for the figure and one for the table</td>
+</tr>
+</tbody>
+</table>
+<p><code>all_collapsed = FALSE</code> shows the sections open at first. <code>section_labels</code> changes the texts, such as <code>c(cat_plot_html = "Figur", cat_table_html = "Tabell", .no_indep = "Alle", .collapsible = "Vis eller skjul")</code> for a report in Norwegian.</p>
+<p>Tabs and the content of collapsible sections are not in the table of contents of the page. Reports in Word, PDF and PowerPoint show all sections, one below the other.</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);

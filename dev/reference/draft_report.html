@@ -103,6 +103,12 @@ ultimately publish these as usual with Quarto features in RStudio. See also
 <span>  prefix_heading_for_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  suffix_heading_for_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  glue_heading_for_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  tabset_heading_for_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  collapsible_heading_for_group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  all_collapsed <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  section_labels <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>cat_plot_html <span class="op">=</span> <span class="st">"Figure"</span>, int_plot_html <span class="op">=</span> <span class="st">"Figure"</span>, index_plot_html</span>
+<span>    <span class="op">=</span> <span class="st">"Index"</span>, cat_table_html <span class="op">=</span> <span class="st">"Table"</span>, int_table_html <span class="op">=</span> <span class="st">"Table"</span>, chr_table <span class="op">=</span> <span class="st">"Answers"</span>,</span>
+<span>    .no_indep <span class="op">=</span> <span class="st">"All"</span>, .collapsible <span class="op">=</span> <span class="st">"Show or hide"</span><span class="op">)</span>,</span>
 <span>  chapter_setup_packages <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"saros"</span>, <span class="st">"gt"</span><span class="op">)</span>,</span>
 <span>  chapter_setup_parameters <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  format <span class="op">=</span> <span class="st">"html"</span>,</span>
@@ -292,6 +298,57 @@ heading is wanted.</p>
 heading text, so changing a template moves no cross-reference and
 invalidates no Quarto <code>freeze</code> cache. A group listed in
 <code>ignore_heading_for_group</code> emits no heading and so is unaffected.</p></dd>
+
+
+<dt id="arg-tabset-heading-for-group">tabset_heading_for_group<a class="anchor" aria-label="anchor" href="#arg-tabset-heading-for-group"></a></dt>
+<dd><p><em>Sections as tabs</em></p>
+<p><code>vector&lt;character&gt;</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
+<p>Grouping columns whose sections are shown as tabs next to each other, and
+not one below the other. <code>".variable_name_indep"</code> gives each question a tab
+for each independent variable, and <code>".template_name"</code> a tab for the figure
+and one for the table. The names are those of the <code>organize_by</code>-argument of
+<code><a href="refine_chapter_overview.html">refine_chapter_overview()</a></code>, except its first, which makes the chapters. Any
+other name stops the function.</p>
+<p>The heading of a section is the text on its tab. A group in
+<code>ignore_heading_for_group</code> has no headings, so its tabs get their texts from
+<code>section_labels</code>. A section with no other beside it is not made a tab.</p>
+<p>Tabs are for HTML. In other formats, such as Word and PDF, the sections
+stand one below the other, with their headings. Quarto leaves headings in
+tabs out of the table of contents of a page.</p></dd>
+
+
+<dt id="arg-collapsible-heading-for-group">collapsible_heading_for_group<a class="anchor" aria-label="anchor" href="#arg-collapsible-heading-for-group"></a></dt>
+<dd><p><em>Sections that can be collapsed</em></p>
+<p><code>vector&lt;character&gt;</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
+<p>Grouping columns whose sections the reader can open and close, named as in
+<code>tabset_heading_for_group</code>. A column cannot be in both.</p>
+<p>Below the heading of the section there is a line to click on, and the
+content of the section follows it. The heading stays visible, and in the
+table of contents, but headings in the content are left out of that table. A
+group in <code>ignore_heading_for_group</code> has no headings, so there the line has
+the text from <code>section_labels</code>, such as <code>Table</code>.</p>
+<p>This too is for HTML. In other formats the whole content is shown, without
+the line. In HTML, each such section is a <code>&lt;details&gt;</code> element with the class
+<code>saros-collapsible</code>, for use in the CSS of a project.</p></dd>
+
+
+<dt id="arg-all-collapsed">all_collapsed<a class="anchor" aria-label="anchor" href="#arg-all-collapsed"></a></dt>
+<dd><p><em>Whether the sections are closed at first</em></p>
+<p><code>scalar&lt;logical&gt;</code> // <em>default:</em> <code>TRUE</code> (<code>optional</code>)</p>
+<p>Whether the sections of <code>collapsible_heading_for_group</code> are closed when the
+page is opened.</p></dd>
+
+
+<dt id="arg-section-labels">section_labels<a class="anchor" aria-label="anchor" href="#arg-section-labels"></a></dt>
+<dd><p><em>Texts on tabs and collapsible sections</em></p>
+<p><code>vector&lt;named character&gt;</code> // <em>default:</em> see Usage (<code>optional</code>)</p>
+<p>The texts for sections without a heading of their own. A name is a value of
+the grouping column, such as the name of a chunk template, and it is used
+instead of a heading too. Two names are special: <code>.no_indep</code> is for the
+results without an independent variable, next to those with one, and
+<code>.collapsible</code> is the line to click on below a heading.</p>
+<p>The texts you give replace those with the same name, and the others stay as
+they are: <code>c(cat_plot_html = "Figur", cat_table_html = "Tabell")</code>.</p></dd>
 
 
 <dt id="arg-chapter-setup-packages">chapter_setup_packages<a class="anchor" aria-label="anchor" href="#arg-chapter-setup-packages"></a></dt>

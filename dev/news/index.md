@@ -595,6 +595,20 @@ behave differently is listed here as it lands.
   are given as arguments. Reports in Word, PDF and PowerPoint get the
   ordinary tables, from the same chapter files. The default templates
   are unchanged.
+- The sections of a chapter can be tabs
+  ([\#50](https://github.com/NIFU-NO/saros.base/issues/50)), and can be
+  opened and closed by the reader
+  ([\#72](https://github.com/NIFU-NO/saros.base/issues/72)). In
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md),
+  `tabset_heading_for_group = ".variable_name_indep"` gives each
+  question a tab for each independent variable, and
+  `collapsible_heading_for_group = ".template_name"` puts each figure
+  and table under a line to click on. Both take any grouping column of
+  `organize_by` but the first. `all_collapsed = FALSE` shows the
+  sections open at first, and `section_labels` holds the texts for
+  sections without a heading of their own, such as `Figure` and `Table`.
+  In Word, PDF and PowerPoint all sections are shown, one below the
+  other. Without these arguments the chapters are as before.
 
 ### Bug fixes
 

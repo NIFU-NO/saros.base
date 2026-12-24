@@ -16,6 +16,7 @@ gen_qmd_chapters(
   prefix_heading_for_group = NULL,
   suffix_heading_for_group = NULL,
   glue_heading_for_group = NULL,
+  section_layout = NULL,
   chapter_setup_packages = c("saros", "gt"),
   chapter_setup_parameters = TRUE,
   format = "html",
@@ -171,6 +172,17 @@ gen_qmd_chapters(
   from the heading text, so changing a template moves no cross-reference
   and invalidates no Quarto `freeze` cache. A group listed in
   `ignore_heading_for_group` emits no heading and so is unaffected.
+
+- section_layout:
+
+  *Sections as tabs, and collapsible sections*
+
+  `list` // *default:* `NULL` (`optional`)
+
+  Made by
+  [`draft_report()`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  from `tabset_heading_for_group`, `collapsible_heading_for_group`,
+  `all_collapsed` and `section_labels`.
 
 - chapter_setup_packages:
 

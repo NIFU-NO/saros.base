@@ -29,7 +29,7 @@ The defaults as a `yaml`-object.
 ``` r
 tmpfile <- tempfile(fileext = ".yaml")
 write_default_draft_report_args(path = tmpfile)
-#> [1] "/tmp/Rtmpc9rU2A/file1b0a3403316c.yaml"
+#> [1] "/tmp/RtmpDFaMME/file1bd124df04b.yaml"
 read_default_draft_report_args(path = tmpfile)
 #> $title
 #> NULL
@@ -94,6 +94,21 @@ read_default_draft_report_args(path = tmpfile)
 #> 
 #> $glue_heading_for_group
 #> NULL
+#> 
+#> $tabset_heading_for_group
+#> NULL
+#> 
+#> $collapsible_heading_for_group
+#> NULL
+#> 
+#> $all_collapsed
+#> [1] TRUE
+#> 
+#> $section_labels
+#>   cat_plot_html   int_plot_html index_plot_html  cat_table_html  int_table_html 
+#>        "Figure"        "Figure"         "Index"         "Table"         "Table" 
+#>       chr_table       .no_indep    .collapsible 
+#>       "Answers"           "All"  "Show or hide" 
 #> 
 #> $chapter_setup_packages
 #> [1] "saros" "gt"   
