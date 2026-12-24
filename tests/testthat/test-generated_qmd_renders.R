@@ -1233,3 +1233,25 @@ testthat::test_that("a page gets 96 dpi in HTML and 800 in Word from the same fr
   testthat::expect_identical(readLines(fs::path(path, "html.txt")), "96")
   testthat::expect_identical(readLines(fs::path(path, "docx.txt")), "800")
 })
+
+################################################################################
+
+# NIFU-NO/saros.base#206. Quarto leaves out every figure with a label that is
+# not a single image, and so all figures of this chapter, without an error.
+testthat::test_that("a mesos chapter rendered with saros-pptx has all its figures (#206)", {
+  skip_unless_renderable()
+  skip_unless_saros_fits_mesos_templates()
+  path <- withr::local_tempdir()
+  chapter <- draft_mesos(path, variant = 4)
+  write_pptx_format(path)
+  # Positive control: a chapter with figures, each for two crowds
+  n_figures <- sum(startsWith(float_ids(chapter), "fig-"))
+  testthat::expect_gt(n_figures, 0L)
+
+  testthat::expect_identical(render_chapter(path, "saros-pptx"), "rendered")
+  slides <- slides_of(file.path(path, "1_Ch1.pptx"))
+  testthat::expect_identical(sum(slides$pictures), 2L * n_figures)
+  with_picture <- slides[slides$pictures > 0, ]
+  testthat::expect_true(all(with_picture$pictures == 1L))
+  testthat::expect_true(all(grepl("\u2013 (Target|Others)$", with_picture$title)))
+})

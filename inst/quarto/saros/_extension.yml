@@ -1,0 +1,17 @@
+title: Slides from a saros report
+author: NIFU
+version: 1.0.0
+quarto-required: ">=1.4.0"
+contributes:
+  formats:
+    pptx:
+      fig-width: 9
+      fig-height: 3.2
+      # Not `fig-dpi`: the 800 in the YAML of a drafted chapter would go before
+      # it, and make the rendering several times slower
+      knitr:
+        opts_chunk:
+          dpi: 200
+      filters:
+        - at: pre-ast
+          path: slides.lua

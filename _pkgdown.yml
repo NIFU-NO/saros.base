@@ -57,6 +57,7 @@ reference:
   contents:
   - initialize_saros_project
   - write_word_reference_doc
+  - write_pptx_format
   - download_zip_to_folder
 - title: Project startup tools - underlying functions
   desc: For project templates (might be dropped in favour of 3rd party packages focusing
