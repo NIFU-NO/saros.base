@@ -546,6 +546,17 @@ behave differently is listed here as it lands.
   before.
   [`vignette("vig_31_render")`](https://nifu-no.github.io/saros.base/dev/articles/vig_31_render.md)
   describes the setup for many groups.
+- [`zip_reports()`](https://nifu-no.github.io/saros.base/dev/reference/zip_reports.md)
+  puts the finished reports of a site into zip files
+  ([\#341](https://github.com/NIFU-NO/saros.base/issues/341)): all
+  reports, and all reports at each level, such as all institutions or
+  all programmes, with one zip file each for HTML, PDF and Word. Each
+  version of the reports gets zip files of its own. HTML pages work once
+  the zip file is unpacked, with their figures, styles and data files,
+  and the menus of a zip file with one level show that level only. PDF
+  and Word files are named by level, group and chapter, such as
+  `institution_HVL_1_Results.pdf`. The function stops when the zip files
+  would be put in a site, where all its readers could fetch them.
 
 ### Bug fixes
 

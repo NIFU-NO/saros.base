@@ -168,9 +168,10 @@ changed. With <code>sample</code>, the expected time of a full run, as a
 
 
 <p>The whole project, except <code>.git</code>, <code>.Rproj.user</code>, <code>.quarto</code>, <code>_freeze</code>, the
-output folders that Quarto renders to, <code>_saros_render</code>, and the folders of
-<code>output_dirs</code> that lie inside the project. A version therefore starts from
-the source alone, and computes all of its results.</p>
+output folders that Quarto renders to, <code>_saros_render</code>, the folders of
+<code>output_dirs</code> that lie inside the project, and the zip files of
+<code><a href="zip_reports.html">zip_reports()</a></code>. A version therefore starts from the source alone, and
+computes all of its results.</p>
 <p>Files outside the project are read where they are. A path in a chapter
 that leads out of the project, such as <code>../data.rds</code>, leads somewhere else
 from the copy. Keep the data and the display rules file inside the project.</p>

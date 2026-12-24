@@ -106,9 +106,11 @@ changed. With `sample`, the expected time of a full run, as a
 ## What is copied
 
 The whole project, except `.git`, `.Rproj.user`, `.quarto`, `_freeze`,
-the output folders that Quarto renders to, `_saros_render`, and the
-folders of `output_dirs` that lie inside the project. A version
-therefore starts from the source alone, and computes all of its results.
+the output folders that Quarto renders to, `_saros_render`, the folders
+of `output_dirs` that lie inside the project, and the zip files of
+[`zip_reports()`](https://nifu-no.github.io/saros.base/dev/reference/zip_reports.md).
+A version therefore starts from the source alone, and computes all of
+its results.
 
 Files outside the project are read where they are. A path in a chapter
 that leads out of the project, such as `../data.rds`, leads somewhere

@@ -240,7 +240,54 @@
 </section><section class="level3"><h3 id="access-restrictions">Access restrictions<a class="anchor" aria-label="anchor" href="#access-restrictions"></a>
 </h3>
 <p><code><a href="../reference/setup_access_restrictions.html">setup_access_restrictions()</a></code> writes its files into the folder of a version, which <code><a href="../reference/render_versions.html">render_versions()</a></code> replaces. Run <code><a href="../reference/setup_access_restrictions.html">setup_access_restrictions()</a></code> on the folder again after each render, before it is published. <code><a href="../reference/render_versions.html">render_versions()</a></code> warns when the folder it replaced held such files.</p>
-</section></section><script id="quarto-html-after-body" type="application/javascript">
+</section></section><section class="level2"><h2 id="zip-files-of-the-reports">Zip files of the reports<a class="anchor" aria-label="anchor" href="#zip-files-of-the-reports"></a>
+</h2>
+<p>A project with hundreds of reports is easier to hand over in one file. <code><a href="../reference/zip_reports.html">zip_reports()</a></code> makes zip files of the finished reports. Run it on the folders of the versions, which <code><a href="../reference/render_versions.html">render_versions()</a></code> returns, or on the output folder of <code>quarto render</code>:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">sites</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
+<span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
+<span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/sites/2025/public"</span>, internal <span class="op">=</span> <span class="st">"C:/sites/2025/internal"</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/zip_reports.html">zip_reports</a></span><span class="op">(</span><span class="va">sites</span>, output_dir <span class="op">=</span> <span class="st">"C:/zip/2025"</span>, path <span class="op">=</span> <span class="st">"Reports/2025"</span><span class="op">)</span></span></code></pre></div>
+<p>Each version gets one zip file with all reports, and one for each level, in each format that the site has. The levels are the folders that <code><a href="../reference/setup_mesos.html">setup_mesos()</a></code> made for the mesos variables. For a project with institutions and programmes, <code>C:/zip/2025/public</code> then holds</p>
+<table class="table caption-top">
+<colgroup>
+<col style="width: 37%">
+<col style="width: 62%">
+</colgroup>
+<thead><tr class="header">
+<th style="text-align: left;">File</th>
+<th style="text-align: left;">Contents</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;"><code>public_all_html.zip</code></td>
+<td style="text-align: left;">The whole site</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>public_institution_html.zip</code></td>
+<td style="text-align: left;">The pages of all institutions, with the figures, styles and data files they use</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;"><code>public_institution_pdf.zip</code></td>
+<td style="text-align: left;">The PDF files of all institutions, such as <code>institution_HVL_1_Results.pdf</code>
+</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;"><code>public_programme_html.zip</code></td>
+<td style="text-align: left;">The pages of all programmes</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">…</td>
+<td style="text-align: left;"></td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>levels</code>, <code>all_reports</code> and <code>formats</code> to make some of them only. A level can also be a folder further down, such as <code>levels = "mesos/programme/HVL"</code> for the programmes of one institution.</p>
+<p>Those who receive a zip file with HTML pages must unpack all of it before they open a page. The pages then work as on the website, except for the search, which needs a web server.</p>
+<p>A zip file has no access restrictions of its own, so give it only to those who have access to all the reports in it. <code><a href="../reference/zip_reports.html">zip_reports()</a></code> stops when <code>output_dir</code> lies in a site. Keep it out of other folders that are published, too.</p>
+<p>When the reports are rendered again, run <code><a href="../reference/zip_reports.html">zip_reports()</a></code> again. The zip files of the earlier call are replaced, and those of a level that a version no longer has are deleted.</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);

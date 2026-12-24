@@ -59,6 +59,8 @@ The only functions you will probably use, in the order listed
   : Render the Versions of a Report
 - [`mesos_leave_out()`](https://nifu-no.github.io/saros.base/dev/reference/mesos_leave_out.md)
   : Folders to leave out of each version of a report
+- [`zip_reports()`](https://nifu-no.github.io/saros.base/dev/reference/zip_reports.md)
+  : Make Zip Files of Finished Reports
 
 ## Post-processing tools (possibly movin to a Quarto extension at a later stage)
 
