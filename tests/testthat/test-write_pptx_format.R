@@ -61,6 +61,25 @@ render_slides <- function(lines, tables = FALSE) {
 
 image <- c("::: {.cell-output-display}", "![](p.png)", ":::")
 
+testthat::test_that("a slide has the names of all tabs around its figure (#50)", {
+  crowds <- c(
+    ":::: {.cell}", "::: {.panel-tabset}", "##### Target", "", "![](p.png)", "", "##### Others", "",
+    "![](p.png)", "", ":::", "::::", "", "_Hours_.", ""
+  )
+  slides <- render_slides(c(
+    "# Chapter", "", "## Hours", "", "::: {.panel-tabset}", "",
+    "### All", "", "::: {#fig-one}", "", crowds, ":::", "",
+    "### Gender", "", "#### By hour", "", "::: {#fig-two}", "", crowds, ":::", "",
+    "### Age", "", "::: {.saros-collapsible-content}", "", "::: {#fig-three}", "", image, "", "_Hours_ by _age_.", "", ":::", "", ":::", "",
+    ":::", "", "## Days", "", "::: {#fig-four}", "", image, "", "_Days_.", "", ":::"
+  ))
+  testthat::expect_identical(slides$title[slides$pictures > 0], c(
+    "Hours \u2013 All \u2013 Target", "Hours \u2013 All \u2013 Others",
+    "Hours \u2013 Gender \u2013 By hour \u2013 Target", "Hours \u2013 Gender \u2013 By hour \u2013 Others",
+    "Hours \u2013 Age", "Days"
+  ))
+})
+
 testthat::test_that("each figure has a slide with the headings and the tab as title (#206)", {
   slides <- render_slides(c(
     "# Chapter", "", "## Hours", "", "See @fig-one.", "",

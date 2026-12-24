@@ -58,6 +58,13 @@
 #'   [draft_report()] always has the default, which the chunk templates
 #'   refer to.
 #'
+#' @param section_layout *Sections as tabs, and collapsible sections*
+#'
+#'   `list` // *default:* `NULL` (`optional`)
+#'
+#'   Made by [draft_report()] from `tabset_heading_for_group`,
+#'   `collapsible_heading_for_group`, `all_collapsed` and `section_labels`.
+#'
 #' @param display_rules *The display rules file, as the chapters give it*
 #'
 #'   `scalar<character>` // *default:* `NULL` (`optional`)
@@ -80,6 +87,7 @@ gen_qmd_chapters <-
            prefix_heading_for_group = NULL,
            suffix_heading_for_group = NULL,
            glue_heading_for_group = NULL,
+           section_layout = NULL,
            chapter_setup_packages = c("saros", "gt"),
            chapter_setup_parameters = TRUE,
            format = "html",
@@ -165,6 +173,7 @@ gen_qmd_chapters <-
                 prefix_heading_for_group = prefix_heading_for_group,
                 suffix_heading_for_group = suffix_heading_for_group,
                 glue_heading_for_group = glue_heading_for_group,
+                section_layout = section_layout,
                 engine = qmd_engine
               )
           } else {

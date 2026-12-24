@@ -19,7 +19,9 @@ local tables_left_out = 0
 
 local slides = pandoc.List()   -- what the document becomes, in order
 local titles = {}              -- the headings above, by level
-local tab = nil                -- the heading of the tab
+local tab = nil                -- the tab, with the headings of the tabs around it
+local tabs = {}                -- the headings in this tabset, by level
+local tab_around = nil         -- the tab that this tabset is in
 local heading_id = ""          -- of a heading that has no slide yet
 local text = pandoc.List()     -- text that waits for its slide
 local notes = pandoc.List()    -- speaker notes that wait for a slide
@@ -100,7 +102,7 @@ local function add_slide(slide)
   end
   if tab then
     if #slide.title > 0 then slide.title:insert(pandoc.Str(" – ")) end
-    slide.title:extend(tab)
+    slide.title:extend(tab.title)
   end
   slide.id = heading_id
   heading_id = ""
@@ -110,12 +112,39 @@ local function add_slide(slide)
   return slide
 end
 
+-- A heading in a tabset or a figure. The title has the tabs around it too: a
+-- figure for each of two crowds can be in a tab itself.
+local function start_tab(header)
+  for level, _ in pairs(tabs) do
+    if level >= header.level then tabs[level] = nil end
+  end
+  tabs[header.level] = header.content
+  local levels = pandoc.List()
+  for level, _ in pairs(tabs) do levels:insert(level) end
+  levels:sort()
+  -- A copy: the tabs beside this one start from the same title
+  tab = { title = tab_around and tab_around.title:clone() or pandoc.List() }
+  for _, level in ipairs(levels) do
+    if #tab.title > 0 then tab.title:insert(pandoc.Str(" – ")) end
+    tab.title:extend(tabs[level])
+  end
+end
+
 local function flush_text()
   if #text > 0 then
     local blocks = text
     text = pandoc.List()
     add_slide({ blocks = blocks })
   end
+end
+
+-- Reads blocks that have tabs of their own, and goes back to the tab around them
+local function walk_tabs(blocks, direct)
+  local tab_outside, tabs_outside, around_outside = tab, tabs, tab_around
+  tab_around, tabs = tab, {}
+  walk(blocks, direct)
+  flush_text()
+  tab, tabs, tab_around = tab_outside, tabs_outside, around_outside
 end
 
 local function add_item(item)
@@ -155,11 +184,8 @@ local function read_float(div)
     return
   end
   flush_text()
-  local tab_outside = tab
   float = { items = pandoc.List(), text = pandoc.List() }
-  walk(div.content, true)
-  flush_text()
-  tab = tab_outside
+  walk_tabs(div.content, true)
   local this = float
   float = nil
 
@@ -191,7 +217,7 @@ walk = function(blocks, direct)
       add_item({ table = html_table(block) or block })
     elseif block.t == "Header" and (float or in_tabset) then
       flush_text()
-      tab = block.content
+      start_tab(block)
       after_float = false
     elseif block.t == "Header" then
       flush_text()
@@ -217,12 +243,12 @@ walk = function(blocks, direct)
         notes:insert(block)
       end
     elseif block.t == "Div" and block.classes:includes("panel-tabset") then
-      local tab_outside, in_tabset_outside = tab, in_tabset
+      local in_tabset_outside = in_tabset
       in_tabset = true
-      walk(block.content, false)
-      flush_text()
-      tab, in_tabset, after_float = tab_outside, in_tabset_outside, false
+      walk_tabs(block.content, false)
+      in_tabset, after_float = in_tabset_outside, false
     elseif block.t == "Div" and (#block.classes == 0 and not block.attributes["__quarto_custom"]
+        or block.classes:includes("saros-collapsible-content")
         or block.classes:find_if(function(x) return x:match("^cell") ~= nil end)) then
       if block.classes:includes("cell") then cell = {} end
       walk(block.content, false)

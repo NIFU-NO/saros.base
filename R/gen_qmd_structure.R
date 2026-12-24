@@ -11,7 +11,8 @@
 # Everything one (level, value) pair does. Shared by both engines.
 #
 # Returns the updated `output` plus the filtered `sub_df` and the
-# `grouping_structure` to hand to the next level down.
+# `grouping_structure` to hand to the next level down, and `close`, the line that
+# ends the section after everything below it has been added (GH #72).
 gen_qmd_node <- function(value,
                          grouped_data,
                          level,
@@ -22,7 +23,8 @@ gen_qmd_node <- function(value,
                          replace_heading_for_group,
                          prefix_heading_for_group,
                          suffix_heading_for_group,
-                         glue_heading_for_group) {
+                         glue_heading_for_group,
+                         section_layout = NULL) {
   # Keep only the part of the metadata that belongs below this value.
   sub_df <-
     vctrs::vec_slice(
@@ -72,8 +74,26 @@ gen_qmd_node <- function(value,
       replace_heading_for_group = replace_heading_for_group,
       prefix_heading_for_group = prefix_heading_for_group,
       suffix_heading_for_group = suffix_heading_for_group,
-      glue_heading_for_group = glue_heading_for_group
+      glue_heading_for_group = glue_heading_for_group,
+      section_layout = section_layout
     )
+
+  # The opening line goes with the heading, and the closing line only where the
+  # two are written.
+  close <- NULL
+  group <- colnames(grouped_data)[level]
+  if (group %in% section_layout$collapsible && section_is_written(new_out, level, grouping_structure)) {
+    lines <- collapsible_lines(
+      label = if (length(heading_line) > 0) {
+        section_layout$labels[[".collapsible"]]
+      } else {
+        section_label(value, heading = NULL, group = group, section_layout = section_layout)
+      },
+      collapsed = section_layout$collapsed
+    )
+    heading_line <- stringi::stri_c(c(heading_line, lines$open), collapse = "\n\n")
+    close <- lines$close
+  }
 
   output <-
     attach_new_output_to_output(
@@ -87,15 +107,17 @@ gen_qmd_node <- function(value,
   list(
     output = output,
     grouping_structure = grouping_structure,
-    sub_df = sub_df
+    sub_df = sub_df,
+    close = close
   )
 }
 
 # Fold a completed child's return value into its parent's accumulator. Blank
-# line between each section, before the next heading.
-combine_child_output <- function(output, added) {
+# line between each section, before the next heading. `close` ends the section
+# that the child is the content of.
+combine_child_output <- function(output, added, close = NULL) {
   added <- stringi::stri_remove_empty_na(added)
-  output <- stringi::stri_c(output, added, sep = "\n\n", ignore_null = TRUE)
+  output <- stringi::stri_c(output, added, close, sep = "\n\n", ignore_null = TRUE)
   if (length(output) > 0) output else ""
 }
 
@@ -129,7 +151,8 @@ gen_group_structure_recursion <-
            replace_heading_for_group,
            prefix_heading_for_group,
            suffix_heading_for_group,
-           glue_heading_for_group) {
+           glue_heading_for_group,
+           section_layout = NULL) {
     walk <- function(grouped_data, level, grouping_structure) {
       output <- character()
 
@@ -150,15 +173,16 @@ gen_group_structure_recursion <-
             replace_heading_for_group = replace_heading_for_group,
             prefix_heading_for_group = prefix_heading_for_group,
             suffix_heading_for_group = suffix_heading_for_group,
-            glue_heading_for_group = glue_heading_for_group
+            glue_heading_for_group = glue_heading_for_group,
+            section_layout = section_layout
           )
         output <- node$output
 
         added <- walk(node$sub_df, level + 1, node$grouping_structure)
-        output <- combine_child_output(output, added)
+        output <- combine_child_output(output, added, close = node$close)
       }
 
-      assert_node_output(output)
+      wrap_level(assert_node_output(output), grouped_data, level, section_layout)
     }
 
     walk(grouped_data, 1, grouping_structure)
@@ -172,7 +196,8 @@ gen_group_structure_loop <-
            replace_heading_for_group,
            prefix_heading_for_group,
            suffix_heading_for_group,
-           glue_heading_for_group) {
+           glue_heading_for_group,
+           section_layout = NULL) {
     # One list element per activation the recursion would have had.
     new_frame <- function(grouped_data, level, grouping_structure) {
       beyond <- level > ncol(grouped_data)
@@ -210,14 +235,16 @@ gen_group_structure_loop <-
       }
 
       if (have_pending) {
-        frame$output <- combine_child_output(frame$output, pending)
+        frame$output <- combine_child_output(frame$output, pending, close = frame$close)
         have_pending <- FALSE
         frame$idx <- frame$idx + 1L
       }
 
       # End of this level's loop.
       if (frame$idx > length(frame$values)) {
-        output <- assert_node_output(frame$output)
+        output <- wrap_level(
+          assert_node_output(frame$output), frame$grouped_data, frame$level, section_layout
+        )
         stack[[depth]] <- NULL
         pending <- output
         have_pending <- TRUE
@@ -239,9 +266,12 @@ gen_group_structure_loop <-
           replace_heading_for_group = replace_heading_for_group,
           prefix_heading_for_group = prefix_heading_for_group,
           suffix_heading_for_group = suffix_heading_for_group,
-          glue_heading_for_group = glue_heading_for_group
+          glue_heading_for_group = glue_heading_for_group,
+          section_layout = section_layout
         )
       frame$output <- node$output
+      # A list, so that a NULL takes away the line of the sibling before
+      frame["close"] <- list(node$close)
 
       stack[[depth]] <- frame
       stack[[depth + 1L]] <- new_frame(node$sub_df, frame$level + 1, node$grouping_structure)
@@ -256,6 +286,7 @@ gen_qmd_structure <-
            prefix_heading_for_group = NULL,
            suffix_heading_for_group = NULL,
            glue_heading_for_group = NULL,
+           section_layout = NULL,
            engine = c("recursion", "loop")) {
     engine <- rlang::arg_match(engine)
 
@@ -280,6 +311,7 @@ gen_qmd_structure <-
       replace_heading_for_group = replace_heading_for_group,
       prefix_heading_for_group = prefix_heading_for_group,
       suffix_heading_for_group = suffix_heading_for_group,
-      glue_heading_for_group = glue_heading_for_group
+      glue_heading_for_group = glue_heading_for_group,
+      section_layout = section_layout
     )
   }

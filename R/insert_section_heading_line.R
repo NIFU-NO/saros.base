@@ -34,12 +34,13 @@ insert_section_heading_line <- function(grouped_data,
                                         replace_heading_for_group = NULL,
                                         prefix_heading_for_group = NULL,
                                         suffix_heading_for_group = NULL,
-                                        glue_heading_for_group = NULL) {
+                                        glue_heading_for_group = NULL,
+                                        section_layout = NULL) {
 
   current_group <- names(grouped_data)[level]
+  is_tab <- is_tabset_level(grouped_data, level, section_layout)
 
-
-  if(current_group %in% ignore_heading_for_group) return(character())
+  if(current_group %in% ignore_heading_for_group && !is_tab) return(character())
 
   if (is.character(replace_heading_for_group) && current_group %in% unname(replace_heading_for_group)) {
     renamed_group <- names(replace_heading_for_group)[replace_heading_for_group == current_group]
@@ -47,6 +48,12 @@ insert_section_heading_line <- function(grouped_data,
 
   heading <-
     unique(chapter_structure[chapter_structure[[current_group]] %in% value, renamed_group][[1]])
+
+  # The heading is the text on the tab, so a tab has one also where a section has
+  # none (GH #50).
+  if (is_tab) {
+    heading <- section_label(value, heading, current_group, section_layout)
+  }
 
   # The only route into the heading *text*. `prefix_heading_for_group` and
   # `suffix_heading_for_group` below wrap the heading in whole lines, so they
@@ -88,7 +95,7 @@ insert_section_heading_line <- function(grouped_data,
                     strrep("#", level),
                     " ",
                     heading,
-                    "{#sec-", filename_sanitizer(value, sep = "-"), "-",
+                    "{#sec-", filename_sanitizer(if (is_tab && is.na(value)) "none" else value, sep = "-"), "-",
                         anchor_suffix(grouping_structure, level), "}\n",
                     suffix,
                     ignore_null = TRUE) |>

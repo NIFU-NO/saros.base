@@ -117,3 +117,31 @@ saros::global_settings_set(
   fn_name = "makeme"
 )
 ```
+
+## Tabs, and sections to open and close
+
+A chapter has a section for each question, and in it one for each independent variable, with a figure and a table. Shown one below the other, these make a long page. `draft_report()` can show them as tabs, or let the reader open and close them:
+
+```r
+saros.base::draft_report(
+  data = data,
+  chapter_structure = chapter_structure,
+  path = "Reports/2025/drafts",
+  tabset_heading_for_group = ".variable_name_indep",
+  collapsible_heading_for_group = ".template_name"
+)
+```
+
+Each question now has a tab for the results of everyone and one for each independent variable. In each tab, the figure and the table are closed until the reader clicks on `Figure` or `Table`.
+
+The names are the grouping columns of the chapters, set with `organize_by` in `refine_chapter_overview()`. By default, these can be used:
+
+| Column | The sections |
+|---|---|
+| `.variable_label_prefix_dep` | One for each question |
+| `.variable_name_indep` | One for each independent variable, and one for the results without any |
+| `.template_name` | One for the figure and one for the table |
+
+`all_collapsed = FALSE` shows the sections open at first. `section_labels` changes the texts, such as `c(cat_plot_html = "Figur", cat_table_html = "Tabell", .no_indep = "Alle", .collapsible = "Vis eller skjul")` for a report in Norwegian.
+
+Tabs and the content of collapsible sections are not in the table of contents of the page. Reports in Word, PDF and PowerPoint show all sections, one below the other.
