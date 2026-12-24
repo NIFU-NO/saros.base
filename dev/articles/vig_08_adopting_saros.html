@@ -282,6 +282,18 @@
 </tr>
 </tbody>
 </table>
+<p>In an HTML report, long tables are easier to use when the reader can sort and filter them. <code><a href="../reference/make_tables_interactive.html">make_tables_interactive()</a></code> changes a set of templates so that they can:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">templates</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/make_tables_interactive.html">make_tables_interactive</a></span><span class="op">(</span></span>
+<span>  <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/get_chunk_template_defaults.html">get_chunk_template_defaults</a></span><span class="op">(</span>variant <span class="op">=</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  use_search <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">chapter_structure</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/refine_chapter_overview.html">refine_chapter_overview</a></span><span class="op">(</span></span>
+<span>  chapter_overview <span class="op">=</span> <span class="va">chapter_overview</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>  chunk_templates <span class="op">=</span> <span class="va">templates</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>A report in Word, PDF or PowerPoint from the same chapter files has the ordinary tables.</p>
 <div>
 <blockquote>
 <p><strong>Proportions versus frequencies</strong></p>

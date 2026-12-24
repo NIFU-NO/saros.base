@@ -583,6 +583,18 @@ behave differently is listed here as it lands.
   and Word files are named by level, group and chapter, such as
   `institution_HVL_1_Results.pdf`. The function stops when the zip files
   would be put in a site, where all its readers could fetch them.
+- [`make_tables_interactive()`](https://nifu-no.github.io/saros.base/dev/reference/make_tables_interactive.md)
+  changes a set of chunk templates so that the reader of an HTML report
+  can sort and filter the tables
+  ([\#258](https://github.com/NIFU-NO/saros.base/issues/258)). Call it
+  on the result of
+  [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md),
+  or on templates of your own, and pass the result to
+  [`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md).
+  Other options of `gt::opt_interactive()`, such as `use_search = TRUE`,
+  are given as arguments. Reports in Word, PDF and PowerPoint get the
+  ordinary tables, from the same chapter files. The default templates
+  are unchanged.
 
 ### Bug fixes
 

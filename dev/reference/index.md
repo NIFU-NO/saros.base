@@ -53,6 +53,9 @@ The only functions you will probably use, in the order listed
 - [`propose_indices()`](https://nifu-no.github.io/saros.base/dev/reference/propose_indices.md)
   : Propose Indices of Related Questions
 
+- [`make_tables_interactive()`](https://nifu-no.github.io/saros.base/dev/reference/make_tables_interactive.md)
+  : Make the Tables of the Chunk Templates Interactive
+
 - [`get_organize_by_opts()`](https://nifu-no.github.io/saros.base/dev/reference/get_organize_by_opts.md)
   : Get Core Chapter Structure Column Names
 

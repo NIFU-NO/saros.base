@@ -107,6 +107,9 @@ The table templates print the table with `gt::gt()`, and with
 [`knitr::kable()`](https://rdrr.io/pkg/knitr/man/kable.html) when the
 report is rendered to Word: Word reports a file as damaged when a gt
 table is in a table float.
+[`make_tables_interactive()`](https://nifu-no.github.io/saros.base/dev/reference/make_tables_interactive.md)
+changes a set so that the reader of an HTML report can sort and filter
+the tables.
 
 ## Variants
 

@@ -111,6 +111,27 @@ Which of these a variant contains differs:
 | 6 | 2 | An index of each set of related questions, for single-crowd reports. Only `index_plot_html` |
 | 7 | 2 | As variant 6, for mesos reports |
 
+In an HTML report, long tables are easier to use when the reader can
+sort and filter them.
+[`make_tables_interactive()`](https://nifu-no.github.io/saros.base/dev/reference/make_tables_interactive.md)
+changes a set of templates so that they can:
+
+``` r
+
+templates <- saros.base::make_tables_interactive(
+  saros.base::get_chunk_template_defaults(variant = 1),
+  use_search = TRUE
+)
+chapter_structure <- saros.base::refine_chapter_overview(
+  chapter_overview = chapter_overview,
+  data = data,
+  chunk_templates = templates
+)
+```
+
+A report in Word, PDF or PowerPoint from the same chapter files has the
+ordinary tables.
+
 > **Proportions versus frequencies**
 >
 > Under the old naming there were separate `..._prop_plot` and
