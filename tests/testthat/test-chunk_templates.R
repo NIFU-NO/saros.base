@@ -266,10 +266,10 @@ testthat::test_that("the N-label scan has coded labels to look at", {
 # independent variable reaches these templates at all.
 
 # The caption of a template: the line of emphasised text that opens with the
-# label of the dependent variable.
+# label of the dependent variable, or the name of the index made of several.
 caption_lines <- function(template) {
   lines <- strsplit(template, "\n", fixed = TRUE)[[1]]
-  grep("^_[{][.]variable_label_prefix_dep[}]_", lines, value = TRUE)
+  grep("^_[{][.](variable_label_prefix_dep|index_label)[}]_", lines, value = TRUE)
 }
 
 # "by _<independent label>_", whatever the placeholder does to the label.
@@ -329,7 +329,7 @@ testthat::test_that("a caption names the independent variable when there is one,
       )
       # The placeholder of the dependent variable once: "X by X" has it twice.
       testthat::expect_identical(
-        lengths(regmatches(caption, gregexpr(".variable_label_prefix_dep", caption, fixed = TRUE))),
+        lengths(regmatches(caption, gregexpr("[.](variable_label_prefix_dep|index_label)", caption))),
         1L,
         info = template_label(templates, i, variant)
       )
@@ -346,7 +346,8 @@ testthat::test_that("every caption ends its sentence", {
     templates <- saros.base::get_chunk_template_defaults(variant)
     for (i in seq_len(nrow(templates))) {
       testthat::expect_match(
-        caption_lines(templates$.template[i]), "[.]\\s*$",
+        # The sentence of `saros::index_note()` has its own full stop
+        caption_lines(templates$.template[i]), "([.]|index_note\\(index\\)`)\\s*$",
         info = template_label(templates, i, variant)
       )
     }

@@ -17,9 +17,9 @@ template_rows <- function(variant) {
   )
 }
 
-testthat::test_that("there are five variants, numbered 1 to 5", {
-  testthat::expect_identical(chunk_template_variants(), 1:5)
-  testthat::expect_error(saros.base::get_chunk_template_defaults(6), "variant")
+testthat::test_that("there are seven variants, numbered 1 to 7", {
+  testthat::expect_identical(chunk_template_variants(), 1:7)
+  testthat::expect_error(saros.base::get_chunk_template_defaults(8), "variant")
 })
 
 testthat::test_that("a set is a data frame with the four documented columns", {
@@ -46,7 +46,7 @@ testthat::test_that("the documented variable types are the ones in use", {
     dep <- union(dep, templates$.template_variable_type_dep)
     indep <- union(indep, templates$.template_variable_type_indep)
   }
-  testthat::expect_setequal(dep, c("fct;ord", "int;dbl", "chr"))
+  testthat::expect_setequal(dep, c("fct;ord", "int;dbl", "chr", "fct;ord;int;dbl"))
   # "The independent variable is always a factor."
   testthat::expect_setequal(indep, c("fct;ord", NA))
 })
@@ -69,7 +69,11 @@ testthat::test_that("every variant has the templates the help page says it has",
   for (variant in chunk_template_variants()) {
     testthat::expect_setequal(
       template_rows(variant),
-      c(in_every_variant, for_numbers[[as.character(variant)]])
+      if (variant %in% 6:7) {
+        c("index_plot_html with", "index_plot_html without")
+      } else {
+        c(in_every_variant, for_numbers[[as.character(variant)]])
+      }
     )
     # No template listed twice for the same combination.
     testthat::expect_false(
@@ -79,13 +83,13 @@ testthat::test_that("every variant has the templates the help page says it has",
   }
 })
 
-testthat::test_that("variants 2, 3 and 4 are the ones that read the mesos parameters", {
+testthat::test_that("variants 2, 3, 4 and 7 are the ones that read the mesos parameters", {
   reads_params <- vapply(chunk_template_variants(), function(variant) {
     templates <- saros.base::get_chunk_template_defaults(variant)$.template
     any(grepl("params$mesos_var", templates, fixed = TRUE)) &&
       any(grepl("params$mesos_group", templates, fixed = TRUE))
   }, logical(1))
-  testthat::expect_identical(chunk_template_variants()[reads_params], 2:4)
+  testthat::expect_identical(chunk_template_variants()[reads_params], c(2:4, 7L))
 
   # "Their `chr_table` shows the answers of the target group only."
   for (variant in 2:4) {
@@ -157,7 +161,7 @@ testthat::test_that("the open answers of a mesos report follow the size of the g
   }
 })
 
-testthat::test_that("a template calls the makeme type of its own name, chr_table excepted", {
+testthat::test_that("a template calls the makeme type of its own name, chr_table and index_plot_html excepted", {
   for (variant in chunk_template_variants()) {
     templates <- saros.base::get_chunk_template_defaults(variant)
     for (i in seq_len(nrow(templates))) {
@@ -171,6 +175,8 @@ testthat::test_that("a template calls the makeme type of its own name, chr_table
       types <- unique(gsub("^type\\s*=\\s*'|'$", "", types))
       expected <- if (templates$.template_name[i] == "chr_table") {
         "chr_table_html"
+      } else if (templates$.template_name[i] == "index_plot_html") {
+        "int_plot_html"
       } else {
         templates$.template_name[i]
       }

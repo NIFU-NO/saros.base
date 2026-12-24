@@ -18,6 +18,10 @@ split_chapter_structure_groups_if_single_y_bivariates <-
               (!is.na(as.character(.data$.variable_name_indep)) & dplyr::n() > .env$single_y_bivariates_if_deps_above),
           .by = tidyselect::all_of(organize_by)
         )
+      # The questions of an index are one variable in its figure
+      if (".index_label" %in% colnames(chapter_structure)) {
+        chapter_structure$.single_y_bivariate[!is.na(chapter_structure$.index_label)] <- FALSE
+      }
 
       chapter_structure <-
         tidyr::unite(chapter_structure,

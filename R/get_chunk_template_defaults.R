@@ -4,7 +4,7 @@
 #' @description
 #' A chunk template is the text that [draft_report()] writes into a chapter
 #' file for one output, such as a figure or a table: a code chunk that calls
-#' `saros::makeme()`, and the caption below it. saros.base comes with five sets
+#' `saros::makeme()`, and the caption below it. saros.base comes with seven sets
 #' of templates, called variants. This function returns one of them, to look
 #' at, to change, or to pass to [refine_chapter_overview()] as
 #' `chunk_templates`.
@@ -45,13 +45,17 @@
 #'   \item{`cat_table_html`}{A table of the percentage in each category, and N,
 #'     for factors.}
 #'   \item{`chr_table`}{A table that lists the answers, for free text.}
+#'   \item{`index_plot_html`}{A violin plot of an index: the average of
+#'     related questions for each respondent, labelled with its mean. For sets
+#'     of factors or numbers. Only in variant 6 and 7.}
 #' }
 #'
-#' `cat_plot_html`, `int_plot_html` and `cat_table_html` exist both with and
-#' without an independent variable, which is always a factor. `int_table_html`
+#' `cat_plot_html`, `int_plot_html`, `cat_table_html` and `index_plot_html`
+#' exist both with and without an independent variable, which is always a factor. `int_table_html`
 #' and `chr_table` exist only without one. Each template calls
 #' `saros::makeme()` with the `type` of the same name, except `chr_table`,
-#' whose type is `chr_table_html`.
+#' whose type is `chr_table_html`, and `index_plot_html`, which makes an
+#' `int_plot_html` of the column that `saros::add_index()` adds.
 #'
 #' The table templates print the table with `gt::gt()`, and with
 #' `knitr::kable()` when the report is rendered to Word: Word reports a
@@ -74,12 +78,17 @@
 #'   \item{5}{For a report on the whole data set. As variant 1 with shorter
 #'     chunks: the caption text of a figure comes from
 #'     `saros::get_fig_title_suffix_from_ggplot()`.}
+#'   \item{6}{Indices, for a report on the whole data set. Only
+#'     `index_plot_html`: one figure for each set of related questions, and
+#'     none for the questions themselves.}
+#'   \item{7}{Indices, for a mesos report, laid out as the figures of variant
+#'     4.}
 #' }
 #'
 #' A mesos report compares one group, the target, with everyone else. Variants
-#' 2, 3 and 4 take the group from `params$mesos_var` and `params$mesos_group`,
+#' 2, 3, 4 and 7 take the group from `params$mesos_var` and `params$mesos_group`,
 #' so a chapter drafted with them needs those two parameters to render. In
-#' variants 2 and 4, a crowd that the `hide_for_crowd_if_*` rules of
+#' variants 2, 4 and 7, a crowd that the `hide_for_crowd_if_*` rules of
 #' `saros::makeme()` leave with nothing to show gets no tab.
 #'
 #' Where those rules hide a question, a note from `saros::hidden_note()` says
@@ -121,20 +130,36 @@
 #' | `int_plot_html` without | no | yes | no | yes | yes |
 #' | `int_table_html` | yes | no | no | no | no |
 #'
-#' Every variant has `cat_plot_html` and `cat_table_html`, both with and
+#' Every one of these has `cat_plot_html` and `cat_table_html`, both with and
 #' without an independent variable, and `chr_table`.
+#'
+#' # Indices
+#'
+#' With variant 6 or 7, [refine_chapter_overview()] makes one index for each
+#' section of related questions, the items that share the first part of their
+#' labels. It leaves out single questions, sets with different scales and
+#' sets with fewer than three categories, and says so. It warns about
+#' questions that seem to be worded in the opposite direction of the others.
+#' [propose_indices()] gives the same proposal as a table, to change names,
+#' reverse questions and choose the sets.
+#'
+#' To show the questions as well, put two sets together:
+#' `rbind(get_chunk_template_defaults(6), get_chunk_template_defaults(5))`.
+#'
+#' A report drafted with these variants needs a saros that has
+#' `saros::add_index()`, and stops with what to install if it does not.
 #'
 #' @param variant *Which set to return*
 #'
 #'   `scalar<integer>` // *default:* `1` (`optional`)
 #'
-#'   A whole number from 1 to 5. See the section Variants.
+#'   A whole number from 1 to 7. See the section Variants.
 #'
 #' @return A data frame with one row per template and the columns
 #'   `.template_name`, `.template_variable_type_dep`,
 #'   `.template_variable_type_indep` and `.template`.
 #' @seealso [refine_chapter_overview()], which takes a set as
-#'   `chunk_templates`.
+#'   `chunk_templates`, and [propose_indices()].
 #' @export
 #'
 #' @examples

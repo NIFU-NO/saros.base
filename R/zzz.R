@@ -1293,4 +1293,118 @@ _{.variable_label_prefix_dep}_.
   # ",
   #                     .template_variable_type_dep = "fct;ord;int;dbl",
   #                     .template_variable_type_indep = "fct;ord;int;dbl")
+
+  ################################################################################
+  # An index of each set of related questions, for a report on the whole data set
+  .saros.env$default_chunk_templates_6 <-
+    data.frame(
+      .template_name = character(),
+      .template_variable_type_dep = character(),
+      .template_variable_type_indep = character(),
+      .template = character()
+    ) |>
+    tibble::add_row(
+      .template_name = "index_plot_html",
+      .template_variable_type_dep = "fct;ord;int;dbl",
+      .template_variable_type_indep = "fct;ord",
+      .template = "
+::: {{#fig-{.chunk_name}}}
+
+```{{r}}
+index <- \n\tsaros::add_index(data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\treverse = c({.index_reverse}), \n\t\tlabel = r\"---[{.index_label}]---\")
+plot <- \n\tsaros::makeme(data = index, \n\t\tdep = .index, \n\t\tindep = c({.variable_name_indep}), \n\t\ttype = 'int_plot_html', \n\t\tinterval_label = 'mean')
+x <- saros::get_fig_title_suffix_from_ggplot(plot, save = parameters$save)
+saros::girafe(ggobj = plot)
+```
+
+_{.index_label}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} saros::index_note(index)` `{{r}} x`.
+
+:::
+
+
+"
+    ) |>
+    tibble::add_row(
+      .template_name = "index_plot_html",
+      .template_variable_type_dep = "fct;ord;int;dbl",
+      .template_variable_type_indep = NA_character_,
+      .template = "
+::: {{#fig-{.chunk_name}}}
+
+```{{r}}
+index <- \n\tsaros::add_index(data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\treverse = c({.index_reverse}), \n\t\tlabel = r\"---[{.index_label}]---\")
+plot <- \n\tsaros::makeme(data = index, \n\t\tdep = .index, \n\t\ttype = 'int_plot_html', \n\t\tinterval_label = 'mean')
+x <- saros::get_fig_title_suffix_from_ggplot(plot, save = parameters$save)
+saros::girafe(ggobj = plot)
+```
+
+_{.index_label}_. `{{r}} saros::index_note(index)` `{{r}} x`.
+
+:::
+
+
+"
+    )
+
+  ################################################################################
+  # An index of each set of related questions, for a mesos report
+  .saros.env$default_chunk_templates_7 <-
+    data.frame(
+      .template_name = character(),
+      .template_variable_type_dep = character(),
+      .template_variable_type_indep = character(),
+      .template = character()
+    ) |>
+    tibble::add_row(
+      .template_name = "index_plot_html",
+      .template_variable_type_dep = "fct;ord;int;dbl",
+      .template_variable_type_indep = "fct;ord",
+      .template = "
+::: {{#fig-{.chunk_name}}}
+
+```{{r}}
+#| output: asis
+#| panel: tabset
+index <- \n\tsaros::add_index(data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\treverse = c({.index_reverse}), \n\t\tlabel = r\"---[{.index_label}]---\")
+plots <- \n\tsaros::makeme(data = index, \n\t\tdep = .index, \n\t\tindep = c({.variable_name_indep}), \n\t\ttype='int_plot_html', \n\t\tinterval_label = 'mean', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
+
+saros::crowd_plots_as_tabset(plots, plot_type = 'int_plot_html', save = parameters$save)
+```
+
+`{{r}} note_hidden`
+
+_{.index_label}_ by _{tolower(.variable_label_prefix_indep)}_. `{{r}} saros::index_note(index)`
+
+:::
+
+
+"
+    ) |>
+    tibble::add_row(
+      .template_name = "index_plot_html",
+      .template_variable_type_dep = "fct;ord;int;dbl",
+      .template_variable_type_indep = NA_character_,
+      .template = "
+::: {{#fig-{.chunk_name}}}
+
+```{{r}}
+#| output: asis
+#| panel: tabset
+index <- \n\tsaros::add_index(data_{.chapter_foldername}, \n\t\tdep = c({.variable_name_dep}), \n\t\treverse = c({.index_reverse}), \n\t\tlabel = r\"---[{.index_label}]---\")
+plots <- \n\tsaros::makeme(data = index, \n\t\tdep = .index, \n\t\ttype='int_plot_html', \n\t\tinterval_label = 'mean', \n\t\tcrowd=c('target', 'others'), \n\t\tsimplify_output = FALSE, \n\t\tmesos_var = params$mesos_var, \n\t\tmesos_group = params$mesos_group, \n\t\trecord_hidden = TRUE)
+note_hidden <- saros::hidden_note(plots)
+
+saros::crowd_plots_as_tabset(plots, plot_type = 'int_plot_html', save = parameters$save)
+```
+
+`{{r}} note_hidden`
+
+_{.index_label}_. `{{r}} saros::index_note(index)`
+
+:::
+
+
+"
+    )
 }

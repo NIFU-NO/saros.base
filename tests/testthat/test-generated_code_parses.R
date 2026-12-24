@@ -93,11 +93,14 @@ parse_failures <- function(qmd_lines) {
 }
 
 draft_variant <- function(path, variant) {
+  # Variants 6 and 7 only make indices, which need a set of questions with more
+  # than two categories
+  makes_index <- variant %in% 6:7
   chapter_structure <- suppressMessages(suppressWarnings(
     saros.base::refine_chapter_overview(
       chapter_overview = data.frame(
         chapter = c("Ch1", "Ch2"),
-        dep = c("a_1, a_2", "b_1"),
+        dep = if (makes_index) c("p_1, p_2", "b_1, b_2") else c("a_1, a_2", "b_1"),
         indep = c("x1_sex", "")
       ),
       data = saros.base::ex_survey,

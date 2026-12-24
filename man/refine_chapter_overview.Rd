@@ -36,7 +36,8 @@ refine_chapter_overview(
   variable_group_prefix = NULL,
   n_range_glue_template_1 = "{n}",
   n_range_glue_template_2 = "[{n[1]}-{n[2]}]",
-  log_file = NULL
+  log_file = NULL,
+  indices = NULL
 )
 }
 \arguments{
@@ -62,7 +63,7 @@ chapter_structure 'dep', etc columns.}
 Must contain the columns \code{.template_name}, \code{.template},
 \code{.template_variable_type_dep} and \code{.template_variable_type_indep}. See
 \code{\link[=get_chunk_template_defaults]{get_chunk_template_defaults()}} for what each of them holds, and for the
-five sets that come with the package. \code{NULL} means the first of those.
+sets that come with the package. \code{NULL} means the first of those.
 Can optionally contain columns whose names match the default options for
 the function. These will then override the default function-wide options
 for the specific template.}
@@ -266,6 +267,21 @@ Note that the unused-variable entry does not know about
 purpose are listed here as unused; \code{draft_report(log_file = )} writes the
 \code{auxiliary_variables}-aware list. The same path may be passed to both;
 entries accumulate.}
+
+\item{indices}{\emph{Indices of related questions}
+
+\verb{obj:<data.frame>|NULL} // \emph{default:} \code{NULL} (\code{optional})
+
+For chunk templates that make an index, as those of variant 6 and 7 of
+\code{\link[=get_chunk_template_defaults]{get_chunk_template_defaults()}}. A data frame as \code{\link[=propose_indices]{propose_indices()}}
+makes, with a row for each question, in the columns \code{index} (the name of
+the index) and \code{variable}, and optionally \code{use} and \code{reverse}. Questions
+that are not in it go into no index. With \code{NULL}, each set of questions
+that share the first part of their labels gets an index, by the rules of
+\code{\link[=propose_indices]{propose_indices()}}.
+
+\code{hide_bi_entry_if_sig_above} and the \verb{single_y_bivariates_if_*}
+arguments do not apply to an index.}
 }
 \value{
 A grouped tibble (data.frame) with columns that fall into two main categories:

@@ -788,7 +788,8 @@ testthat::test_that("no table cell of a Word chapter ends with a table (#391)", 
     sum(gregexpr(pattern, x, perl = TRUE)[[1]] > 0L)
   }
 
-  for (variant in chunk_template_variants()) {
+  # Variants 6 and 7 have no tables, only one index figure per instrument.
+  for (variant in setdiff(chunk_template_variants(), 6:7)) {
     info <- paste("variant", variant)
     path <- withr::local_tempdir()
     # `params` are only read by the mesos variants; the others ignore them.
@@ -1254,4 +1255,61 @@ testthat::test_that("a mesos chapter rendered with saros-pptx has all its figure
   with_picture <- slides[slides$pictures > 0, ]
   testthat::expect_true(all(with_picture$pictures == 1L))
   testthat::expect_true(all(grepl("\u2013 (Target|Others)$", with_picture$title)))
+})
+
+################################################################################
+
+testthat::test_that("the indices of variants 6 and 7 render with the mean of the questions", {
+  skip_unless_renderable()
+  testthat::skip_if_not(
+    "add_index" %in% getNamespaceExports("saros"),
+    "The installed saros has no `add_index()`, which the templates of indices need"
+  )
+  data <- saros.base::ex_survey
+  # The index by hand: the average of p_1 and p_2 turned around, for those who
+  # have answered one of them
+  answers <- cbind(as.numeric(data$p_1), 5 - as.numeric(data$p_2))
+  index <- rowMeans(answers, na.rm = TRUE)
+  group <- data$f_uni == mesos_group
+  indices <- data.frame(
+    index = "Party index", variable = c("p_1", "p_2"), reverse = c(FALSE, TRUE)
+  )
+
+  for (variant in 6:7) {
+    path <- withr::local_tempdir()
+    structure <- suppressMessages(saros.base::refine_chapter_overview(
+      data.frame(chapter = "Ch1", dep = "p_1:p_2, b_1"),
+      data = data, progress = FALSE, indices = indices,
+      chunk_templates = saros.base::get_chunk_template_defaults(variant)
+    ))
+    suppressMessages(saros.base::draft_report(
+      data = data, chapter_structure = structure, path = path,
+      auxiliary_variables = "f_uni"
+    ))
+    chapter <- fs::path(path, "1_Ch1.qmd")
+    qmd <- readLines(chapter, warn = FALSE)
+    writeLines(append(qmd, c(
+      "params:", "  mesos_var: f_uni", paste0("  mesos_group: '", mesos_group, "'")
+    ), 1L), chapter)
+
+    testthat::expect_identical(render_chapter(path), "rendered", info = variant)
+    html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE), collapse = "\n")
+    shown <- if (variant == 6) {
+      list(index)
+    } else {
+      list(index[group %in% TRUE], index[!group %in% TRUE])
+    }
+    for (x in shown) {
+      testthat::expect_match(
+        html, sprintf("Mean: %.2f", mean(x, na.rm = TRUE)),
+        fixed = TRUE, info = variant
+      )
+    }
+    # One figure, for the index and not for its questions or the single one
+    testthat::expect_identical(count_fixed("<figcaption", html), 1L, info = variant)
+    testthat::expect_match(
+      html, "Average of 2 questions, from 1 (Strongly disagree) to 4 (Strongly agree).",
+      fixed = TRUE, info = variant
+    )
+  }
 })

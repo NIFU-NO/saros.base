@@ -84,7 +84,7 @@ saros.base::get_chunk_template_defaults()
 
 ### The default templates
 
-There are five variants, selected with the `variant` argument — for example
+There are seven variants, selected with the `variant` argument — for example
 `saros.base::get_chunk_template_defaults(variant = 2)`. The default is variant 1.
 
 | `.template_name` | dep types | indep types | Produces |
@@ -97,6 +97,8 @@ There are five variants, selected with the `variant` argument — for example
 | `cat_table_html` | `fct;ord` | `fct;ord` | Table, categorical by categorical |
 | `cat_table_html` | `fct;ord` | *(none)* | Table, one categorical variable |
 | `chr_table` | `chr` | *(none)* | Table of free-text answers |
+| `index_plot_html` | `fct;ord;int;dbl` | `fct;ord` | Distribution plot of an index, per group |
+| `index_plot_html` | `fct;ord;int;dbl` | *(none)* | Distribution plot of an index: the average of related questions |
 
 Which of these a variant contains differs:
 
@@ -107,6 +109,8 @@ Which of these a variant contains differs:
 | 3 | 5 | For mesos reports: the target group and the others in a chunk each. Categorical and free text only — no numeric templates at all |
 | 4 | 7 | For mesos reports, using `crowd_plots_as_tabset()` and `txt_from_cat_mesos_plots()` |
 | 5 | 7 | Simplified, for single-crowd reports without a mesos structure |
+| 6 | 2 | An index of each set of related questions, for single-crowd reports. Only `index_plot_html` |
+| 7 | 2 | As variant 6, for mesos reports |
 
 ::: callout-note
 
