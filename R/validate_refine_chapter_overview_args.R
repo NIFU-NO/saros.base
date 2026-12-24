@@ -30,6 +30,7 @@ get_arg_validation_rules <- function(params) {
   chapter_overview = list(fun = function(x) inherits(x, "data.frame") && nrow(x) > 0 && (is.character(x$chapter) || is.factor(x$chapter))),
     data = list(fun = function(x) is.null(x) || inherits(x, "data.frame") || inherits(x, "survey")),
     chunk_templates = list(fun = function(x) is.null(x) || inherits(x, "data.frame")),
+    indices = list(fun = function(x) is.null(x) || inherits(x, "data.frame")),
 
     # Character vectors (not enums)
     label_separator = list(fun = function(x) is.null(x) || is.character(x)),

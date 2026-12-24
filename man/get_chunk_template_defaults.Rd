@@ -11,7 +11,7 @@ get_chunk_template_defaults(variant = 1)
 
 \verb{scalar<integer>} // \emph{default:} \code{1} (\code{optional})
 
-A whole number from 1 to 5. See the section Variants.}
+A whole number from 1 to 7. See the section Variants.}
 }
 \value{
 A data frame with one row per template and the columns
@@ -21,7 +21,7 @@ A data frame with one row per template and the columns
 \description{
 A chunk template is the text that \code{\link[=draft_report]{draft_report()}} writes into a chapter
 file for one output, such as a figure or a table: a code chunk that calls
-\code{saros::makeme()}, and the caption below it. saros.base comes with five sets
+\code{saros::makeme()}, and the caption below it. saros.base comes with seven sets
 of templates, called variants. This function returns one of them, to look
 at, to change, or to pass to \code{\link[=refine_chapter_overview]{refine_chapter_overview()}} as
 \code{chunk_templates}.
@@ -60,13 +60,17 @@ median and spread, for numbers.}
 \item{\code{cat_table_html}}{A table of the percentage in each category, and N,
 for factors.}
 \item{\code{chr_table}}{A table that lists the answers, for free text.}
+\item{\code{index_plot_html}}{A violin plot of an index: the average of
+related questions for each respondent, labelled with its mean. For sets
+of factors or numbers. Only in variant 6 and 7.}
 }
 
-\code{cat_plot_html}, \code{int_plot_html} and \code{cat_table_html} exist both with and
-without an independent variable, which is always a factor. \code{int_table_html}
+\code{cat_plot_html}, \code{int_plot_html}, \code{cat_table_html} and \code{index_plot_html}
+exist both with and without an independent variable, which is always a factor. \code{int_table_html}
 and \code{chr_table} exist only without one. Each template calls
 \code{saros::makeme()} with the \code{type} of the same name, except \code{chr_table},
-whose type is \code{chr_table_html}.
+whose type is \code{chr_table_html}, and \code{index_plot_html}, which makes an
+\code{int_plot_html} of the column that \code{saros::add_index()} adds.
 
 The table templates print the table with \code{gt::gt()}, and with
 \code{knitr::kable()} when the report is rendered to Word: Word reports a
@@ -89,12 +93,17 @@ variant 2.}
 \item{5}{For a report on the whole data set. As variant 1 with shorter
 chunks: the caption text of a figure comes from
 \code{saros::get_fig_title_suffix_from_ggplot()}.}
+\item{6}{Indices, for a report on the whole data set. Only
+\code{index_plot_html}: one figure for each set of related questions, and
+none for the questions themselves.}
+\item{7}{Indices, for a mesos report, laid out as the figures of variant
+4.}
 }
 
 A mesos report compares one group, the target, with everyone else. Variants
-2, 3 and 4 take the group from \code{params$mesos_var} and \code{params$mesos_group},
+2, 3, 4 and 7 take the group from \code{params$mesos_var} and \code{params$mesos_group},
 so a chapter drafted with them needs those two parameters to render. In
-variants 2 and 4, a crowd that the \verb{hide_for_crowd_if_*} rules of
+variants 2, 4 and 7, a crowd that the \verb{hide_for_crowd_if_*} rules of
 \code{saros::makeme()} leave with nothing to show gets no tab.
 
 Where those rules hide a question, a note from \code{saros::hidden_note()} says
@@ -135,8 +144,24 @@ The variants do not all have the same templates for numbers:\tabular{llllll}{
 }
 
 
-Every variant has \code{cat_plot_html} and \code{cat_table_html}, both with and
+Every one of these has \code{cat_plot_html} and \code{cat_table_html}, both with and
 without an independent variable, and \code{chr_table}.
+}
+
+\section{Indices}{
+With variant 6 or 7, \code{\link[=refine_chapter_overview]{refine_chapter_overview()}} makes one index for each
+section of related questions, the items that share the first part of their
+labels. It leaves out single questions, sets with different scales and
+sets with fewer than three categories, and says so. It warns about
+questions that seem to be worded in the opposite direction of the others.
+\code{\link[=propose_indices]{propose_indices()}} gives the same proposal as a table, to change names,
+reverse questions and choose the sets.
+
+To show the questions as well, put two sets together:
+\code{rbind(get_chunk_template_defaults(6), get_chunk_template_defaults(5))}.
+
+A report drafted with these variants needs a saros that has
+\code{saros::add_index()}, and stops with what to install if it does not.
 }
 
 \examples{
@@ -160,5 +185,5 @@ figures_only$.template_name
 }
 \seealso{
 \code{\link[=refine_chapter_overview]{refine_chapter_overview()}}, which takes a set as
-\code{chunk_templates}.
+\code{chunk_templates}, and \code{\link[=propose_indices]{propose_indices()}}.
 }

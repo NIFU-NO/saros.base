@@ -22,7 +22,7 @@
 #'   Must contain the columns `.template_name`, `.template`,
 #'   `.template_variable_type_dep` and `.template_variable_type_indep`. See
 #'   [get_chunk_template_defaults()] for what each of them holds, and for the
-#'   five sets that come with the package. `NULL` means the first of those.
+#'   sets that come with the package. `NULL` means the first of those.
 #'   Can optionally contain columns whose names match the default options for
 #'   the function. These will then override the default function-wide options
 #'   for the specific template.
@@ -212,6 +212,21 @@
 #'   `auxiliary_variables`-aware list. The same path may be passed to both;
 #'   entries accumulate.
 #'
+#' @param indices *Indices of related questions*
+#'
+#'   `obj:<data.frame>|NULL` // *default:* `NULL` (`optional`)
+#'
+#'   For chunk templates that make an index, as those of variant 6 and 7 of
+#'   [get_chunk_template_defaults()]. A data frame as [propose_indices()]
+#'   makes, with a row for each question, in the columns `index` (the name of
+#'   the index) and `variable`, and optionally `use` and `reverse`. Questions
+#'   that are not in it go into no index. With `NULL`, each set of questions
+#'   that share the first part of their labels gets an index, by the rules of
+#'   [propose_indices()].
+#'
+#'   `hide_bi_entry_if_sig_above` and the `single_y_bivariates_if_*`
+#'   arguments do not apply to an index.
+#'
 #' @param n_range_glue_template_1 *Glue template when N does not vary*
 #'
 #'   `scalar<string>` // *default:* `"{n}"` (`optional`)
@@ -330,7 +345,8 @@ refine_chapter_overview <-
            variable_group_prefix = NULL,
            n_range_glue_template_1 = "{n}",
            n_range_glue_template_2 = "[{n[1]}-{n[2]}]",
-           log_file = NULL) {
+           log_file = NULL,
+           indices = NULL) {
     args <- utils::modifyList(
       as.list(environment()),
       rlang::list2(...)
@@ -418,6 +434,12 @@ refine_chapter_overview <-
         add_indep_to_chapter_structure(out)
 
 
+      # An index is the average of all its questions, so the ones it is made
+      # of do not depend on the test of each
+      indices <- validate_indices(indices, data)
+      is_index <- makes_index(chunk_templates$.template)
+      all_entries <- out
+
       out <-
         remove_from_chapter_structure_if_non_significant(
           chapter_structure = out,
@@ -432,8 +454,19 @@ refine_chapter_overview <-
       out <-
         add_chunk_templates_to_chapter_structure(
           chapter_structure = out,
-          chunk_templates = chunk_templates
+          chunk_templates = chunk_templates[!is_index, , drop = FALSE]
         )
+      if (any(is_index)) {
+        out <- dplyr::bind_rows(
+          out,
+          add_chunk_templates_to_chapter_structure(
+            chapter_structure = vctrs::vec_slice(
+              all_entries, !is.na(all_entries$.variable_name_dep)
+            ),
+            chunk_templates = chunk_templates[is_index, , drop = FALSE]
+          )
+        )
+      }
       # Kept to name the variables, should none of them be left (GH #299), or
       # none of a chapter's (GH #310). Only the columns that takes, with one
       # row for each variable or pair of variables in each chapter. The
@@ -453,6 +486,19 @@ refine_chapter_overview <-
 
       if (nrow(out) == 0) {
         warn_no_chunk_template_matched(before_type_match)
+        return(out)
+      }
+      out <- add_index_to_chapter_structure(
+        chapter_structure = out,
+        data = data,
+        indices = indices,
+        log_file = log_file
+      )
+      if (nrow(out) == 0) {
+        cli::cli_warn(c(
+          "No chapter has anything to show: the templates only make indices, and no set of questions got one.",
+          i = "{.fn propose_indices} shows why."
+        ))
         return(out)
       }
       if ("chapter" %in% colnames(before_type_match)) {

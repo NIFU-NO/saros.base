@@ -33,6 +33,7 @@ reference:
 - title: Auxiliary functions to obtain defaults
   contents: 
   - get_chunk_template_defaults
+  - propose_indices
   - get_organize_by_opts
   - aggregate_metadata_yml
 - title: Example data and metadata

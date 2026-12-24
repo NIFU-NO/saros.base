@@ -126,6 +126,13 @@ calls_hidden_note <- function(text) {
   any(grepl("(^|[^[:alnum:]_.$])hidden_note[[:space:]]*\\(", text))
 }
 
+# Does `text` hold a call of `add_index()`? The templates that make an index
+# call it, and saros 1.x does not have it.
+calls_add_index <- function(text) {
+  text <- text[!is.na(text)]
+  any(grepl("(^|[^[:alnum:]_.$])add_index[[:space:]]*\\(", text))
+}
+
 # The chunk that stops a chapter when the installed saros is too old for it,
 # and says what to install (GH #308).
 #
@@ -164,7 +171,8 @@ chapter_saros_check_chunk <- function(chapter_foldername_clean,
                                       chapter_contents) {
   needs_crowd <- calls_n_range_with_crowd(chapter_contents)
   needs_note <- calls_hidden_note(chapter_contents)
-  if (!needs_crowd && !needs_note) {
+  needs_index <- calls_add_index(chapter_contents)
+  if (!needs_crowd && !needs_note && !needs_index) {
     return(NULL)
   }
   tests <- c(
@@ -174,13 +182,17 @@ chapter_saros_check_chunk <- function(chapter_foldername_clean,
         '!"crowd" %in% names(formals(saros::n_range))'
       )
     },
-    if (needs_note) '!"hidden_note" %in% getNamespaceExports("saros")'
+    if (needs_note) '!"hidden_note" %in% getNamespaceExports("saros")',
+    if (needs_index) '!"add_index" %in% getNamespaceExports("saros")'
   )
   needed <- c(
     if (needs_crowd) "`n_range(crowd = )`",
-    if (needs_note) "`hidden_note()`"
+    if (needs_note) "`hidden_note()`",
+    if (needs_index) "`add_index()`"
   )
-  lacks <- if (length(needed) == 1L) "does not have it" else "does not have both"
+  lacks <- paste(
+    "does not have", c("it", "both", "all of them")[length(needed)]
+  )
   stringi::stri_c(
     "```{r}\n",
     "#| label: 'Check of saros for ", chapter_foldername_clean, "'\n",
@@ -189,7 +201,7 @@ chapter_saros_check_chunk <- function(chapter_foldername_clean,
     stringi::stri_c("  ", tests, collapse = " ||\n"), ") {\n",
     "  stop(\n",
     '    "This chapter was drafted with saros.base 2.x and needs a saros that has ',
-    stringi::stri_c(needed, collapse = " and "), '.\\n",\n',
+    cli::ansi_collapse(needed, last = " and "), '.\\n",\n',
     '    if (requireNamespace("saros", quietly = TRUE)) {\n',
     '      paste0("The installed saros (", as.character(utils::packageVersion("saros")), ") ', lacks, '.\\n")\n',
     "    } else {\n",

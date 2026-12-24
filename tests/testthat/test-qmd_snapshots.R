@@ -210,7 +210,8 @@ testthat::test_that("an emitted bivariate caption names the independent variable
   # here drafts the mesos variants with an independent variable in full.
   bivariate_overview <- data.frame(chapter = "Trivsel", dep = "b_1", indep = "x1_sex")
 
-  for (variant in chunk_template_variants()) {
+  # Variants 6 and 7 have no tables, and no figure of a single question
+  for (variant in setdiff(chunk_template_variants(), 6:7)) {
     path <- draft_into(
       bivariate_overview,
       title = "Eksempelrapport",

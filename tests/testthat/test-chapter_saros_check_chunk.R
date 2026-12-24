@@ -136,7 +136,9 @@ testthat::test_that("the mesos variants get the check, and the others do not", {
     "^default_chunk_templates_", "",
     grep("^default_chunk_templates_", names(saros.base:::.saros.env), value = TRUE)
   )))
-  testthat::expect_identical(variants, 1:5)
+  testthat::expect_identical(variants, 1:7)
+  # Variants 6 and 7 count no N with n_range(), and are tested below
+  variants <- 1:5
 
   has_check <- vapply(variants, function(variant) {
     path <- withr::local_tempdir()
