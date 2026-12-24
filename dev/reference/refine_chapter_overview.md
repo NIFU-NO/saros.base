@@ -37,7 +37,8 @@ refine_chapter_overview(
   variable_group_prefix = NULL,
   n_range_glue_template_1 = "{n}",
   n_range_glue_template_2 = "[{n[1]}-{n[2]}]",
-  log_file = NULL
+  log_file = NULL,
+  indices = NULL
 )
 ```
 
@@ -71,7 +72,7 @@ refine_chapter_overview(
   Must contain the columns `.template_name`, `.template`,
   `.template_variable_type_dep` and `.template_variable_type_indep`. See
   [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
-  for what each of them holds, and for the five sets that come with the
+  for what each of them holds, and for the sets that come with the
   package. `NULL` means the first of those. Can optionally contain
   columns whose names match the default options for the function. These
   will then override the default function-wide options for the specific
@@ -343,6 +344,26 @@ refine_chapter_overview(
   listed here as unused; `draft_report(log_file = )` writes the
   `auxiliary_variables`-aware list. The same path may be passed to both;
   entries accumulate.
+
+- indices:
+
+  *Indices of related questions*
+
+  `obj:<data.frame>|NULL` // *default:* `NULL` (`optional`)
+
+  For chunk templates that make an index, as those of variant 6 and 7 of
+  [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md).
+  A data frame as
+  [`propose_indices()`](https://nifu-no.github.io/saros.base/dev/reference/propose_indices.md)
+  makes, with a row for each question, in the columns `index` (the name
+  of the index) and `variable`, and optionally `use` and `reverse`.
+  Questions that are not in it go into no index. With `NULL`, each set
+  of questions that share the first part of their labels gets an index,
+  by the rules of
+  [`propose_indices()`](https://nifu-no.github.io/saros.base/dev/reference/propose_indices.md).
+
+  `hide_bi_entry_if_sig_above` and the `single_y_bivariates_if_*`
+  arguments do not apply to an index.
 
 ## Value
 

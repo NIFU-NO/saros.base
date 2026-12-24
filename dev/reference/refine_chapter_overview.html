@@ -93,7 +93,8 @@
 <span>  variable_group_prefix <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  n_range_glue_template_1 <span class="op">=</span> <span class="st">"{n}"</span>,</span>
 <span>  n_range_glue_template_2 <span class="op">=</span> <span class="st">"[{n[1]}-{n[2]}]"</span>,</span>
-<span>  log_file <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  log_file <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  indices <span class="op">=</span> <span class="cn">NULL</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -122,7 +123,7 @@ chapter_structure 'dep', etc columns.</p></dd>
 <p>Must contain the columns <code>.template_name</code>, <code>.template</code>,
 <code>.template_variable_type_dep</code> and <code>.template_variable_type_indep</code>. See
 <code><a href="get_chunk_template_defaults.html">get_chunk_template_defaults()</a></code> for what each of them holds, and for the
-five sets that come with the package. <code>NULL</code> means the first of those.
+sets that come with the package. <code>NULL</code> means the first of those.
 Can optionally contain columns whose names match the default options for
 the function. These will then override the default function-wide options
 for the specific template.</p></dd>
@@ -324,6 +325,20 @@ nothing to report.</p>
 purpose are listed here as unused; <code>draft_report(log_file = )</code> writes the
 <code>auxiliary_variables</code>-aware list. The same path may be passed to both;
 entries accumulate.</p></dd>
+
+
+<dt id="arg-indices">indices<a class="anchor" aria-label="anchor" href="#arg-indices"></a></dt>
+<dd><p><em>Indices of related questions</em></p>
+<p><code>obj:&lt;data.frame&gt;|NULL</code> // <em>default:</em> <code>NULL</code> (<code>optional</code>)</p>
+<p>For chunk templates that make an index, as those of variant 6 and 7 of
+<code><a href="get_chunk_template_defaults.html">get_chunk_template_defaults()</a></code>. A data frame as <code><a href="propose_indices.html">propose_indices()</a></code>
+makes, with a row for each question, in the columns <code>index</code> (the name of
+the index) and <code>variable</code>, and optionally <code>use</code> and <code>reverse</code>. Questions
+that are not in it go into no index. With <code>NULL</code>, each set of questions
+that share the first part of their labels gets an index, by the rules of
+<code><a href="propose_indices.html">propose_indices()</a></code>.</p>
+<p><code>hide_bi_entry_if_sig_above</code> and the <code>single_y_bivariates_if_*</code>
+arguments do not apply to an index.</p></dd>
 
 </dl></div>
     <div class="section level2">

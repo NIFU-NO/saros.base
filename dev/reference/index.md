@@ -50,6 +50,9 @@ The only functions you will probably use, in the order listed
 - [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
   : Get a Set of Default Chunk Templates
 
+- [`propose_indices()`](https://nifu-no.github.io/saros.base/dev/reference/propose_indices.md)
+  : Propose Indices of Related Questions
+
 - [`get_organize_by_opts()`](https://nifu-no.github.io/saros.base/dev/reference/get_organize_by_opts.md)
   : Get Core Chapter Structure Column Names
 

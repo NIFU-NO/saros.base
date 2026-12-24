@@ -151,7 +151,7 @@
 <code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/get_chunk_template_defaults.html">get_chunk_template_defaults</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <section class="level3"><h3 id="the-default-templates">The default templates<a class="anchor" aria-label="anchor" href="#the-default-templates"></a>
 </h3>
-<p>There are five variants, selected with the <code>variant</code> argument — for example <code>saros.base::get_chunk_template_defaults(variant = 2)</code>. The default is variant 1.</p>
+<p>There are seven variants, selected with the <code>variant</code> argument — for example <code>saros.base::get_chunk_template_defaults(variant = 2)</code>. The default is variant 1.</p>
 <table class="table caption-top">
 <colgroup>
 <col style="width: 25%">
@@ -214,6 +214,18 @@
 <td><em>(none)</em></td>
 <td>Table of free-text answers</td>
 </tr>
+<tr class="odd">
+<td><code>index_plot_html</code></td>
+<td><code>fct;ord;int;dbl</code></td>
+<td><code>fct;ord</code></td>
+<td>Distribution plot of an index, per group</td>
+</tr>
+<tr class="even">
+<td><code>index_plot_html</code></td>
+<td><code>fct;ord;int;dbl</code></td>
+<td><em>(none)</em></td>
+<td>Distribution plot of an index: the average of related questions</td>
+</tr>
 </tbody>
 </table>
 <p>Which of these a variant contains differs:</p>
@@ -256,6 +268,17 @@
 <td>5</td>
 <td>7</td>
 <td>Simplified, for single-crowd reports without a mesos structure</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>2</td>
+<td>An index of each set of related questions, for single-crowd reports. Only <code>index_plot_html</code>
+</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>2</td>
+<td>As variant 6, for mesos reports</td>
 </tr>
 </tbody>
 </table>

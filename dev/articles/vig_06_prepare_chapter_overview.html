@@ -106,7 +106,43 @@
 <li><p>Or other variables you may have - can be fine if you need to use the same chapter overview to keep track of who at the client is responsible for the topic, where in the questionnaire the questions are, etc. These are ignored by saros.</p></li>
 </ul>
 <p><code>saros::draft_report()</code> will produce a log of which variables exist in the dataset but are not used in chapter overview, auxiliary_variables or mesos_var.</p>
-</section><script id="quarto-html-after-body" type="application/javascript">
+<section class="level2"><h3 id="an-index-for-each-instrument">An index for each instrument<a class="anchor" aria-label="anchor" href="#an-index-for-each-instrument"></a>
+</h3>
+<p>Some readers want one number for each instrument, not a figure of every item. The items of an instrument share the first part of their labels, such as “How confident are you in - Planning”, and the chunk templates of variant 6 turn each such set into an index: the average of the items for each respondent. Variant 7 does the same for mesos reports.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">structure</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/refine_chapter_overview.html">refine_chapter_overview</a></span><span class="op">(</span></span>
+<span>  chapter_overview <span class="op">=</span> <span class="va">chapter_overview</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>  chunk_templates <span class="op">=</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/get_chunk_template_defaults.html">get_chunk_template_defaults</a></span><span class="op">(</span>variant <span class="op">=</span> <span class="fl">6</span><span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Each section then has one figure of its index, and one for each <code>indep</code>. The figure is labelled with the mean, and the caption says what the ends of the scale stand for.</p>
+<p>The averages are automatic, but three things need your judgement. <code><a href="../reference/propose_indices.html">propose_indices()</a></code> gives the proposal as a table to go through:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">indices</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/propose_indices.html">propose_indices</a></span><span class="op">(</span><span class="va">data</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># A name for the reader, in place of the question</span></span>
+<span><span class="va">indices</span><span class="op">$</span><span class="va">index</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">indices</span><span class="op">$</span><span class="va">variable</span>, <span class="st">"se_"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="st">"Self-efficacy"</span></span>
+<span><span class="co"># An item worded in the opposite direction</span></span>
+<span><span class="va">indices</span><span class="op">$</span><span class="va">reverse</span><span class="op">[</span><span class="va">indices</span><span class="op">$</span><span class="va">variable</span> <span class="op">==</span> <span class="st">"se_3"</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">TRUE</span></span>
+<span><span class="co"># A set that does not measure one thing</span></span>
+<span><span class="va">indices</span><span class="op">$</span><span class="va">use</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/startsWith.html" class="external-link">startsWith</a></span><span class="op">(</span><span class="va">indices</span><span class="op">$</span><span class="va">variable</span>, <span class="st">"misc_"</span><span class="op">)</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="cn">FALSE</span></span>
+<span></span>
+<span><span class="va">structure</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/refine_chapter_overview.html">refine_chapter_overview</a></span><span class="op">(</span></span>
+<span>  chapter_overview <span class="op">=</span> <span class="va">chapter_overview</span>,</span>
+<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>  chunk_templates <span class="op">=</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/get_chunk_template_defaults.html">get_chunk_template_defaults</a></span><span class="op">(</span>variant <span class="op">=</span> <span class="fl">6</span><span class="op">)</span>,</span>
+<span>  indices <span class="op">=</span> <span class="va">indices</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<ul>
+<li>
+<strong>Direction.</strong> An item such as “I lose control of the class” must be reversed when the others are positive. The column <code>item_rest</code> is clearly negative for such an item, and <code><a href="../reference/refine_chapter_overview.html">refine_chapter_overview()</a></code> warns about it when it has no table.</li>
+<li>
+<strong>Meaning.</strong> Items with the same question do not always measure the same thing, and a low <code>alpha</code> is a sign of it. Categories without an order, such as regions, cannot be averaged, and the function cannot see that.</li>
+<li>
+<strong>Name.</strong> The index is named by the question unless you give it a name.</li>
+</ul>
+<p>Single questions, sets with different scales and sets with fewer than three categories are not proposed; <code>reason</code> says why. Categories such as “Don’t know” must be in the setting <code>categories_treated_as_na</code> of <code>saros::makeme()</code>, or they count as the highest answer.</p>
+</section></section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);

@@ -292,6 +292,19 @@ behave differently is listed here as it lands.
 
 ### New features
 
+- Reports can show an index for each instrument, the average of its
+  items, in place of a figure of every item.
+  [`get_chunk_template_defaults()`](https://nifu-no.github.io/saros.base/dev/reference/get_chunk_template_defaults.md)
+  has two new variants, 6 for a report on the whole data set and 7 for
+  mesos reports, with one figure for each set of questions that share
+  the first part of their labels.
+  [`propose_indices()`](https://nifu-no.github.io/saros.base/dev/reference/propose_indices.md)
+  gives the sets as a table, with the correlation of each item with the
+  others and Cronbach’s alpha. Change it to name an index, reverse an
+  item or leave out a set, and give it to
+  [`refine_chapter_overview()`](https://nifu-no.github.io/saros.base/dev/reference/refine_chapter_overview.md)
+  as the new argument `indices`. Such a report needs a saros that has
+  `add_index()`.
 - [`write_pptx_format()`](https://nifu-no.github.io/saros.base/dev/reference/write_pptx_format.md)
   adds the Quarto format `saros-pptx` to a project, which renders a
   chapter to PowerPoint with a slide for each figure
