@@ -75,6 +75,8 @@ whose type is \code{chr_table_html}, and \code{index_plot_html}, which makes an
 The table templates print the table with \code{gt::gt()}, and with
 \code{knitr::kable()} when the report is rendered to Word: Word reports a
 file as damaged when a gt table is in a table float.
+\code{\link[=make_tables_interactive]{make_tables_interactive()}} changes a set so that the reader of an HTML
+report can sort and filter the tables.
 }
 
 \section{Variants}{

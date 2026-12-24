@@ -183,7 +183,8 @@ draft_mesos <- function(path, variant,
                         mesos_var = "f_uni",
                         group = mesos_group,
                         setup = character(),
-                        dep = "b_1, c_1, open_comments") {
+                        dep = "b_1, c_1, open_comments",
+                        chunk_templates = saros.base::get_chunk_template_defaults(variant)) {
   chapter_structure <- suppressMessages(suppressWarnings(
     saros.base::refine_chapter_overview(
       chapter_overview = data.frame(
@@ -192,7 +193,7 @@ draft_mesos <- function(path, variant,
       data = data,
       label_separator = " - ",
       progress = FALSE,
-      chunk_templates = saros.base::get_chunk_template_defaults(variant)
+      chunk_templates = chunk_templates
     )
   ))
   suppressMessages(suppressWarnings(saros.base::draft_report(
@@ -1312,4 +1313,44 @@ testthat::test_that("the indices of variants 6 and 7 render with the mean of the
       fixed = TRUE, info = variant
     )
   }
+})
+
+# Drafts a chapter with interactive tables, and gives the ids of these.
+draft_interactive <- function(path, variant) {
+  chapter <- draft_mesos(
+    path, variant,
+    dep = "b_1, open_comments",
+    chunk_templates = saros.base::make_tables_interactive(saros.base::get_chunk_template_defaults(variant))
+  )
+  grep("^tbl-", float_ids(chapter), value = TRUE)
+}
+
+# test-make_tables_interactive.R looks at the text of all variants. These are the
+# three ways in which their chunks print a table: on its own, from
+# knitr::knit_child(), and in a chunk for each tab.
+for (variant in 1:3) {
+  testthat::test_that(paste0("the tables of variant ", variant, " are interactive in HTML (#258)"), {
+    skip_unless_renderable()
+    if (variant > 1) skip_unless_saros_fits_mesos_templates()
+    path <- withr::local_tempdir()
+    tables <- draft_interactive(path, variant)
+    testthat::expect_gt(length(tables), 0L)
+    testthat::expect_identical(render_chapter(path), "rendered")
+    html <- paste(readLines(fs::path(path, "1_Ch1.html"), warn = FALSE), collapse = "\n")
+    for (table in tables) {
+      # A widget in place of each table, and not beside it
+      float <- float_html(html, table)
+      testthat::expect_gt(count_fixed("reactable html-widget", float), 0L)
+      testthat::expect_identical(count_fixed("<table", float), 0L, info = table)
+    }
+  })
+}
+
+testthat::test_that("a chapter with interactive tables renders to Typst (#258)", {
+  # gt makes a widget for Typst and PowerPoint too, which stops the rendering:
+  # "Functions that produce HTML output found in document targeting typst output"
+  skip_unless_renderable()
+  path <- withr::local_tempdir()
+  testthat::expect_gt(length(draft_interactive(path, 1)), 0L)
+  testthat::expect_identical(render_chapter(path, "typst"), "rendered")
 })
