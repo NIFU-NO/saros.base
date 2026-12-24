@@ -107,10 +107,21 @@
 <p>The line under <code>post-render</code> lets the columns of the tables fit their contents, and gives them back their alignment. It needs saros 2.x. The quotes around the code must be double quotes: with single quotes it does nothing on Windows. Put the line before a step that makes PDF files of the Word files.</p>
 <p>Open <code>word_reference.docx</code> in Word to change the styles. <code><a href="../reference/write_word_reference_doc.html">?write_word_reference_doc</a></code> says which of them to change for the size of the text.</p>
 <p>If your organization has a Word template of its own, give its style “Table” a bold header row and centred alignment instead, and use that template as <code>reference-doc</code>.</p>
+</section><section class="level2"><h2 id="presentations-in-powerpoint">Presentations in PowerPoint<a class="anchor" aria-label="anchor" href="#presentations-in-powerpoint"></a>
+</h2>
+<p><code><a href="../reference/write_pptx_format.html">write_pptx_format()</a></code> adds the format <code>saros-pptx</code> to a Quarto project. Give it the folder with <code>_quarto.yml</code>, once for each project:</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/write_pptx_format.html">write_pptx_format</a></span><span class="op">(</span><span class="st">"Reports/2025"</span><span class="op">)</span></span></code></pre></div>
+<p>Then render a chapter with it in the terminal:</p>
+<pre><code>quarto render Reports/2025/1_Chapter.qmd --to saros-pptx</code></pre>
+<p>The chapter needs no change, and the website and the other reports are rendered as before. Each figure gets a slide, with the headings above it as title. The tabs of the target group and the others become a slide each, and a chart with many questions is divided over several slides. That needs saros 2.x.</p>
+<p>The tables of the chunk templates are left out, as they mostly repeat the figures, and a message says how many. Add <code>-M saros-tables:true</code> to the command to include them. For a PowerPoint template of your own, add <code>-M reference-doc:template.pptx</code>, with its path from the folder of the chapter.</p>
+<p>Look through the presentation before you use it. A long table, or a long text between the figures, can be longer than its slide. See <code><a href="../reference/write_pptx_format.html">?write_pptx_format</a></code> for the details.</p>
+<p>Do not use the format <code>pptx</code> of Quarto for these chapters. It leaves out tables, and all figures in tabs, without an error.</p>
 </section><section class="level2"><h2 id="versions-of-a-report">Versions of a report<a class="anchor" aria-label="anchor" href="#versions-of-a-report"></a>
 </h2>
 <p>A report can have versions, such as a public one with strict thresholds and an internal one for the institution itself, with lower ones. A version is a Quarto profile. <code><a href="../reference/render_versions.html">render_versions()</a></code> renders each version from the same chapter files into a folder of its own:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
 <span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
 <span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -131,7 +142,7 @@
 </section><section class="level3"><h3 id="which-groups-get-each-version">Which groups get each version<a class="anchor" aria-label="anchor" href="#which-groups-get-each-version"></a>
 </h3>
 <p><code><a href="../reference/mesos_df_from_data.html">mesos_df_from_data()</a></code> decides which mesos groups get a report, from their number of respondents and, given the size of each group, their response rate. With <code>versions</code>, each version has rules of its own:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/mesos_df_from_data.html">mesos_df_from_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  mesos_vars <span class="op">=</span> <span class="st">"f_uni"</span>,</span>
@@ -165,7 +176,7 @@
 </section><section class="level3"><h3 id="groups-under-the-units-they-belong-to">Groups under the units they belong to<a class="anchor" aria-label="anchor" href="#groups-under-the-units-they-belong-to"></a>
 </h3>
 <p>A study programme belongs to a campus and an institution, and two institutions can each have a programme called Nursing. <code><a href="../reference/mesos_df_from_data.html">mesos_df_from_data()</a></code> gives each group its parents with <code>parent_vars</code> and its title with <code>title_vars</code>, while the mesos variable holds a value that tells the groups apart, such as a code. The name of a mesos variable in <code>mesos_vars</code> names its folder, so one column can be set up twice, under two names:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">groups</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/mesos_df_from_data.html">mesos_df_from_data</a></span><span class="op">(</span></span>
 <span>  <span class="va">data</span>,</span>
 <span>  mesos_vars <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
@@ -194,7 +205,7 @@
 <li><p>Do not let the sidebar list the pages of all groups, as <code>contents: auto</code> does. Every page then holds the links to every other page, and the last step, which builds the site, takes longer for each page the more pages there are. In a report with 2000 pages it took 5 seconds for each page in place of 1. List the pages that all readers share by name instead.</p></li>
 <li>
 <p>Estimate the time from a few groups. Nothing is written to the folder of the site:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
 <span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
 <span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/Users/me/AppData/Local/Saros/2025/public"</span><span class="op">)</span>,</span>
@@ -232,10 +243,10 @@
 </section><section class="level3"><h3 id="showing-the-version">Showing the version<a class="anchor" aria-label="anchor" href="#showing-the-version"></a>
 </h3>
 <p>The chapters can read the version from <code>Sys.getenv("QUARTO_PROFILE")</code>. To show it in the report, so that a file passed on can be recognised, give the version a profile file next to <code>_quarto.yml</code>. With this <code>_quarto-internal.yml</code>, every page of the internal version has a banner:</p>
-<div class="sourceCode" id="cb6"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">website</span><span class="kw">:</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">announcement</span><span class="kw">:</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">content</span><span class="kw">:</span><span class="at"> </span><span class="st">"Internal version: not for publication"</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">dismissable</span><span class="kw">:</span><span class="at"> </span><span class="ch">false</span></span></code></pre></div>
 <p>A version without such a file looks like the others.</p>
 </section><section class="level3"><h3 id="access-restrictions">Access restrictions<a class="anchor" aria-label="anchor" href="#access-restrictions"></a>
 </h3>
@@ -243,7 +254,7 @@
 </section></section><section class="level2"><h2 id="zip-files-of-the-reports">Zip files of the reports<a class="anchor" aria-label="anchor" href="#zip-files-of-the-reports"></a>
 </h2>
 <p>A project with hundreds of reports is easier to hand over in one file. <code><a href="../reference/zip_reports.html">zip_reports()</a></code> makes zip files of the finished reports. Run it on the folders of the versions, which <code><a href="../reference/render_versions.html">render_versions()</a></code> returns, or on the output folder of <code>quarto render</code>:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sites</span> <span class="op">&lt;-</span> <span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/render_versions.html">render_versions</a></span><span class="op">(</span></span>
 <span>  path <span class="op">=</span> <span class="st">"Reports/2025"</span>,</span>
 <span>  output_dirs <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>public <span class="op">=</span> <span class="st">"C:/sites/2025/public"</span>, internal <span class="op">=</span> <span class="st">"C:/sites/2025/internal"</span><span class="op">)</span></span>

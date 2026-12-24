@@ -55,6 +55,41 @@ If your organization has a Word template of its own, give its style
 “Table” a bold header row and centred alignment instead, and use that
 template as `reference-doc`.
 
+## Presentations in PowerPoint
+
+[`write_pptx_format()`](https://nifu-no.github.io/saros.base/dev/reference/write_pptx_format.md)
+adds the format `saros-pptx` to a Quarto project. Give it the folder
+with `_quarto.yml`, once for each project:
+
+``` r
+
+saros.base::write_pptx_format("Reports/2025")
+```
+
+Then render a chapter with it in the terminal:
+
+    quarto render Reports/2025/1_Chapter.qmd --to saros-pptx
+
+The chapter needs no change, and the website and the other reports are
+rendered as before. Each figure gets a slide, with the headings above it
+as title. The tabs of the target group and the others become a slide
+each, and a chart with many questions is divided over several slides.
+That needs saros 2.x.
+
+The tables of the chunk templates are left out, as they mostly repeat
+the figures, and a message says how many. Add `-M saros-tables:true` to
+the command to include them. For a PowerPoint template of your own, add
+`-M reference-doc:template.pptx`, with its path from the folder of the
+chapter.
+
+Look through the presentation before you use it. A long table, or a long
+text between the figures, can be longer than its slide. See
+[`?write_pptx_format`](https://nifu-no.github.io/saros.base/dev/reference/write_pptx_format.md)
+for the details.
+
+Do not use the format `pptx` of Quarto for these chapters. It leaves out
+tables, and all figures in tabs, without an error.
+
 ## Versions of a report
 
 A report can have versions, such as a public one with strict thresholds

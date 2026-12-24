@@ -41,5 +41,5 @@ The defaults as a `yaml`-object.
 
 ``` r
 write_default_draft_report_args(path = tempfile(fileext = ".yaml"))
-#> [1] "/tmp/RtmpZHAtr1/file1c146f4bc1e4.yaml"
+#> [1] "/tmp/Rtmp2YrMWv/file1b197ead0446.yaml"
 ```

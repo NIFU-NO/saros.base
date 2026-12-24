@@ -292,6 +292,19 @@ behave differently is listed here as it lands.
 
 ### New features
 
+- [`write_pptx_format()`](https://nifu-no.github.io/saros.base/dev/reference/write_pptx_format.md)
+  adds the Quarto format `saros-pptx` to a project, which renders a
+  chapter to PowerPoint with a slide for each figure
+  ([\#206](https://github.com/NIFU-NO/saros.base/issues/206)). Run
+  `quarto render chapter.qmd --to saros-pptx`; the chapter is not
+  changed. Rendered with the format `pptx` of Quarto, a chapter from the
+  default chunk templates lost all its tables, the mesos chapters of
+  variants 2 and 4 lost all their figures too, and nothing said so but a
+  warning in the log. Now the title of a slide is the headings above the
+  figure, tabs become slides, and a chart that is too tall for a slide
+  is divided over several, which needs saros 2.x. The tables are left
+  out, and a message says how many; `saros-tables: true` in the YAML of
+  the chapter includes them.
 - A drafted chapter that needs a newer saros now says so
   ([\#308](https://github.com/NIFU-NO/saros.base/issues/308)). A chapter
   whose chunks call `saros::n_range()` with a crowd or
