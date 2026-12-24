@@ -1,3 +1,8 @@
+# saros.base 1.3.10
+
+## Testing
+- The test that switches to a locale that is not UTF-8 sets the old one back, also where its name has a letter outside ASCII, as `Norwegian Bokmål_Norway.utf8` has (#418). On Windows, `Sys.setlocale()` does not take such a name from another character set, so the session stayed in C or CP1252, and later tests that open files with such a letter in their paths failed when the whole suite ran. A helper sets a UTF-8 locale by an ASCII name in between, and warns if the old locale still cannot be set. Only the tests change.
+
 # saros.base 1.3.9
 
 ## Bug fixes
