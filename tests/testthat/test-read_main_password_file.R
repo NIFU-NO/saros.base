@@ -128,7 +128,7 @@ test_that("the main file keeps its UTF-8 in a locale that is not UTF-8 (#355)", 
   # that can hold the letter (Latin-1, CP1252) and one that cannot (C) fail
   # in different places, so each one that can be set is tried.
   old <- Sys.getlocale("LC_CTYPE")
-  withr::defer(Sys.setlocale("LC_CTYPE", old))
+  withr::defer(restore_ctype(old))
   candidates <- c("C", "English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1")
   password <- tricky_passwords[["h"]]
   tried <- character()
@@ -148,7 +148,7 @@ test_that("the main file keeps its UTF-8 in a locale that is not UTF-8 (#355)", 
       info = loc
     )
   }
-  Sys.setlocale("LC_CTYPE", old)
+  restore_ctype(old)
   skip_if(length(tried) == 0, "No locale that is not UTF-8 could be set.")
 })
 
