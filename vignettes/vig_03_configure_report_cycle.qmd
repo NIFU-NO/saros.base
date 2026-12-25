@@ -145,3 +145,51 @@ The names are the grouping columns of the chapters, set with `organize_by` in `r
 `all_collapsed = FALSE` shows the sections open at first. `section_labels` changes the texts, such as `c(cat_plot_html = "Figur", cat_table_html = "Tabell", .no_indep = "Alle", .collapsible = "Vis eller skjul")` for a report in Norwegian.
 
 Tabs and the content of collapsible sections are not in the table of contents of the page. Reports in Word, PDF and PowerPoint show all sections, one below the other.
+
+## The look of the figures
+
+`saros::makeme()` makes plain figures and leaves their look to the project. Until the project sets a ggplot2 theme, the figures of a drafted chapter look the way ggplot2 makes them by default. In a bar chart the legend stands to the right of the bars and takes its width from them, the more the longer the answer categories are. The axes have the names of columns that `makeme()` uses inside as titles, such as `.variable_label` and `.proportion`.
+
+This theme is a place to start. It puts the legend below the bars and leaves out the titles of the axes:
+
+```r
+ggplot2::theme_set(
+  ggplot2::theme_classic() +
+    ggplot2::theme(
+      legend.position = "bottom",
+      axis.title = ggplot2::element_blank()
+    )
+)
+```
+
+Quarto renders each chapter in an R session of its own, so the theme has to be set in each chapter. Put it in a chunk in a file of its own, such as `Settings/chapter_start.qmd`:
+
+<!-- Quarto takes one pair of braces off {{r}}, also in code, so the file's {{r}} is written {{{r}}} here and below. -->
+
+````markdown
+```{{{r}}}
+#| include: false
+ggplot2::theme_set(
+  ggplot2::theme_classic() +
+    ggplot2::theme(
+      legend.position = "bottom",
+      axis.title = ggplot2::element_blank()
+    )
+)
+```
+````
+
+Then give its path to `draft_report()`:
+
+```r
+saros.base::draft_report(
+  data = data,
+  chapter_structure = chapter_structure,
+  path = "Reports/2025/drafts",
+  chapter_qmd_start_section_filepath = "Settings/chapter_start.qmd"
+)
+```
+
+`draft_report()` puts the content of the file in each chapter, after the chunks that set up the chapter and before its first figure. It reads the file as a `glue` template, which is why the chunk opens with ```` ```{{{r}}} ````: a brace that is to be in the chapter is written twice. The content is copied when the chapters are drafted, so draft them again after changing the file.
+
+`?ggplot2::theme` lists what else a theme can change, such as the font and its size.

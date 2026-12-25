@@ -126,6 +126,12 @@
 #'   project-specific, including further `library()` calls if your own
 #'   `chunk_templates` reach for other packages.
 #'
+#'   It is also the place for a ggplot2 theme. `saros::makeme()` leaves the
+#'   look of the figures to the project, and without a theme the legend takes
+#'   width from the bars and the axes have internal column names as titles.
+#'   `vignette("vig_03_configure_report_cycle")` gives a theme to start from
+#'   and a snippet that sets it.
+#'
 #' @param chapter_setup_packages *Packages attached at the top of each chapter*
 #'
 #'   `vector<character>` // *default:* `c("saros", "gt")` (`optional`)

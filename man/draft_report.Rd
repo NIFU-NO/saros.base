@@ -131,7 +131,13 @@ render. The default \code{chunk_templates} are namespace-qualified, and every
 generated chapter opens with a setup chunk attaching \code{saros} and \code{gt}, so
 a chapter renders as generated. A snippet is still the place for anything
 project-specific, including further \code{library()} calls if your own
-\code{chunk_templates} reach for other packages.}
+\code{chunk_templates} reach for other packages.
+
+It is also the place for a ggplot2 theme. \code{saros::makeme()} leaves the
+look of the figures to the project, and without a theme the legend takes
+width from the bars and the axes have internal column names as titles.
+\code{vignette("vig_03_configure_report_cycle")} gives a theme to start from
+and a snippet that sets it.}
 
 \item{index_filename}{\emph{Index filename}
 
