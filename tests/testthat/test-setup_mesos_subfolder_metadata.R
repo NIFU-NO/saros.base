@@ -127,6 +127,7 @@ testthat::test_that("Quarto renders a project carrying the intermediate files", 
   testthat::skip_if_not_installed("quarto")
   quarto_bin <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(quarto_bin) || !nzchar(quarto_bin), "Quarto CLI not found")
+  local_package_under_test()
 
   root <- withr::local_tempdir()
   cat("project:\n  type: website\n", file = fs::path(root, "_quarto.yml"))

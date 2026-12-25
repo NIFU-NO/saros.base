@@ -562,6 +562,7 @@ testthat::test_that("each page of a tree renders, filtered to its group, and a v
   testthat::skip_if_not_installed("rmarkdown")
   quarto_bin <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(quarto_bin) || !nzchar(quarto_bin), "Quarto CLI not found")
+  local_package_under_test()
 
   data <- programmes()
   p <- tree_project(source_lines = c(

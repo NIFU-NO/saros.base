@@ -26,6 +26,7 @@ skip_unless_renderable <- function() {
   testthat::skip_if_not_installed("gt")
   path <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(path) || !nzchar(path), "Quarto CLI not found")
+  local_package_under_test(envir = parent.frame())
 }
 
 # The table templates of the mesos variants call `saros::n_range(crowd = )`
@@ -1215,6 +1216,7 @@ testthat::test_that("a page gets 96 dpi in HTML and 800 in Word from the same fr
   testthat::skip_if_not_installed("quarto")
   quarto <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(quarto) || !nzchar(quarto), "Quarto CLI not found")
+  local_package_under_test()
   withr::local_envvar(QUARTO_PROFILE = NA, QUARTO_PROJECT_DIR = NA)
 
   # Quarto decides which of the two values goes before the other, so the page

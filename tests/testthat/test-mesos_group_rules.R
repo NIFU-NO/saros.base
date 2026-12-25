@@ -485,6 +485,7 @@ testthat::test_that("a group that fails the rules of a version gets no pages in 
   testthat::skip_if_not_installed("rmarkdown")
   quarto_bin <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(quarto_bin) || !nzchar(quarto_bin), "Quarto CLI not found")
+  local_package_under_test()
 
   project <- mesos_project()
   writeLines(c("project:", "  type: website", "website:", "  title: Groups"), fs::path(project, "_quarto.yml"))

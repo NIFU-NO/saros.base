@@ -495,6 +495,7 @@ testthat::test_that("Quarto renders both examples of ?setup_mesos_structure (#33
   testthat::skip_if_not_installed("quarto")
   path <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(path) || !nzchar(path), "Quarto CLI not found")
+  local_package_under_test()
 
   root <- withr::local_tempdir()
   withr::local_dir(root)
