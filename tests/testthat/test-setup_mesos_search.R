@@ -79,6 +79,7 @@ testthat::test_that("Quarto leaves the pages of the groups out of the site searc
   testthat::skip_if_not_installed("quarto")
   testthat::skip_if_not_installed("jsonlite")
   testthat::skip_if(is.null(quarto::quarto_path()), "Quarto is not installed")
+  local_package_under_test()
 
   render_search <- function(search) {
     root <- local_mesos_site("setup_mesos", search = search, envir = parent.frame())

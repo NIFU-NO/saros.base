@@ -58,4 +58,5 @@ skip_unless_quarto_renders <- function() {
   testthat::skip_if_not_installed("rmarkdown")
   path <- tryCatch(quarto::quarto_path(), error = function(e) NULL)
   testthat::skip_if(is.null(path) || !nzchar(path), "Quarto CLI not found")
+  local_package_under_test(envir = parent.frame())
 }
