@@ -84,6 +84,9 @@ Every change that makes a call, default or configuration written for 1.x behave 
 - `?get_chunk_template_defaults` now says what the function returns (#279). The page describes the four columns of a set of chunk templates, what each of the five templates makes, and the five variants: which are for a report on the whole data set (1 and 5), which are for mesos reports (2, 3 and 4), and which templates for numeric variables each has. Until now it said only that `variant` is a positive integer and that the result is a "List with options", where it is a data frame. Two related pages are corrected with it. `refine_chapter_overview(chunk_templates = )` listed the columns as `name`, `template`, `variable_type_dep` and `variable_type_indep`, which are not the names the function requires; it now gives the four real names and points to the new page. `vig_08_adopting_saros` described variants 2 and 3 without saying that they are for mesos reports.
 - The call to `initialize_saros_project()` in `vig_02_project_setup` passed `numbering_prefix = "global_max"`, which stops with an error. It is `"max_global"`.
 
+## Testing
+- The tests that switch to a locale that is not UTF-8 set the old one back, also where its name has a letter outside ASCII, as `Norwegian Bokmål_Norway.utf8` has (#418). On Windows, `Sys.setlocale()` does not take such a name from another character set, so the session stayed in C or CP1252, and later tests that open files with such a letter in their paths failed when the whole suite ran. A helper sets a UTF-8 locale by an ASCII name in between, and warns if the old locale still cannot be set. Only the tests change.
+
 # saros.base 1.3.0
 
 ## Documentation

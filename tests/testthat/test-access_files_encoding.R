@@ -4,7 +4,7 @@ test_that("_headers, .htaccess and the files for nginx and IIS keep a non-ASCII 
   # byte of that encoding, and in C, which lacks it, the text "<U+00E5>".
   # Both locales are tried where they can be set.
   old <- Sys.getlocale("LC_CTYPE")
-  withr::defer(Sys.setlocale("LC_CTYPE", old))
+  withr::defer(restore_ctype(old))
   user <- intToUtf8(c(98, 108, 0xE5)) # "bla" with a ring above the a
   basepath <- paste0("/var/www/", user)
   has_bytes <- function(file, text) {
@@ -14,7 +14,7 @@ test_that("_headers, .htaccess and the files for nginx and IIS keep a non-ASCII 
   candidates <- c("C", "English_United States.1252", "en_US.ISO8859-1", "en_US.ISO-8859-1")
   tried <- character()
   for (loc in candidates) {
-    Sys.setlocale("LC_CTYPE", old)
+    restore_ctype(old)
     root <- withr::local_tempdir()
     site <- file.path(root, "_site")
     for (p in c("Mesos/a", "Mesos/b")) dir.create(file.path(site, p), recursive = TRUE)
@@ -40,7 +40,7 @@ test_that("_headers, .htaccess and the files for nginx and IIS keep a non-ASCII 
       }
       do.call(setup_access_restrictions, args)
     }
-    Sys.setlocale("LC_CTYPE", old)
+    restore_ctype(old)
 
     headers <- file.path(site, "_headers")
     htaccess <- file.path(site, "Mesos", "a", ".htaccess")
@@ -62,6 +62,6 @@ test_that("_headers, .htaccess and the files for nginx and IIS keep a non-ASCII 
       expect_false(has_bytes(file, "<U+"), info = paste(loc, file))
     }
   }
-  Sys.setlocale("LC_CTYPE", old)
+  restore_ctype(old)
   skip_if(length(tried) == 0, "No locale that is not UTF-8 could be set.")
 })
