@@ -1071,6 +1071,21 @@ behave differently is listed here as it lands.
   their paths failed when the whole suite ran. A helper sets a UTF-8
   locale by an ASCII name in between, and warns if the old locale still
   cannot be set. Only the tests change.
+- The render tests render with the code under test
+  ([\#422](https://github.com/NIFU-NO/saros.base/issues/422)). Quarto
+  renders each page in an R process of its own, which loaded the
+  saros.base installed in the library, and a drafted chapter calls
+  [`saros.base::aggregate_metadata_yml()`](https://nifu-no.github.io/saros.base/dev/reference/aggregate_metadata_yml.md),
+  and with display rules
+  [`saros.base::read_display_rules()`](https://nifu-no.github.io/saros.base/dev/reference/read_display_rules.md).
+  With an older saros.base installed, the render tests checked that one:
+  the two tests of
+  [\#335](https://github.com/NIFU-NO/saros.base/issues/335) stopped with
+  `'read_display_rules' is not an exported object`, and others could
+  pass for the wrong version. The render tests now install the code
+  under test into a temporary library, once per session, and put it
+  first on `R_LIBS`. Under `R CMD check`, which tests the installed
+  package, nothing changes.
 
 ## saros.base 1.3.0
 
