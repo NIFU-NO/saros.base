@@ -203,7 +203,12 @@ render. The default <code>chunk_templates</code> are namespace-qualified, and ev
 generated chapter opens with a setup chunk attaching <code>saros</code> and <code>gt</code>, so
 a chapter renders as generated. A snippet is still the place for anything
 project-specific, including further <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library()</a></code> calls if your own
-<code>chunk_templates</code> reach for other packages.</p></dd>
+<code>chunk_templates</code> reach for other packages.</p>
+<p>It is also the place for a ggplot2 theme. <code>saros::makeme()</code> leaves the
+look of the figures to the project, and without a theme the legend takes
+width from the bars and the axes have internal column names as titles.
+<code><a href="../articles/vig_03_configure_report_cycle.html">vignette("vig_03_configure_report_cycle")</a></code> gives a theme to start from
+and a snippet that sets it.</p></dd>
 
 
 <dt id="arg-index-filename">index_filename<a class="anchor" aria-label="anchor" href="#arg-index-filename"></a></dt>

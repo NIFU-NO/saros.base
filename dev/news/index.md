@@ -1049,6 +1049,15 @@ behave differently is listed here as it lands.
   [`initialize_saros_project()`](https://nifu-no.github.io/saros.base/dev/reference/initialize_saros_project.md)
   in `vig_02_project_setup` passed `numbering_prefix = "global_max"`,
   which stops with an error. It is `"max_global"`.
+- `vig_03_configure_report_cycle` has a section on the look of the
+  figures ([\#413](https://github.com/NIFU-NO/saros.base/issues/413)).
+  `saros::makeme()` leaves it to the project, and until a project sets a
+  ggplot2 theme the legend stands to the right of the bars and the axes
+  have internal column names, such as `.proportion`, as titles. Nothing
+  said so. The section gives a theme to start from, and a file for
+  `chapter_qmd_start_section_filepath` that sets it in every chapter.
+  [`?draft_report`](https://nifu-no.github.io/saros.base/dev/reference/draft_report.md)
+  points to it.
 
 ### Testing
 

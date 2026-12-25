@@ -273,6 +273,40 @@
 </table>
 <p><code>all_collapsed = FALSE</code> shows the sections open at first. <code>section_labels</code> changes the texts, such as <code>c(cat_plot_html = "Figur", cat_table_html = "Tabell", .no_indep = "Alle", .collapsible = "Vis eller skjul")</code> for a report in Norwegian.</p>
 <p>Tabs and the content of collapsible sections are not in the table of contents of the page. Reports in Word, PDF and PowerPoint show all sections, one below the other.</p>
+</section><section class="level2"><h2 id="the-look-of-the-figures">The look of the figures<a class="anchor" aria-label="anchor" href="#the-look-of-the-figures"></a>
+</h2>
+<p><code>saros::makeme()</code> makes plain figures and leaves their look to the project. Until the project sets a ggplot2 theme, the figures of a drafted chapter look the way ggplot2 makes them by default. In a bar chart the legend stands to the right of the bars and takes its width from them, the more the longer the answer categories are. The axes have the names of columns that <code>makeme()</code> uses inside as titles, such as <code>.variable_label</code> and <code>.proportion</code>.</p>
+<p>This theme is a place to start. It puts the legend below the bars and leaves out the titles of the axes:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">theme_set</span><span class="op">(</span></span>
+<span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">theme_classic</span><span class="op">(</span><span class="op">)</span> <span class="op">+</span></span>
+<span>    <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">theme</span><span class="op">(</span></span>
+<span>      legend.position <span class="op">=</span> <span class="st">"bottom"</span>,</span>
+<span>      axis.title <span class="op">=</span> <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu">element_blank</span><span class="op">(</span><span class="op">)</span></span>
+<span>    <span class="op">)</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p>Quarto renders each chapter in an R session of its own, so the theme has to be set in each chapter. Put it in a chunk in a file of its own, such as <code>Settings/chapter_start.qmd</code>:</p>
+<!-- Quarto takes one pair of braces off {{r}}, also in code, so the file's {{r}} is written {{{r}}} here and below. -->
+<div class="sourceCode" id="cb9"><pre class="sourceCode markdown"><code class="sourceCode markdown"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="in">```{{r}}</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="in">#| include: false</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="in">ggplot2::theme_set(</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="in">  ggplot2::theme_classic() +</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="in">    ggplot2::theme(</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="in">      legend.position = "bottom",</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="in">      axis.title = ggplot2::element_blank()</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="in">    )</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="in">)</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="in">```</span></span></code></pre></div>
+<p>Then give its path to <code><a href="../reference/draft_report.html">draft_report()</a></code>:</p>
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu">saros.base</span><span class="fu">::</span><span class="fu"><a href="../reference/draft_report.html">draft_report</a></span><span class="op">(</span></span>
+<span>  data <span class="op">=</span> <span class="va">data</span>,</span>
+<span>  chapter_structure <span class="op">=</span> <span class="va">chapter_structure</span>,</span>
+<span>  path <span class="op">=</span> <span class="st">"Reports/2025/drafts"</span>,</span>
+<span>  chapter_qmd_start_section_filepath <span class="op">=</span> <span class="st">"Settings/chapter_start.qmd"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><code><a href="../reference/draft_report.html">draft_report()</a></code> puts the content of the file in each chapter, after the chunks that set up the chapter and before its first figure. It reads the file as a <code>glue</code> template, which is why the chunk opens with <code>```{{r}}</code>: a brace that is to be in the chapter is written twice. The content is copied when the chapters are drafted, so draft them again after changing the file.</p>
+<p><code>?ggplot2::theme</code> lists what else a theme can change, such as the font and its size.</p>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);

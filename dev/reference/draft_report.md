@@ -171,6 +171,13 @@ draft_report(
   [`library()`](https://rdrr.io/r/base/library.html) calls if your own
   `chunk_templates` reach for other packages.
 
+  It is also the place for a ggplot2 theme. `saros::makeme()` leaves the
+  look of the figures to the project, and without a theme the legend
+  takes width from the bars and the axes have internal column names as
+  titles.
+  [`vignette("vig_03_configure_report_cycle")`](https://nifu-no.github.io/saros.base/dev/articles/vig_03_configure_report_cycle.md)
+  gives a theme to start from and a snippet that sets it.
+
 - index_filename:
 
   *Index filename*
